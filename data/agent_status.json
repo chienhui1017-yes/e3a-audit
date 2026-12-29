@@ -1,8 +1,9 @@
 {
   "ok": true,
-  "source": "gas_sheet",
+  "source": "google_sheet_sync",
   "spreadsheet": "e3a_agent_hub_db",
-  "updated_at": "2026-12-29T17:06:10+08:00",
+  "spreadsheet_id": "1FRz_17ToLWdM-MHyax5N4J6YHp9-_zR_9_rlnW4M7n0",
+  "updated_at": "2026-12-29T23:38:36+08:00",
   "timezone": "Asia/Taipei",
   "agents": [
     {
@@ -17,10 +18,10 @@
       "schedule": "每日 17:15 盤後體檢＋財經節目重點",
       "current_task": "等待確認 3–5 個免費財經節目名稱與推送時段",
       "progress": 50,
-      "last_run": "2026-12-29 11:55（中控台雙向自動同步連線測試成功）",
-      "last_output": "已接通 e3a_agent_hub_db 試算表，未來對話將自動同步更新工作台",
+      "last_run": "2026-12-29 23:38（中控台連線測試成功，試算表自動同步驗收完成）",
+      "last_output": "已接通 e3a_agent_hub_db 試算表，系統連線測試正常",
       "output_url": "",
-      "updated_at": "2026-12-29T19:55:00+08:00"
+      "updated_at": "2026-12-29 23:38"
     },
     {
       "_row": 3,
@@ -37,7 +38,7 @@
       "last_run": "2026-12-21（完成 #6 D0–D4、#7a M0–M4）",
       "last_output": "僅讀寫 e3a-backtest 沙盒，嚴格隔離實盤代碼",
       "output_url": "https://chienhui1017-yes.github.io/e3a-audit/",
-      "updated_at": "2026-12-29T18:16:00+08:00"
+      "updated_at": "2026-12-29 10:16"
     },
     {
       "_row": 4,
@@ -54,7 +55,7 @@
       "last_run": "2026-12-29 11:55（e3a-gas API 與 e3a-audit Pages 部署完成）",
       "last_output": "大盤紅燈（元大台灣50 (0050) 雙破月年線）；1 檔入模擬倉",
       "output_url": "https://chienhui1017-yes.github.io/e3a-audit/",
-      "updated_at": "2026-12-29T19:55:00+08:00"
+      "updated_at": "2026-12-29 11:55"
     }
   ],
   "actions": [
@@ -66,7 +67,7 @@
       "title": "提供 3–5 個免費財經節目名單與時間",
       "detail": "確認後立刻啟用每日盤後體檢＋防雜訊節目摘要排程。",
       "done": false,
-      "updated_at": "2026-12-29T18:16:00+08:00"
+      "updated_at": "2026-12-29 10:16"
     },
     {
       "_row": 3,
@@ -76,7 +77,7 @@
       "title": "拍板 Mac 端選 Gemini CLI 或 Claude Code",
       "detail": "確認後立即產出 AGENTS.md、RESEARCH_QUEUE.md 與夜間腳本。",
       "done": false,
-      "updated_at": "2026-12-29T18:16:00+08:00"
+      "updated_at": "2026-12-29 10:16"
     },
     {
       "_row": 4,
@@ -86,7 +87,7 @@
       "title": "確認 universe_cache.json 已加入 git 並 push",
       "detail": "補齊 TPEx 525 暫時性錯誤的本地靜態清單備援防呆。",
       "done": false,
-      "updated_at": "2026-12-29T18:16:00+08:00"
+      "updated_at": "2026-12-29 10:16"
     },
     {
       "_row": 5,
@@ -96,7 +97,7 @@
       "title": "檢視 mockups/v9_1_clean_layout_preview.html",
       "detail": "確認 4 主分頁 5 秒版面滿意度，再決定是否動 src/。",
       "done": false,
-      "updated_at": "2026-12-29T18:16:00+08:00"
+      "updated_at": "2026-12-29 10:16"
     }
   ],
   "queue": [
@@ -109,7 +110,7 @@
       "status": "PENDING",
       "status_label": "優先 #1",
       "verdict": "待跑 2017–2026 十年總淨值、MDD 與熊市現金水位比較",
-      "updated_at": "2026-12-29T20:18:00+08:00"
+      "updated_at": "2026-12-29 12:18"
     },
     {
       "_row": 3,
@@ -120,7 +121,7 @@
       "status": "PENDING",
       "status_label": "優先 #2",
       "verdict": "建立左側低接合理價與安全邊際基準",
-      "updated_at": "2026-12-29T20:18:00+08:00"
+      "updated_at": "2026-12-29 12:18"
     },
     {
       "_row": 4,
@@ -131,7 +132,7 @@
       "status": "PENDING",
       "status_label": "優先 #3",
       "verdict": "檢定追高 +6%~+9% 是加分還是接隔日沖倒貨",
-      "updated_at": "2026-12-29T20:18:00+08:00"
+      "updated_at": "2026-12-29 12:18"
     },
     {
       "_row": 5,
@@ -142,7 +143,7 @@
       "status": "PENDING",
       "status_label": "優先 #4",
       "verdict": "比較 T+2 尾盤直補、拉回補買、續強 <+5% 補買等 5 組規則",
-      "updated_at": "2026-12-29T20:18:00+08:00"
+      "updated_at": "2026-12-29 12:18"
     },
     {
       "_row": 6,
@@ -153,7 +154,7 @@
       "status": "PENDING",
       "status_label": "排隊中",
       "verdict": "檢定放寬收紅門檻對雙市場與 WL_A 首發日影響",
-      "updated_at": "2026-12-29T20:18:00+08:00"
+      "updated_at": "2026-12-29 12:18"
     },
     {
       "_row": 7,
@@ -164,7 +165,7 @@
       "status": "PENDING",
       "status_label": "排隊中",
       "verdict": "比較 T-1 嚴格紅燈禁買 vs. T 日尾盤即時解鎖 4 格",
-      "updated_at": "2026-12-29T20:18:00+08:00"
+      "updated_at": "2026-12-29 12:18"
     },
     {
       "_row": 8,
@@ -175,7 +176,7 @@
       "status": "PENDING",
       "status_label": "排隊中",
       "verdict": "檢定排除防禦低波動股是否過 Rule 11–15",
-      "updated_at": "2026-12-29T20:18:00+08:00"
+      "updated_at": "2026-12-29 12:18"
     },
     {
       "_row": 9,
@@ -186,7 +187,7 @@
       "status": "PENDING",
       "status_label": "排隊中",
       "verdict": "單變數檢定 ATR 停損是否有效縮窄 MDD",
-      "updated_at": "2026-12-29T20:18:00+08:00"
+      "updated_at": "2026-12-29 12:18"
     },
     {
       "_row": 10,
@@ -197,7 +198,7 @@
       "status": "PENDING",
       "status_label": "排隊中",
       "verdict": "單變數檢定汰弱機制是否提升資金效率與 Sharpe",
-      "updated_at": "2026-12-29T20:18:00+08:00"
+      "updated_at": "2026-12-29 12:18"
     },
     {
       "_row": 11,
@@ -208,7 +209,7 @@
       "status": "PENDING",
       "status_label": "排隊中",
       "verdict": "單變數檢定跌破發動日低點是否過 Rule 11–15",
-      "updated_at": "2026-12-29T20:18:00+08:00"
+      "updated_at": "2026-12-29 12:18"
     },
     {
       "_row": 12,
@@ -219,7 +220,7 @@
       "status": "PENDING",
       "status_label": "排隊中",
       "verdict": "檢定納入權值與記憶體指標股對 H2 績效與集中度影響",
-      "updated_at": "2026-12-29T20:18:00+08:00"
+      "updated_at": "2026-12-29 12:18"
     },
     {
       "_row": 13,
@@ -230,7 +231,7 @@
       "status": "REJECT",
       "status_label": "REJECT · 12/21",
       "verdict": "TECH_8SEC 與 ALL_17SEC 全數未達 Rule 11–15",
-      "updated_at": "2026-12-21T08:00:00+08:00"
+      "updated_at": "2026-12-21"
     },
     {
       "_row": 14,
@@ -241,7 +242,7 @@
       "status": "REJECT",
       "status_label": "REJECT · 12/21",
       "verdict": "雖救回光聖 (6442) 等強股，仍輸基準且跨期反向",
-      "updated_at": "2026-12-21T08:00:00+08:00"
+      "updated_at": "2026-12-21"
     },
     {
       "_row": 15,
@@ -252,7 +253,7 @@
       "status": "REJECT",
       "status_label": "REJECT · 12/20",
       "verdict": "雙市場背離與 24–26 集中，全數 REJECT",
-      "updated_at": "2026-12-20T08:00:00+08:00"
+      "updated_at": "2026-12-20"
     },
     {
       "_row": 16,
@@ -263,10 +264,22 @@
       "status": "REJECT",
       "status_label": "REJECT · 12/18",
       "verdict": "F1/F3/F4 嚴重誤傷強勢股，F2 無參數高原",
-      "updated_at": "2026-12-18T08:00:00+08:00"
+      "updated_at": "2026-12-18"
     }
   ],
   "deliverables": [
+    {
+      "order_id": "order:ord1",
+      "issue_number": 0,
+      "title": "執行系統連線測試與同步驗收",
+      "summary": "確認私人試算表與中控台雙向同步成功，並已在成果驗收區記錄連線狀態。",
+      "files_changed": [
+        "data/agent_status.json"
+      ],
+      "audit_status": "PASSED",
+      "audit_label": "稽核隊長已蓋章",
+      "updated_at": "2026-12-29T23:38:36+08:00"
+    },
     {
       "issue_number": 0,
       "title": "升級自動交辦流水線：導入執行員＋獨立稽核隊長雙階段審查",
