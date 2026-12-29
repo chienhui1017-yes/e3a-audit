@@ -188,6 +188,9 @@ jobs:
               return f"order-row:{order.get('_row', 0)}"
 
           def call_gemini(api_key: str, system_instruction: str, user_prompt: str, response_schema: dict, temperature: float = 0.2) -> dict:
+              key = (api_key or os.environ.get("GEMINI_API_KEY") or "").strip()
+              if not key:
+                  raise RuntimeError("GEMINI_API_KEY 為空，無法呼叫 Gemini API")
               payload = {
                   "system_instruction": {"parts": [{"text": system_instruction}]},
                   "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
@@ -198,21 +201,29 @@ jobs:
                       "responseSchema": response_schema,
                   },
               }
-              url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent"
+              base_url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
               req = urllib.request.Request(
-                  url,
+                  f"{base_url}?key={urllib.parse.quote(key, safe='')}",
                   data=json.dumps(payload).encode("utf-8"),
                   headers={
                       "Content-Type": "application/json",
-                      "x-goog-api-key": api_key,
+                      "x-goog-api-key": key,
                   },
                   method="POST",
               )
-              with urllib.request.urlopen(req, timeout=120) as resp:
-                  raw_resp = json.loads(resp.read().decode("utf-8"))
+              try:
+                  with urllib.request.urlopen(req, timeout=120) as resp:
+                      raw_resp = json.loads(resp.read().decode("utf-8"))
+              except urllib.error.HTTPError as e:
+                  err_body = e.read().decode("utf-8", errors="replace")
+                  print(f"[call_gemini ERROR] HTTP {e.code} {e.reason} ({base_url})\n{err_body}", file=sys.stderr, flush=True)
+                  raise RuntimeError(f"Gemini API HTTP {e.code}: {err_body[:1000]}")
+              except Exception as e:
+                  print(f"[call_gemini ERROR] {type(e).__name__}: {e} ({base_url})", file=sys.stderr, flush=True)
+                  raise
               candidates = raw_resp.get("candidates") or []
               if not candidates:
-                  raise RuntimeError("Gemini 未回傳候選結果")
+                  raise RuntimeError(f"Gemini 未回傳候選結果：{json.dumps(raw_resp, ensure_ascii=False)[:600]}")
               parts = candidates[0].get("content", {}).get("parts", [])
               raw_text = "".join(p.get("text", "") for p in parts).strip()
               if raw_text.startswith("```"):
