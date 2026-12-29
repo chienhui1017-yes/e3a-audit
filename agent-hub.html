@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI 小幫手值班室 — 24 小時輪班與待拍板中心</title>
+  <title>AI 小幫手值班室 — 組織圖與待拍板中心</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d131f'/%3E%3Ccircle cx='9' cy='16' r='2.8' fill='%2338bdf8'/%3E%3Ccircle cx='15' cy='16' r='2.8' fill='%23c084fc'/%3E%3Ccircle cx='21' cy='16' r='2.8' fill='%2334d399'/%3E%3Ccircle cx='27' cy='16' r='2.8' fill='%23fbbf24'/%3E%3C/svg%3E" />
-  <meta name="description" content="AI 小幫手值班室：24 小時輪班時間軸、藍寶／紫寶／綠寶／稽核隊長 4 隻互動 SVG 機器人卡、組織圖階層與逐項審核紀錄。" />
+  <meta name="description" content="AI 小幫手值班室：藍寶／紫寶／綠寶／稽核隊長 4 隻互動 SVG 機器人卡、組織圖階層與逐項審核紀錄。" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -21,7 +21,6 @@
       --text-secondary: #94a3b8;
       --text-muted: #64748b;
 
-      /* 4 Robot Theme Colors: 藍寶 / 紫寶 / 綠寶 / 稽核隊長 */
       --bot-blue: #38bdf8;
       --bot-blue-soft: rgba(56, 189, 248, 0.14);
       --bot-blue-border: rgba(56, 189, 248, 0.36);
@@ -42,7 +41,6 @@
       --bot-amber-border: rgba(251, 191, 36, 0.38);
       --bot-amber-glow: rgba(251, 191, 36, 0.45);
 
-      /* Semantic Status */
       --status-amber: #fbbf24;
       --status-amber-soft: rgba(251, 191, 36, 0.13);
       --status-rose: #fb7185;
@@ -86,7 +84,6 @@
       gap: 16px;
     }
 
-    /* Top Header Bar */
     .topbar {
       display: flex;
       flex-wrap: wrap;
@@ -226,14 +223,12 @@
       cursor: wait;
     }
 
-    /* Main Hub Stack */
     .hub-main {
       display: flex;
       flex-direction: column;
       gap: 16px;
     }
 
-    /* Bento Card Surface */
     .bento-card {
       background: linear-gradient(180deg, rgba(16, 23, 38, 0.94), rgba(11, 16, 27, 0.98));
       border: 1px solid var(--border-subtle);
@@ -286,231 +281,6 @@
       flex-shrink: 0;
     }
 
-    /* =====================================================================
-       SECTION 1: 24H 輪班時間軸 & 琥珀金色光帶
-       ===================================================================== */
-    .amber-guard-banner {
-      width: 100%;
-      padding: 12px 18px;
-      border-radius: 12px;
-      background: linear-gradient(90deg, rgba(251, 191, 36, 0.22), rgba(251, 191, 36, 0.08), rgba(251, 191, 36, 0.22));
-      border: 1.5px solid rgba(251, 191, 36, 0.55);
-      box-shadow: 0 0 20px rgba(251, 191, 36, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.15);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 16px;
-    }
-
-    .amber-guard-title {
-      font-size: 14px;
-      font-weight: 700;
-      color: #fde68a;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      white-space: nowrap;
-    }
-
-    .amber-guard-desc {
-      font-size: 12.5px;
-      color: #cbd5e1;
-      text-align: right;
-    }
-
-    .relay-meta {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 10px;
-      font-size: 12.5px;
-      color: var(--text-secondary);
-      font-variant-numeric: tabular-nums;
-    }
-
-    .relay-now-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding: 5px 12px;
-      border-radius: 999px;
-      background: var(--bg-surface-2);
-      border: 1px solid var(--border-subtle);
-      color: var(--text-primary);
-      font-size: 12.5px;
-      font-weight: 600;
-    }
-
-    .timeline-stage {
-      padding: 28px 2px 8px;
-      position: relative;
-    }
-
-    .timeline-track {
-      position: relative;
-      height: 48px;
-      border-radius: 12px;
-      background: #080c15;
-      border: 1px solid var(--border-subtle);
-      overflow: hidden;
-    }
-
-    .timeline-segment {
-      position: absolute;
-      top: 4px;
-      bottom: 4px;
-      border-radius: 9px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 14px;
-      overflow: hidden;
-      cursor: pointer;
-      transition: filter 0.18s ease, opacity 0.18s ease;
-    }
-
-    .timeline-segment:hover {
-      filter: brightness(1.16);
-    }
-
-    .timeline-segment.color-blue {
-      background: linear-gradient(90deg, rgba(56, 189, 248, 0.25), rgba(56, 189, 248, 0.11));
-      border: 1px solid var(--bot-blue-border);
-      color: #bae6fd;
-    }
-
-    .timeline-segment.color-purple {
-      background: linear-gradient(90deg, rgba(192, 132, 252, 0.25), rgba(192, 132, 252, 0.11));
-      border: 1px solid var(--bot-purple-border);
-      color: #e9d5ff;
-    }
-
-    .timeline-segment.color-green {
-      background: linear-gradient(90deg, rgba(52, 211, 153, 0.25), rgba(52, 211, 153, 0.11));
-      border: 1px solid var(--bot-green-border);
-      color: #bbf7d0;
-    }
-
-    .timeline-segment.color-amber {
-      background: linear-gradient(90deg, rgba(251, 191, 36, 0.25), rgba(251, 191, 36, 0.11));
-      border: 1px solid var(--bot-amber-border);
-      color: #fde68a;
-    }
-
-    .timeline-segment.is-active {
-      box-shadow: inset 0 0 18px rgba(255, 255, 255, 0.08);
-    }
-
-    .timeline-segment.is-dimmed {
-      opacity: 0.42;
-    }
-
-    .seg-name {
-      font-size: 13px;
-      font-weight: 600;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .seg-hours {
-      font-family: var(--font-mono);
-      font-size: 11.5px;
-      opacity: 0.85;
-      white-space: nowrap;
-      margin-left: 8px;
-    }
-
-    .timeline-cursor {
-      position: absolute;
-      top: 24px;
-      height: 54px;
-      width: 2px;
-      background: linear-gradient(180deg, rgba(248, 250, 252, 0.88), rgba(248, 250, 252, 0.32));
-      box-shadow: 0 0 8px rgba(248, 250, 252, 0.45);
-      pointer-events: none;
-      z-index: 4;
-      transform: translateX(-1px);
-    }
-
-    .timeline-cursor::before {
-      content: "";
-      position: absolute;
-      top: -4px;
-      left: -4px;
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: #f8fafc;
-      box-shadow: 0 0 10px rgba(248, 250, 252, 0.9);
-    }
-
-    .timeline-cursor-tag {
-      position: absolute;
-      top: -24px;
-      left: 50%;
-      transform: translateX(-50%);
-      padding: 2px 8px;
-      border-radius: 6px;
-      background: #f8fafc;
-      color: #070a10;
-      font-family: var(--font-mono);
-      font-size: 10.5px;
-      font-weight: 700;
-      white-space: nowrap;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .timeline-scale {
-      display: flex;
-      justify-content: space-between;
-      margin-top: 8px;
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--text-muted);
-      font-variant-numeric: tabular-nums;
-    }
-
-    .timeline-legend {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 12px;
-      margin-top: 12px;
-      padding-top: 14px;
-      border-top: 1px solid var(--border-subtle);
-    }
-
-    .legend-item {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-      min-width: 0;
-    }
-
-    .legend-meta {
-      min-width: 0;
-    }
-
-    .legend-title {
-      font-size: 12.5px;
-      font-weight: 600;
-      color: var(--text-primary);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .legend-sub {
-      font-size: 11.5px;
-      color: var(--text-muted);
-      margin-top: 1px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    /* Color Dot */
     .color-dot {
       width: 9px;
       height: 9px;
@@ -525,7 +295,7 @@
     .color-dot.color-neutral { background: #94a3b8; }
 
     /* =====================================================================
-       SECTION 2: 組織圖階層（稽核隊長置頂含 4 項檢核說明，指向下方藍寶/紫寶/綠寶三欄）
+       ORG CHART SECTION (稽核隊長置頂含 4 項檢核，連接線指向藍寶／紫寶／綠寶)
        ===================================================================== */
     .org-chart-wrapper {
       display: flex;
@@ -888,7 +658,6 @@
       color: var(--text-primary);
     }
 
-    /* Active Robot Filter Pill */
     .active-filter-chip {
       display: inline-flex;
       align-items: center;
@@ -912,7 +681,6 @@
       display: none;
     }
 
-    /* Filter Bars */
     .filter-bar {
       display: flex;
       flex-wrap: wrap;
@@ -983,9 +751,6 @@
       border: 1px solid rgba(251, 191, 36, 0.25);
     }
 
-    /* =====================================================================
-       SECTION 3: 全寬待拍板收件匣
-       ===================================================================== */
     .inbox-list {
       display: flex;
       flex-direction: column;
@@ -1114,9 +879,6 @@
       font-variant-numeric: tabular-nums;
     }
 
-    /* =====================================================================
-       SECTION 4: 全寬 5 欄雙軌研發表
-       ===================================================================== */
     .table-wrap {
       width: 100%;
       overflow-x: auto;
@@ -1280,7 +1042,6 @@
       color: var(--text-muted);
     }
 
-    /* 🕵️ 成果驗收區與逐項審核紀錄表格 */
     .deliverables-list, .audit-log-list {
       display: flex;
       flex-direction: column;
@@ -1410,12 +1171,8 @@
       font-variant-numeric: tabular-nums;
     }
 
-    /* Responsive Breakpoints */
     @media (max-width: 1200px) {
       .robots-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-      .timeline-legend {
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
     }
@@ -1428,9 +1185,6 @@
         padding: 16px;
       }
       .robots-grid {
-        grid-template-columns: 1fr;
-      }
-      .timeline-legend {
         grid-template-columns: 1fr;
       }
       .org-checks-grid {
@@ -1453,13 +1207,12 @@
 </head>
 <body>
   <div class="app-shell">
-    <!-- 頂部狀態列 -->
     <header class="topbar">
       <div class="brand-group">
         <div class="brand-mark" aria-hidden="true">E3a</div>
         <div class="brand-text">
           <h1>AI 小幫手值班室</h1>
-          <p>24 小時自動輪班、幫你盯盤做功課，重要決定留給你拍板</p>
+          <p>自動盯盤做功課，重要決定留給你拍板</p>
         </div>
       </div>
 
@@ -1475,53 +1228,15 @@
     </header>
 
     <main class="hub-main">
-      <!-- 第 1 區：24H 輪班時間軸 (含橫跨全寬的琥珀金色光帶) -->
-      <section class="bento-card" aria-label="24 小時輪班時間軸">
-        <div class="amber-guard-banner">
-          <div class="amber-guard-title">
-            <span>🕵️</span>
-            <span>稽核隊長 · 24H 全天候守護</span>
-          </div>
-          <div class="amber-guard-desc">每筆交辦、回測與程式改版皆經獨立硬防呆複核，確保實盤安全與無隱私洩漏。</div>
-        </div>
-
-        <div class="card-head">
-          <div class="card-title-group">
-            <h2><span class="section-num">1</span>24 小時輪班時間軸</h2>
-            <div class="card-sub">台北時間（UTC+8）四班接力不間斷，點選時段也能直接篩選該小幫手的待辦</div>
-          </div>
-          <div class="relay-meta">
-            <span id="relayCurrentBadge" class="relay-now-badge">現在當班：--</span>
-            <span id="relayNextText">下一位接棒：--</span>
-          </div>
-        </div>
-
-        <div class="timeline-stage">
-          <div id="timelineCursor" class="timeline-cursor" style="left: 0%;">
-            <span id="timelineCursorTag" class="timeline-cursor-tag">現在 --:--</span>
-          </div>
-          <div id="timelineTrack" class="timeline-track" role="region" aria-label="24 小時輪班區段"></div>
-          <div class="timeline-scale" aria-hidden="true">
-            <span>00:00</span>
-            <span>04:00</span>
-            <span>08:00</span>
-            <span>12:00</span>
-            <span>16:00</span>
-            <span>20:00</span>
-            <span>24:00</span>
-          </div>
-        </div>
-
-        <div id="timelineLegend" class="timeline-legend"></div>
-      </section>
-
-      <!-- 第 2 區：組織圖階層（稽核隊長置頂含 4 項檢核說明，指向下方藍寶/紫寶/綠寶三欄） -->
+      <!-- 組織圖區塊（完全移除 24H 時間軸與上方大黃框，一打開直接呈現） -->
       <section aria-label="四位 AI 小幫手組織圖" style="display:flex; flex-direction:column; gap:12px;">
-        <div class="robots-section-head">
-          <h2><span class="section-num">2</span>四位 AI 小幫手組織圖</h2>
-          <div class="robots-section-hint">
-            <span id="robotHintText">點任一張機器人卡片，即可只看他的待拍板與研發進度</span>
-            <button id="clearRobotFilterTop" type="button" class="active-filter-chip hidden"></button>
+        <div class="card-head" style="margin-bottom:0;">
+          <div class="card-title-group">
+            <h2><span class="section-num">1</span>四位 AI 小幫手組織圖</h2>
+            <div class="card-sub">
+              <span id="robotHintText">點任一張機器人卡片，即可只看他的待拍板與研發進度</span>
+              <button id="clearRobotFilterTop" type="button" class="active-filter-chip hidden" style="margin-left:8px;"></button>
+            </div>
           </div>
         </div>
 
@@ -1575,12 +1290,12 @@
         </div>
       </section>
 
-      <!-- 第 3 區：全寬待拍板收件匣 -->
+      <!-- 待拍板收件匣 -->
       <section class="bento-card" aria-label="待拍板收件匣">
         <div class="card-head">
           <div class="card-title-group">
             <h2>
-              <span class="section-num">3</span>
+              <span class="section-num">2</span>
               待你拍板收件匣
               <span id="pendingCountBadge" class="count-badge">0 件等你決定</span>
             </h2>
@@ -1599,7 +1314,7 @@
         <div id="inboxList" class="inbox-list"></div>
       </section>
 
-      <!-- 🕵️ 成果驗收區（Deliverables） -->
+      <!-- 成果驗收區 -->
       <section class="bento-card" aria-label="成果驗收區">
         <div class="card-head">
           <div class="card-title-group">
@@ -1615,7 +1330,7 @@
         <div id="deliverablesList" class="deliverables-list"></div>
       </section>
 
-      <!-- 🕵️ 稽核隊長 · 逐項審核紀錄表格 -->
+      <!-- 稽核隊長 · 逐項審核紀錄表格 -->
       <section class="bento-card" aria-label="逐項審核紀錄">
         <div class="card-head">
           <div class="card-title-group">
@@ -1631,13 +1346,13 @@
         <div id="auditLogList" class="audit-log-list"></div>
       </section>
 
-      <!-- 第 4 區：全寬 5 欄雙軌研發表 -->
+      <!-- 雙軌研發表 -->
       <section class="bento-card" aria-label="5 欄雙軌研發進度表">
         <div class="card-head">
           <div class="card-title-group">
             <h2>
-              <span class="section-num">4</span>
-              雙軌研發進度表
+              <span class="section-num">3</span>
+              雙軌研發進度表（含 17 題回測清單）
               <span id="queueCountBadge" class="count-badge is-neutral">共 0 筆</span>
             </h2>
             <div class="card-sub">雙線並行：一邊穩定顧好現有實盤，一邊持續打磨新版本策略</div>
@@ -1677,7 +1392,7 @@
 
     <footer class="footer-note">
       <span id="endpointSummary">資料來源：./data/agent_status.json</span>
-      <span>每 60 秒自動重新讀取・台北時間（UTC+8）</span>
+      <span>台北時間（UTC+8）</span>
     </footer>
   </div>
 
@@ -1689,7 +1404,6 @@
       const POLL_INTERVAL_SEC = 60;
       const FETCH_TIMEOUT_MS = 10000;
 
-      /* 四隻固定小幫手設定（精簡不截斷：藍寶 / 紫寶 / 綠寶 / 稽核隊長） */
       const ROBOT_PROFILES = {
         blue: {
           color: "blue",
@@ -1697,9 +1411,7 @@
           specialty: "情報",
           fullLabel: "藍寶（情報）",
           shortTitle: "藍寶",
-          defaultRole: "美股收盤摘要、盤前掃描與風險情報",
-          defaultStart: 0,
-          defaultEnd: 6
+          defaultRole: "美股收盤摘要、盤前掃描與風險情報"
         },
         purple: {
           color: "purple",
@@ -1707,9 +1419,7 @@
           specialty: "回測",
           fullLabel: "紫寶（回測）",
           shortTitle: "紫寶",
-          defaultRole: "盤中訊號對齊、策略回測與參數壓測",
-          defaultStart: 6,
-          defaultEnd: 12
+          defaultRole: "盤中訊號對齊、策略回測與參數壓測"
         },
         green: {
           color: "green",
@@ -1717,9 +1427,7 @@
           specialty: "巡邏",
           fullLabel: "綠寶（巡邏）",
           shortTitle: "綠寶",
-          defaultRole: "收盤逐筆對帳、淨值巡邏與異常通報",
-          defaultStart: 12,
-          defaultEnd: 18
+          defaultRole: "收盤逐筆對帳、淨值巡邏與異常通報"
         },
         amber: {
           color: "amber",
@@ -1727,9 +1435,7 @@
           specialty: "稽核",
           fullLabel: "稽核隊長（Agent 4）",
           shortTitle: "稽核隊長",
-          defaultRole: "全天候監督產出，核對正確性與隱私紅線",
-          defaultStart: 18,
-          defaultEnd: 24
+          defaultRole: "全天候監督產出，核對正確性與隱私紅線"
         }
       };
 
@@ -1752,12 +1458,6 @@
         updatedChip: document.getElementById("updatedChip"),
         countdownChip: document.getElementById("countdownChip"),
         refreshBtn: document.getElementById("refreshBtn"),
-        relayCurrentBadge: document.getElementById("relayCurrentBadge"),
-        relayNextText: document.getElementById("relayNextText"),
-        timelineCursor: document.getElementById("timelineCursor"),
-        timelineCursorTag: document.getElementById("timelineCursorTag"),
-        timelineTrack: document.getElementById("timelineTrack"),
-        timelineLegend: document.getElementById("timelineLegend"),
         robotsGrid: document.getElementById("robotsGrid"),
         robotHintText: document.getElementById("robotHintText"),
         clearRobotFilterTop: document.getElementById("clearRobotFilterTop"),
@@ -1891,32 +1591,6 @@
         return { text: "重要", cls: "p1" };
       }
 
-      function parseRelayWindow(item, color, idx) {
-        const prof = getRobotProfile(color);
-        let start = Number(item.relay_start ?? item.start_hour ?? item.shift_start);
-        let end = Number(item.relay_end ?? item.end_hour ?? item.shift_end);
-
-        if (!Number.isFinite(start) || !Number.isFinite(end)) {
-          const str = String(item.shift || item.relay || item.window || "");
-          const m = str.match(/(\d{1,2})(?::\d{2})?\s*[-~–—]\s*(\d{1,2})(?::\d{2})?/);
-          if (m) {
-            start = Number(m[1]);
-            end = Number(m[2]);
-          } else {
-            start = prof.defaultStart;
-            end = prof.defaultEnd;
-          }
-        }
-        start = Math.max(0, Math.min(24, start));
-        end = Math.max(0, Math.min(24, end));
-        if (start === end) end = Math.min(24, start + 6);
-        return { start, end };
-      }
-
-      function formatHour(h) {
-        return String(Math.floor(h)).padStart(2, "0") + ":00";
-      }
-
       function formatTaipeiTime(isoOrStr) {
         if (!isoOrStr) return "--";
         const d = new Date(isoOrStr);
@@ -1935,45 +1609,8 @@
         }
       }
 
-      function getTaipeiClock() {
-        const now = new Date();
-        try {
-          const parts = new Intl.DateTimeFormat("en-GB", {
-            timeZone: "Asia/Taipei",
-            hour: "2-digit",
-            minute: "2-digit",
-            second: "2-digit",
-            hour12: false
-          }).formatToParts(now);
-          const map = {};
-          parts.forEach((p) => { map[p.type] = p.value; });
-          const hour = Number(map.hour) % 24;
-          const minute = Number(map.minute);
-          const second = Number(map.second);
-          return {
-            hour,
-            minute,
-            second,
-            totalMinutes: hour * 60 + minute,
-            hhmm: String(hour).padStart(2, "0") + ":" + String(minute).padStart(2, "0")
-          };
-        } catch (_) {
-          const hour = now.getHours();
-          const minute = now.getMinutes();
-          const second = now.getSeconds();
-          return {
-            hour,
-            minute,
-            second,
-            totalMinutes: hour * 60 + minute,
-            hhmm: String(hour).padStart(2, "0") + ":" + String(minute).padStart(2, "0")
-          };
-        }
-      }
-
       function renderRobotSvg(color, status) {
         const isErr = status === "error";
-
         if (color === "blue") {
           return (
             '<svg class="robot-svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">' +
@@ -1990,7 +1627,6 @@
             '</svg>'
           );
         }
-
         if (color === "purple") {
           return (
             '<svg class="robot-svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">' +
@@ -2007,7 +1643,6 @@
             '</svg>'
           );
         }
-
         if (color === "green") {
           return (
             '<svg class="robot-svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">' +
@@ -2021,7 +1656,6 @@
             '</svg>'
           );
         }
-
         return (
           '<svg class="robot-svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">' +
             '<circle cx="32" cy="10" r="3.5" fill="#fbbf24" stroke="#fde68a" stroke-width="1"/>' +
@@ -2038,12 +1672,8 @@
       }
 
       function normalizePayload(raw) {
-        if (!raw || typeof raw !== "object") {
-          throw new Error("資料格式不正確");
-        }
-        if (raw.ok === false) {
-          throw new Error(raw.error || "雲端端點回傳錯誤");
-        }
+        if (!raw || typeof raw !== "object") throw new Error("資料格式不正確");
+        if (raw.ok === false) throw new Error(raw.error || "雲端端點回傳錯誤");
         const root = raw.data && typeof raw.data === "object" && !Array.isArray(raw.data) ? raw.data : raw;
         const rawAgents = root.agents || root.Agents || [];
         const rawActions = root.actions || root.Actions || [];
@@ -2051,11 +1681,10 @@
 
         const agents = (Array.isArray(rawAgents) ? rawAgents : []).map((a, idx) => {
           const color = normalizeColor(
-            a.accent || a.color || a.Color || a.led || a.LED || a.id || a.short || a.name || a.Name,
+            a.accent || a.color || a.Color || a.id || a.short || a.name || a.Name,
             idx
           );
           const prof = getRobotProfile(color);
-          const { start, end } = parseRelayWindow(a, color, idx);
           const rawName = String(a.name || a.Name || a.agent || a.Agent || "").trim();
           const hasRobotNick = /藍寶|紫寶|綠寶|稽核隊長/.test(rawName);
           const displayName = hasRobotNick ? rawName : prof.shortTitle;
@@ -2070,15 +1699,13 @@
             specialty: prof.specialty,
             full_label: prof.fullLabel,
             role: String(a.engine || a.role || a.Role || a.desc || a.description || prof.defaultRole),
-            schedule_text: String(a.schedule || (formatHour(start) + "–" + formatHour(end))),
+            schedule_text: String(a.schedule || (color === 'blue' ? '每日 17:15' : color === 'purple' ? '24H 連跑' : color === 'green' ? '交易日 16:40/20:00' : '24H 全天候守護')),
             color,
             status,
             status_label: String(a.status_label || "").trim() || agentStatusLabel(status),
             current_task: String(a.current_task || a.task || a.Task || a.message || "目前待機中，等待下一次排程"),
             last_heartbeat: a.last_heartbeat || a.heartbeat || a.updated_at || a.UpdatedAt || "",
             last_run: String(a.last_run || "").trim(),
-            relay_start: start,
-            relay_end: end,
             metric: String(a.last_output || a.metric || a.Metric || a.summary || a.Summary || "")
           };
         });
@@ -2202,11 +1829,7 @@
           };
         });
 
-        deliverables.sort((a, b) => {
-          const ta = Date.parse(a.updated_at || "") || 0;
-          const tb = Date.parse(b.updated_at || "") || 0;
-          return tb - ta;
-        });
+        deliverables.sort((a, b) => (Date.parse(b.updated_at || "") || 0) - (Date.parse(a.updated_at || "") || 0));
 
         const rawAuditLog = root.audit_log || root.auditLog || [];
         const auditLog = (Array.isArray(rawAuditLog) ? rawAuditLog : []).map((l, idx) => ({
@@ -2233,14 +1856,8 @@
         try {
           const sep = url.includes("?") ? "&" : "?";
           const reqUrl = url.includes("_t=") ? url : (url + sep + "_t=" + Date.now());
-          const resp = await fetch(reqUrl, {
-            method: "GET",
-            redirect: "follow",
-            signal: controller.signal
-          });
-          if (!resp.ok) {
-            throw new Error("HTTP " + resp.status);
-          }
+          const resp = await fetch(reqUrl, { method: "GET", redirect: "follow", signal: controller.signal });
+          if (!resp.ok) throw new Error("HTTP " + resp.status);
           return await resp.json();
         } finally {
           clearTimeout(timer);
@@ -2272,12 +1889,7 @@
       }
 
       function toggleRobotFilter(color) {
-        if (state.selectedRobotColor === color) {
-          state.selectedRobotColor = "all";
-        } else {
-          state.selectedRobotColor = color;
-        }
-        renderTimeline();
+        state.selectedRobotColor = state.selectedRobotColor === color ? "all" : color;
         renderRobotCards();
         renderFilterChips();
         renderInbox();
@@ -2287,7 +1899,6 @@
       function clearRobotFilter() {
         if (state.selectedRobotColor === "all") return;
         state.selectedRobotColor = "all";
-        renderTimeline();
         renderRobotCards();
         renderFilterChips();
         renderInbox();
@@ -2303,121 +1914,32 @@
           el.sourceLabel.textContent = "讀取暫時失敗，稍後重試";
           el.endpointSummary.textContent = "讀取 ./data/agent_status.json 失敗（" + (state.lastError || "請稍候") + "），畫面上保留前一次有效內容";
         }
-
         if (state.data && state.data.updated_at) {
           el.updatedChip.textContent = "最後更新：" + formatTaipeiTime(state.data.updated_at);
         }
       }
 
       function renderCountdown() {
-        el.countdownChip.textContent = state.isFetching
-          ? "正在同步…"
-          : state.countdown + " 秒後更新";
+        el.countdownChip.textContent = state.isFetching ? "正在同步…" : state.countdown + " 秒後更新";
       }
 
       function renderFilterChips() {
         const chips = [el.clearRobotFilterTop, el.inboxRobotFilterChip, el.queueRobotFilterChip];
         if (state.selectedRobotColor === "all") {
           el.robotHintText.textContent = "點任一張機器人卡片，即可只看他的待拍板與研發進度";
-          chips.forEach((c) => {
-            c.classList.add("hidden");
-            c.innerHTML = "";
-          });
+          chips.forEach((c) => { c.classList.add("hidden"); c.innerHTML = ""; });
           return;
         }
-
         const prof = getRobotProfile(state.selectedRobotColor);
         el.robotHintText.textContent = "目前只顯示「" + prof.fullLabel + "」的待辦與進度";
-        const chipHtml =
-          '<span class="color-dot color-' + escapeHtml(prof.color) + '"></span>' +
-          '只看：' + escapeHtml(prof.fullLabel) + '　✕ 看全部';
-
-        chips.forEach((c) => {
-          c.innerHTML = chipHtml;
-          c.classList.remove("hidden");
-        });
-      }
-
-      function isHourInShift(hourFloat, start, end) {
-        if (start < end) return hourFloat >= start && hourFloat < end;
-        return hourFloat >= start || hourFloat < end;
-      }
-
-      function renderTimeline() {
-        const agents = state.data ? state.data.agents : [];
-        const clock = getTaipeiClock();
-        const nowHourFloat = clock.totalMinutes / 60;
-        const pct = (clock.totalMinutes / 1440) * 100;
-
-        el.timelineCursor.style.left = pct.toFixed(2) + "%";
-        el.timelineCursorTag.textContent = "現在 " + clock.hhmm;
-
-        let activeAgent = null;
-        const segHtml = [];
-
-        agents.forEach((ag) => {
-          const active = isHourInShift(nowHourFloat, ag.relay_start, ag.relay_end);
-          if (active) activeAgent = ag;
-          const isDim = state.selectedRobotColor !== "all" && state.selectedRobotColor !== ag.color;
-
-          const ranges = ag.relay_start < ag.relay_end
-            ? [[ag.relay_start, ag.relay_end]]
-            : [[ag.relay_start, 24], [0, ag.relay_end]];
-
-          ranges.forEach(([s, e]) => {
-            const leftPct = (s / 24) * 100;
-            const widthPct = ((e - s) / 24) * 100;
-            const label = formatHour(ag.relay_start) + "–" + formatHour(ag.relay_end);
-            segHtml.push(
-              '<div class="timeline-segment color-' + escapeHtml(ag.color) + (active ? " is-active" : "") + (isDim ? " is-dimmed" : "") + '"' +
-              ' data-robot-color="' + escapeHtml(ag.color) + '"' +
-              ' role="button" tabindex="0"' +
-              ' style="left:calc(' + leftPct.toFixed(2) + '% + 3px); width:calc(' + widthPct.toFixed(2) + '% - 6px);"' +
-              ' title="點一下篩選 ' + escapeHtml(ag.full_label) + '（' + escapeHtml(label) + '）">' +
-                '<span class="seg-name">' + escapeHtml(ag.name) + '</span>' +
-                '<span class="seg-hours">' + escapeHtml(label) + '</span>' +
-              '</div>'
-            );
-          });
-        });
-
-        el.timelineTrack.innerHTML = segHtml.join("");
-
-        if (activeAgent) {
-          el.relayCurrentBadge.innerHTML =
-            '<span class="color-dot color-' + escapeHtml(activeAgent.color) + '"></span>' +
-            '現在當班：' + escapeHtml(activeAgent.full_label);
-
-          let minsUntilEnd = activeAgent.relay_end * 60 - clock.totalMinutes;
-          if (minsUntilEnd <= 0) minsUntilEnd += 1440;
-          const hLeft = Math.floor(minsUntilEnd / 60);
-          const mLeft = minsUntilEnd % 60;
-          const nextHour = activeAgent.relay_end % 24;
-          const nextAgent = agents.find((a) => a.relay_start % 24 === nextHour);
-          const nextWho = nextAgent ? nextAgent.nickname + "接棒" : "下一班接棒";
-          el.relayNextText.textContent = formatHour(nextHour) + " 由" + nextWho + "（還有 " + hLeft + " 小時 " + mLeft + " 分）";
-        } else {
-          el.relayCurrentBadge.textContent = "現在當班：尚無排班";
-          el.relayNextText.textContent = "台北時間 " + clock.hhmm;
-        }
-
-        el.timelineLegend.innerHTML = agents.map((ag) => (
-          '<div class="legend-item">' +
-            '<span class="color-dot color-' + escapeHtml(ag.color) + '"></span>' +
-            '<div class="legend-meta">' +
-              '<div class="legend-title">' + escapeHtml(ag.full_label) + '（' + escapeHtml(formatHour(ag.relay_start) + "–" + formatHour(ag.relay_end)) + '）</div>' +
-              '<div class="legend-sub" title="' + escapeHtml(ag.role) + '">' + escapeHtml(ag.role) + '</div>' +
-            '</div>' +
-          '</div>'
-        )).join("");
+        const chipHtml = '<span class="color-dot color-' + escapeHtml(prof.color) + '"></span>只看：' + escapeHtml(prof.fullLabel) + '　✕ 看全部';
+        chips.forEach((c) => { c.innerHTML = chipHtml; c.classList.remove("hidden"); });
       }
 
       function renderRobotCards() {
         const agents = state.data ? state.data.agents : [];
         const actions = state.data ? state.data.actions : [];
         const queue = state.data ? state.data.queue : [];
-
-        /* 排除稽核隊長（因為置頂在組織圖根節點），僅渲染藍寶／紫寶／綠寶三欄 */
         const subAgents = agents.filter((ag) => ag.color !== "amber");
 
         if (!subAgents.length) {
@@ -2428,64 +1950,32 @@
         el.robotsGrid.innerHTML = subAgents.map((ag) => {
           const isSelected = state.selectedRobotColor === ag.color;
           const isDimmed = state.selectedRobotColor !== "all" && !isSelected;
-          const pillClass = ag.status === "running"
-            ? "is-running"
-            : ag.status === "standby"
-              ? "is-standby"
-              : ag.status === "error"
-                ? "is-error"
-                : "is-idle";
-
+          const pillClass = ag.status === "running" ? "is-running" : ag.status === "standby" ? "is-standby" : ag.status === "error" ? "is-error" : "is-idle";
           const pendingCnt = actions.filter((a) => a.owner_color === ag.color && a.status === "pending").length;
           const activeQueueCnt = queue.filter((q) => q.owner_color === ag.color && q.status !== "done" && q.status !== "reject").length;
 
           return (
-            '<button type="button"'
-            + ' id="robotCard-' + escapeHtml(ag.color) + '"'
-            + ' class="bento-card robot-card color-' + escapeHtml(ag.color) + ' state-' + escapeHtml(ag.status) + (isSelected ? " is-selected" : "") + (isDimmed ? " is-dimmed" : "") + '"'
-            + ' data-robot-color="' + escapeHtml(ag.color) + '"'
-            + ' aria-pressed="' + (isSelected ? "true" : "false") + '">'
-              + '<div class="robot-top">'
-                + '<div class="robot-avatar color-' + escapeHtml(ag.color) + '">'
-                  + renderRobotSvg(ag.color, ag.status)
-                + '</div>'
-                + '<div class="robot-info">'
-                  + '<div class="robot-name-row">'
-                    + '<span class="robot-name">' + escapeHtml(ag.name) + '</span>'
-                    + '<span class="status-pill ' + pillClass + '">' + escapeHtml(ag.status_label) + '</span>'
-                  + '</div>'
-                  + '<div class="robot-role" title="' + escapeHtml(ag.role) + '">' + escapeHtml(ag.role) + '</div>'
-                  + '<div class="robot-shift" title="' + escapeHtml(ag.schedule_text) + '">' + escapeHtml(ag.schedule_text) + '</div>'
-                + '</div>'
-              + '</div>'
-              + '<div class="robot-task-box">'
-                + '<span class="robot-task-lbl">手邊進度</span>'
-                + '<span class="robot-task-txt">' + escapeHtml(ag.current_task) + '</span>'
-              + '</div>'
-              + '<div class="robot-stats-bar">'
-                + '<span style="flex:1 1 180px; min-width:0;">' + escapeHtml(ag.metric || "穩定值班中") + '</span>'
-                + '<span class="robot-counts">'
-                  + '<span class="mini-stat' + (pendingCnt > 0 ? " has-pending" : "") + '">待拍板 ' + pendingCnt + '</span>'
-                  + '<span class="mini-stat">待辦 ' + activeQueueCnt + '</span>'
-                + '</span>'
-              + '</div>'
-              + '<div class="robot-foot">'
-                + '<span>更新：' + escapeHtml(formatTaipeiTime(ag.last_heartbeat)) + '</span>'
-                + '<span class="robot-filter-cue">' + (isSelected ? "已篩選" : "點擊篩選 →") + '</span>'
-              + '</div>'
-            + '</button>'
+            '<button type="button" id="robotCard-' + escapeHtml(ag.color) + '" class="bento-card robot-card color-' + escapeHtml(ag.color) + ' state-' + escapeHtml(ag.status) + (isSelected ? " is-selected" : "") + (isDimmed ? " is-dimmed" : "") + '" data-robot-color="' + escapeHtml(ag.color) + '" aria-pressed="' + (isSelected ? "true" : "false") + '">' +
+              '<div class="robot-top">' +
+                '<div class="robot-avatar color-' + escapeHtml(ag.color) + '">' + renderRobotSvg(ag.color, ag.status) + '</div>' +
+                '<div class="robot-info">' +
+                  '<div class="robot-name-row"><span class="robot-name">' + escapeHtml(ag.name) + '</span><span class="status-pill ' + pillClass + '">' + escapeHtml(ag.status_label) + '</span></div>' +
+                  '<div class="robot-role" title="' + escapeHtml(ag.role) + '">' + escapeHtml(ag.role) + '</div>' +
+                  '<div class="robot-shift" title="' + escapeHtml(ag.schedule_text) + '">' + escapeHtml(ag.schedule_text) + '</div>' +
+                '</div>' +
+              '</div>' +
+              '<div class="robot-task-box"><span class="robot-task-lbl">手邊進度</span><span class="robot-task-txt">' + escapeHtml(ag.current_task) + '</span></div>' +
+              '<div class="robot-stats-bar"><span style="flex:1 1 180px; min-width:0;">' + escapeHtml(ag.metric || "穩定值班中") + '</span><span class="robot-counts"><span class="mini-stat' + (pendingCnt > 0 ? " has-pending" : "") + '">待拍板 ' + pendingCnt + '</span><span class="mini-stat">待辦 ' + activeQueueCnt + '</span></span></div>' +
+              '<div class="robot-foot"><span>更新：' + escapeHtml(formatTaipeiTime(ag.last_heartbeat)) + '</span><span class="robot-filter-cue">' + (isSelected ? "已篩選" : "點擊篩選 →") + '</span></div>' +
+            '</button>'
           );
         }).join("");
       }
 
       function renderInbox() {
         const actions = state.data ? state.data.actions : [];
-        const byRobot = state.selectedRobotColor === "all"
-          ? actions
-          : actions.filter((a) => a.owner_color === state.selectedRobotColor);
-
-        const pendingTotal = byRobot.filter((a) => a.status === "pending").length;
-        el.pendingCountBadge.textContent = pendingTotal + " 件等你決定";
+        const byRobot = state.selectedRobotColor === "all" ? actions : actions.filter((a) => a.owner_color === state.selectedRobotColor);
+        el.pendingCountBadge.textContent = byRobot.filter((a) => a.status === "pending").length + " 件等你決定";
 
         const filtered = byRobot.filter((item) => {
           if (state.actionFilter === "pending") return item.status === "pending";
@@ -2494,10 +1984,7 @@
         });
 
         if (!filtered.length) {
-          const who = state.selectedRobotColor === "all"
-            ? ""
-            : "「" + getRobotProfile(state.selectedRobotColor).fullLabel + "」";
-          el.inboxList.innerHTML = '<div class="empty-state">' + escapeHtml(who) + '目前沒有符合條件的待拍板事項，可以安心放著跑！</div>';
+          el.inboxList.innerHTML = '<div class="empty-state">目前沒有符合條件的待拍板事項。</div>';
           return;
         }
 
@@ -2505,33 +1992,22 @@
           const pri = priorityLabel(act.priority);
           const stClass = act.status === "pending" ? "is-review" : act.status === "approved" ? "is-done" : "is-error";
           const stText = act.status === "pending" ? "等你拍板" : act.status === "approved" ? "已通過" : "先不採用";
-          const optsHtml = act.options.length
-            ? '<div class="inbox-options">'
-                + '<span class="option-prefix">建議方案：</span>'
-                + act.options.map((opt) => '<span class="option-chip">' + escapeHtml(opt) + '</span>').join("")
-              + '</div>'
-            : "";
+          const optsHtml = act.options.length ? '<div class="inbox-options"><span class="option-prefix">建議方案：</span>' + act.options.map((opt) => '<span class="option-chip">' + escapeHtml(opt) + '</span>').join("") + '</div>' : "";
 
           return (
-            '<div class="inbox-item">'
-              + '<span class="urgency-tag ' + pri.cls + '">' + escapeHtml(pri.text) + '</span>'
-              + '<div class="inbox-main">'
-                + '<div class="inbox-title-row">'
-                  + '<span class="inbox-title">' + escapeHtml(act.title) + '</span>'
-                  + '<span class="inbox-id">' + escapeHtml(act.id) + '</span>'
-                + '</div>'
-                + '<div class="inbox-summary">' + escapeHtml(act.summary) + '</div>'
-                + optsHtml
-              + '</div>'
-              + '<div class="inbox-aside">'
-                + '<span class="status-pill ' + stClass + '">' + stText + '</span>'
-                + '<span class="owner-inline">'
-                  + '<span class="color-dot color-' + escapeHtml(act.owner_color) + '"></span>'
-                  + escapeHtml(act.owner)
-                + '</span>'
-                + '<span class="inbox-time">提報 ' + escapeHtml(formatTaipeiTime(act.created_at)) + '</span>'
-              + '</div>'
-            + '</div>'
+            '<div class="inbox-item">' +
+              '<span class="urgency-tag ' + pri.cls + '">' + escapeHtml(pri.text) + '</span>' +
+              '<div class="inbox-main">' +
+                '<div class="inbox-title-row"><span class="inbox-title">' + escapeHtml(act.title) + '</span><span class="inbox-id">' + escapeHtml(act.id) + '</span></div>' +
+                '<div class="inbox-summary">' + escapeHtml(act.summary) + '</div>' +
+                optsHtml +
+              '</div>' +
+              '<div class="inbox-aside">' +
+                '<span class="status-pill ' + stClass + '">' + stText + '</span>' +
+                '<span class="owner-inline"><span class="color-dot color-' + escapeHtml(act.owner_color) + '"></span>' + escapeHtml(act.owner) + '</span>' +
+                '<span class="inbox-time">提報 ' + escapeHtml(formatTaipeiTime(act.created_at)) + '</span>' +
+              '</div>' +
+            '</div>'
           );
         }).join("");
       }
@@ -2539,17 +2015,11 @@
       function renderTrackFilters() {
         const queue = state.data ? state.data.queue : [];
         const groups = Array.from(new Set(queue.map((q) => q.track_group)));
-        if (state.trackFilter !== "all" && !groups.includes(state.trackFilter)) {
-          state.trackFilter = "all";
-        }
+        if (state.trackFilter !== "all" && !groups.includes(state.trackFilter)) state.trackFilter = "all";
 
-        const buttons = [
-          '<button type="button" class="seg-btn' + (state.trackFilter === "all" ? " active" : "") + '" data-track-filter="all">全部軌道</button>'
-        ];
+        const buttons = ['<button type="button" class="seg-btn' + (state.trackFilter === "all" ? " active" : "") + '" data-track-filter="all">全部軌道</button>'];
         groups.forEach((gr) => {
-          buttons.push(
-            '<button type="button" class="seg-btn' + (state.trackFilter === gr ? " active" : "") + '" data-track-filter="' + escapeHtml(gr) + '">' + escapeHtml(gr) + '</button>'
-          );
+          buttons.push('<button type="button" class="seg-btn' + (state.trackFilter === gr ? " active" : "") + '" data-track-filter="' + escapeHtml(gr) + '">' + escapeHtml(gr) + '</button>');
         });
         el.trackFilterGroup.innerHTML = buttons.join("");
       }
@@ -2564,9 +2034,7 @@
         });
 
         if (el.queueCountBadge) {
-          el.queueCountBadge.textContent = filtered.length === queue.length
-            ? "共 " + queue.length + " 筆"
-            : "顯示 " + filtered.length + " / 共 " + queue.length + " 筆";
+          el.queueCountBadge.textContent = filtered.length === queue.length ? "共 " + queue.length + " 筆" : "顯示 " + filtered.length + " / 共 " + queue.length + " 筆";
         }
 
         if (!filtered.length) {
@@ -2576,52 +2044,24 @@
 
         el.queueTableBody.innerHTML = filtered.map((q) => {
           const trackCls = q.is_track_b ? "track-b" : "track-a";
-          const progText = q.has_progress
-            ? (q.progress + "%")
-            : (q.status === "reject" ? "已結案" : q.status === "done" ? "100%" : "待執行");
+          const progText = q.has_progress ? (q.progress + "%") : (q.status === "reject" ? "已結案" : q.status === "done" ? "100%" : "待執行");
           const barFillCls = q.status === "reject" ? "progress-fill is-reject" : "progress-fill";
 
           return (
-            '<tr>'
-              + '<td>'
-                + '<div class="track-cell">'
-                  + '<span class="track-badge ' + trackCls + '">' + escapeHtml(q.track) + '</span>'
-                  + '<span class="task-id-mono">' + escapeHtml(q.id) + '</span>'
-                + '</div>'
-              + '</td>'
-              + '<td>'
-                + '<div class="task-title">' + escapeHtml(q.title) + '</div>'
-                + (q.detail ? '<div class="task-detail">' + escapeHtml(q.detail) + '</div>' : '')
-              + '</td>'
-              + '<td>'
-                + '<span class="owner-inline">'
-                  + '<span class="color-dot color-' + escapeHtml(q.owner_color) + '"></span>'
-                  + escapeHtml(q.owner)
-                + '</span>'
-              + '</td>'
-              + '<td>'
-                + '<div class="progress-cell">'
-                  + '<div class="progress-top">'
-                    + '<span class="status-pill ' + queueStatusClass(q.status) + '">' + escapeHtml(q.status_label) + '</span>'
-                    + '<span class="progress-pct">' + escapeHtml(progText) + '</span>'
-                  + '</div>'
-                  + '<div class="progress-bar"><div class="' + barFillCls + '" style="width:' + escapeHtml(q.progress) + '%;"></div></div>'
-                + '</div>'
-              + '</td>'
-              + '<td>'
-                + '<div class="output-main">' + escapeHtml(q.output) + '</div>'
-                + '<div class="output-time">' + escapeHtml(formatTaipeiTime(q.updated_at)) + '</div>'
-              + '</td>'
-            + '</tr>'
+            '<tr>' +
+              '<td><div class="track-cell"><span class="track-badge ' + trackCls + '">' + escapeHtml(q.track) + '</span><span class="task-id-mono">' + escapeHtml(q.id) + '</span></div></td>' +
+              '<td><div class="task-title">' + escapeHtml(q.title) + '</div>' + (q.detail ? '<div class="task-detail">' + escapeHtml(q.detail) + '</div>' : '') + '</td>' +
+              '<td><span class="owner-inline"><span class="color-dot color-' + escapeHtml(q.owner_color) + '"></span>' + escapeHtml(q.owner) + '</span></td>' +
+              '<td><div class="progress-cell"><div class="progress-top"><span class="status-pill ' + queueStatusClass(q.status) + '">' + escapeHtml(q.status_label) + '</span><span class="progress-pct">' + escapeHtml(progText) + '</span></div><div class="progress-bar"><div class="' + barFillCls + '" style="width:' + escapeHtml(q.progress) + '%;"></div></div></div></td>' +
+              '<td><div class="output-main">' + escapeHtml(q.output) + '</div><div class="output-time">' + escapeHtml(formatTaipeiTime(q.updated_at)) + '</div></td>' +
+            '</tr>'
           );
         }).join("");
       }
 
       function renderDeliverables() {
         const list = state.data && Array.isArray(state.data.deliverables) ? state.data.deliverables : [];
-        if (el.deliverablesCountBadge) {
-          el.deliverablesCountBadge.textContent = "共 " + list.length + " 筆成果";
-        }
+        if (el.deliverablesCountBadge) el.deliverablesCountBadge.textContent = "共 " + list.length + " 筆成果";
         if (!el.deliverablesList) return;
 
         if (!list.length) {
@@ -2632,30 +2072,21 @@
         el.deliverablesList.innerHTML = list.map((item) => {
           const stampIcon = item.audit_state === "passed" ? "✅" : item.audit_state === "pending" ? "⏳" : "❌";
           const stampCls = "is-" + item.audit_state;
-          const issueBadge = item.issue_number > 0
-            ? '<a class="deliverable-issue-link" href="https://github.com/chienhui1017-yes/e3a-audit/issues/' + escapeHtml(item.issue_number) + '" target="_blank" rel="noopener noreferrer">Issue #' + escapeHtml(item.issue_number) + '</a>'
-            : '<span class="deliverable-issue-link">交辦紀錄</span>';
-          const filesHtml = item.files_changed.length
-            ? '<div class="deliverable-files">'
-                + item.files_changed.map((f) => '<span class="file-chip">' + escapeHtml(f) + '</span>').join("")
-              + '</div>'
-            : "";
+          const issueBadge = item.issue_number > 0 ? '<a class="deliverable-issue-link" href="https://github.com/chienhui1017-yes/e3a-audit/issues/' + escapeHtml(item.issue_number) + '" target="_blank" rel="noopener noreferrer">Issue #' + escapeHtml(item.issue_number) + '</a>' : '<span class="deliverable-issue-link">交辦紀錄</span>';
+          const filesHtml = item.files_changed.length ? '<div class="deliverable-files">' + item.files_changed.map((f) => '<span class="file-chip">' + escapeHtml(f) + '</span>').join("") + '</div>' : "";
 
           return (
-            '<div class="deliverable-item">'
-              + '<div class="deliverable-main">'
-                + '<div class="deliverable-title-row">'
-                  + issueBadge
-                  + '<span class="deliverable-title">' + escapeHtml(item.title) + '</span>'
-                + '</div>'
-                + '<div class="deliverable-summary">' + escapeHtml(item.summary || "已完成交辦調整並寫入紀錄。") + '</div>'
-                + filesHtml
-              + '</div>'
-              + '<div class="deliverable-aside">'
-                + '<span class="audit-stamp ' + stampCls + '">' + stampIcon + ' ' + escapeHtml(item.audit_label) + '</span>'
-                + '<span class="deliverable-time">驗收 ' + escapeHtml(formatTaipeiTime(item.updated_at)) + '</span>'
-              + '</div>'
-            + '</div>'
+            '<div class="deliverable-item">' +
+              '<div class="deliverable-main">' +
+                '<div class="deliverable-title-row">' + issueBadge + '<span class="deliverable-title">' + escapeHtml(item.title) + '</span></div>' +
+                '<div class="deliverable-summary">' + escapeHtml(item.summary || "已完成交辦調整並寫入紀錄。") + '</div>' +
+                filesHtml +
+              '</div>' +
+              '<div class="deliverable-aside">' +
+                '<span class="audit-stamp ' + stampCls + '">' + stampIcon + ' ' + escapeHtml(item.audit_label) + '</span>' +
+                '<span class="deliverable-time">驗收 ' + escapeHtml(formatTaipeiTime(item.updated_at)) + '</span>' +
+              '</div>' +
+            '</div>'
           );
         }).join("");
       }
@@ -2663,30 +2094,24 @@
       function renderAuditLog() {
         const logList = state.data && Array.isArray(state.data.audit_log) ? state.data.audit_log : [];
         if (!el.auditLogList) return;
-
         if (!logList.length) {
           el.auditLogList.innerHTML = '<div class="empty-state">目前尚無審核紀錄。</div>';
           return;
         }
-
         el.auditLogList.innerHTML = logList.map((log) => {
           const isPass = log.verdict.includes("✅") || log.verdict.includes("放行");
           const stampCls = isPass ? "is-passed" : "is-failed";
-
           return (
-            '<div class="audit-log-item">'
-              + '<div class="audit-log-main">'
-                + '<div class="audit-log-title-row">'
-                  + '<span class="deliverable-issue-link">' + escapeHtml(log.target) + '</span>'
-                  + '<span class="audit-log-title">' + escapeHtml(log.item) + '</span>'
-                + '</div>'
-                + '<div class="audit-log-summary"><strong>白話證據：</strong>' + escapeHtml(log.evidence) + '</div>'
-              + '</div>'
-              + '<div class="audit-log-aside">'
-                + '<span class="audit-stamp ' + stampCls + '">' + escapeHtml(log.verdict) + '</span>'
-                + '<span class="audit-log-time">審核 ' + escapeHtml(log.time) + '</span>'
-              + '</div>'
-            + '</div>'
+            '<div class="audit-log-item">' +
+              '<div class="audit-log-main">' +
+                '<div class="audit-log-title-row"><span class="deliverable-issue-link">' + escapeHtml(log.target) + '</span><span class="audit-log-title">' + escapeHtml(log.item) + '</span></div>' +
+                '<div class="audit-log-summary"><strong>白話證據：</strong>' + escapeHtml(log.evidence) + '</div>' +
+              '</div>' +
+              '<div class="audit-log-aside">' +
+                '<span class="audit-stamp ' + stampCls + '">' + escapeHtml(log.verdict) + '</span>' +
+                '<span class="audit-log-time">審核 ' + escapeHtml(log.time) + '</span>' +
+              '</div>' +
+            '</div>'
           );
         }).join("");
       }
@@ -2694,7 +2119,6 @@
       function renderAll() {
         renderTelemetry();
         renderFilterChips();
-        renderTimeline();
         renderRobotCards();
         renderInbox();
         renderDeliverables();
@@ -2703,28 +2127,12 @@
         renderQueueTable();
       }
 
-      el.refreshBtn.addEventListener("click", () => {
-        syncData();
-      });
+      el.refreshBtn.addEventListener("click", () => { syncData(); });
 
       document.body.addEventListener("click", (ev) => {
         const card = ev.target.closest("[data-robot-color]");
         if (!card) return;
         toggleRobotFilter(card.dataset.robotColor);
-      });
-
-      el.timelineTrack.addEventListener("click", (ev) => {
-        const seg = ev.target.closest("[data-robot-color]");
-        if (!seg) return;
-        toggleRobotFilter(seg.dataset.robotColor);
-      });
-
-      el.timelineTrack.addEventListener("keydown", (ev) => {
-        if (ev.key !== "Enter" && ev.key !== " ") return;
-        const seg = ev.target.closest("[data-robot-color]");
-        if (!seg) return;
-        ev.preventDefault();
-        toggleRobotFilter(seg.dataset.robotColor);
       });
 
       [el.clearRobotFilterTop, el.inboxRobotFilterChip, el.queueRobotFilterChip].forEach((btn) => {
@@ -2763,13 +2171,9 @@
             renderCountdown();
           }
         }
-        if (state.data && state.countdown % 15 === 0) {
-          renderTimeline();
-        }
       }, 1000);
     })();
   </script>
 </body>
 </html>
-"
-}
+  

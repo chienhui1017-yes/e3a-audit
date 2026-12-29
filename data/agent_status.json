@@ -3,7 +3,7 @@
   "source": "google_sheet_sync",
   "spreadsheet": "e3a_agent_hub_db",
   "spreadsheet_id": "1FRz_17ToLWdM-MHyax5N4J6YHp9-_zR_9_rlnW4M7n0",
-  "updated_at": "2026-12-30T00:50:53+08:00",
+  "updated_at": "2026-12-30T01:33:35+08:00",
   "timezone": "Asia/Taipei",
   "agents": [
     {
@@ -15,7 +15,7 @@
       "engine": "Gemini 定時排程 ＋ Google Drive",
       "status": "PENDING_SETUP",
       "status_label": "待設定節目名單",
-      "schedule": "每日 17:15 盤後體檢＋財經節目重點",
+      "schedule": "每日 17:15",
       "current_task": "等待確認 3–5 個免費財經節目名稱與推送時段",
       "progress": 50,
       "last_run": "2026-12-29 11:55（中控台雙向自動同步連線測試成功）",
@@ -32,7 +32,7 @@
       "engine": "Gemini CLI / Claude Code ＋ e3a-backtest",
       "status": "PENDING_SETUP",
       "status_label": "待啟動夜間排程",
-      "schedule": "每晚 23:30 自動消化佇列（內建 caffeinate）",
+      "schedule": "24H 連跑",
       "current_task": "下一順位：軌道 B #4 總配置定版 → 軌道 A #9a/#9b",
       "progress": 0,
       "last_run": "2026-12-21（完成 #6 D0–D4、#7a M0–M4）",
@@ -49,7 +49,7 @@
       "engine": "GitHub Actions ＋ GAS Web App",
       "status": "RUNNING",
       "status_label": "自動巡邏中",
-      "schedule": "交易日 16:40 / 20:00 掃盤 ＋ src/ 自動部署",
+      "schedule": "交易日 16:40 / 20:00",
       "current_task": "e3a-scanner v9.0.5-r5 穩定運行（待推 universe_cache.json）",
       "progress": 100,
       "last_run": "2026-12-29 11:55（e3a-gas API 與 e3a-audit Pages 部署完成）",
@@ -66,7 +66,7 @@
       "engine": "獨立稽核模型 (gemini-3.5-flash-lite) ＋ Rule 1–15 硬防呆",
       "status": "RUNNING",
       "status_label": "全天候監督把關中",
-      "schedule": "24H 全天候守護（每筆交辦、回測、改版獨立複核）",
+      "schedule": "24H 全天候守護",
       "current_task": "監督藍寶／紫寶／綠寶產出，核對正確性、格式與隱私紅線，過關才蓋章放行",
       "progress": 100,
       "last_run": "2026-12-29 23:40（完成 ord1 首次自動連線稽核）",
@@ -147,9 +147,9 @@
       "track_label": "軌道 A · 右側",
       "title": "放寬買進保護帶上限 C0–C3（+6.0% / +7.5% / +8.5% / +9.5%，合勤控 (3704) 案例）",
       "status": "PENDING",
-      "status_label": "優先 #3",
+      "status_label": "優先 #4",
       "verdict": "檢定追高 +6%~+9% 是加分還是接隔日沖倒貨",
-      "updated_at": "2026-12-29 12:18"
+      "updated_at": "2026-12-30 0:52"
     },
     {
       "_row": 5,
@@ -158,9 +158,9 @@
       "track_label": "軌道 A · 右側",
       "title": "T+1 漲停或超 +6% 錯過 → T+2 五組補買機會點 L0–L4（中磊 (5388) 12/21 案例）",
       "status": "PENDING",
-      "status_label": "優先 #4",
+      "status_label": "優先 #3",
       "verdict": "比較 T+2 尾盤直補、拉回補買、續強 <+5% 補買等 5 組規則",
-      "updated_at": "2026-12-29 12:18"
+      "updated_at": "2026-12-30 0:52"
     },
     {
       "_row": 6,
@@ -230,6 +230,17 @@
     },
     {
       "_row": 12,
+      "id": "#7e",
+      "track": "TRACK_A",
+      "track_label": "軌道 A · 右側",
+      "title": "滿倉換股汰弱留強（滿格時新強勢股觸發，汰換報酬最弱持倉對照）",
+      "status": "PENDING",
+      "status_label": "排隊中",
+      "verdict": "與 #7c 時間止損互補，檢定換股汰弱是否提升 10 年淨值與 Sharpe",
+      "updated_at": "2026-12-30 0:52"
+    },
+    {
+      "_row": 13,
       "id": "#10",
       "track": "TRACK_A",
       "track_label": "軌道 A · 右側",
@@ -240,7 +251,18 @@
       "updated_at": "2026-12-29 12:18"
     },
     {
-      "_row": 13,
+      "_row": 14,
+      "id": "#11",
+      "track": "TRACK_A",
+      "track_label": "軌道 A · 右側",
+      "title": "紅燈禁買首發股於轉黃燈首日放行檢定（WL_A 解鎖，守月線且乖離未過熱）",
+      "status": "PENDING",
+      "status_label": "優先 #5",
+      "verdict": "單變數檢定紅燈被擋的首發股轉黃燈解鎖放行 vs. 現行鎖死規則",
+      "updated_at": "2026-12-30 0:52"
+    },
+    {
+      "_row": 15,
       "id": "#7a",
       "track": "TRACK_A",
       "track_label": "軌道 A · 右側",
@@ -251,7 +273,7 @@
       "updated_at": "2026-12-21"
     },
     {
-      "_row": 14,
+      "_row": 16,
       "id": "#6",
       "track": "TRACK_A",
       "track_label": "軌道 A · 右側",
@@ -262,7 +284,7 @@
       "updated_at": "2026-12-21"
     },
     {
-      "_row": 15,
+      "_row": 17,
       "id": "#2",
       "track": "TRACK_A",
       "track_label": "軌道 A · 右側",
@@ -273,7 +295,7 @@
       "updated_at": "2026-12-20"
     },
     {
-      "_row": 16,
+      "_row": 18,
       "id": "#3",
       "track": "TRACK_A",
       "track_label": "軌道 A · 右側",
@@ -285,6 +307,19 @@
     }
   ],
   "deliverables": [
+    {
+      "order_id": "order:ord4",
+      "issue_number": 0,
+      "title": "精簡 agent-hub.html 版面：移除 24H 輪班時間軸與上方大黃框，一打開直接呈現組織圖與機器人真實時段",
+      "summary": "已依使用者核准的選項 A 完全移除 24 小時輪班時間軸區塊、4 段假輪班圖例及重複大黃框；一打開頁面直接呈現組織圖（稽核隊長置頂含 4 項檢核，連接線指向下方藍寶／紫寶／綠寶），並在卡片內完整保留真實時段與逐項審核紀錄、成果驗收區與全部 17 題回測清單，確保程式碼完整無截斷。",
+      "files_changed": [
+        "agent-hub.html",
+        "data/agent_status.json"
+      ],
+      "audit_status": "PASSED",
+      "audit_label": "稽核隊長已蓋章（第2輪通過）",
+      "updated_at": "2026-12-30T01:33:35+08:00"
+    },
     {
       "order_id": "order:ord3",
       "issue_number": 0,
