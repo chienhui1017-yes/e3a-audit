@@ -1,0 +1,513 @@
+name: Sync From Google Sheet
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: sync-from-sheet-main
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Google Auth library
+        run: python3 -m pip install --quiet --no-cache-dir google-auth
+
+      - name: Sync 4 sheets and audit new Orders
+        id: sync_sheet
+        env:
+          GOOGLE_SA_KEY: ${{ secrets.GOOGLE_SA_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          SPREADSHEET_ID: 1FRz_17ToLWdM-MHyax5N4J6YHp9-_zR_9_rlnW4M7n0
+        run: |
+          python3 - <<'PYEOF'
+          import base64
+          import difflib
+          import json
+          import os
+          import re
+          import sys
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+          from datetime import datetime, timezone, timedelta
+
+          from google.auth.transport.requests import Request as GoogleAuthRequest
+          from google.oauth2 import service_account
+
+          STATUS_PATH = "data/agent_status.json"
+          SPREADSHEET_ID = os.environ["SPREADSHEET_ID"].strip()
+          TARGET_TABS = ["Agents", "Actions", "Queue", "Orders"]
+          SHEETS_SCOPES = ["https://www.googleapis.com/auth/spreadsheets"]
+          GEMINI_MODEL = "gemini-2.5-flash"
+          MAX_AUDIT_ATTEMPTS = 2
+
+          TZ_TW = timezone(timedelta(hours=8))
+          NOW_ISO = datetime.now(TZ_TW).strftime("%Y-%m-%dT%H:%M:%S+08:00")
+
+          def set_output(key: str, val: str):
+              out = os.environ.get("GITHUB_OUTPUT")
+              if out:
+                  with open(out, "a", encoding="utf-8") as f:
+                      f.write(f"{key}={val}\n")
+
+          def load_sa_info(raw_key: str) -> dict:
+              raw = (raw_key or "").strip()
+              if not raw:
+                  raise RuntimeError("Repository Secret GOOGLE_SA_KEY 未設定")
+              if raw.startswith("{"):
+                  return json.loads(raw)
+              decoded = base64.b64decode(raw).decode("utf-8")
+              return json.loads(decoded)
+
+          def get_google_access_token(sa_info: dict) -> str:
+              creds = service_account.Credentials.from_service_account_info(sa_info, scopes=SHEETS_SCOPES)
+              creds.refresh(GoogleAuthRequest())
+              if not creds.token:
+                  raise RuntimeError("無法取得 Google Sheets OAuth Access Token")
+              return creds.token
+
+          def google_api_request(url: str, token: str, method: str = "GET", body: dict | None = None) -> dict:
+              data = json.dumps(body).encode("utf-8") if body is not None else None
+              headers = {"Authorization": f"Bearer {token}"}
+              if data is not None:
+                  headers["Content-Type"] = "application/json"
+              req = urllib.request.Request(url, data=data, headers=headers, method=method)
+              try:
+                  with urllib.request.urlopen(req, timeout=30) as resp:
+                      return json.loads(resp.read().decode("utf-8"))
+              except urllib.error.HTTPError as e:
+                  err_txt = e.read().decode("utf-8", errors="replace")[:500]
+                  raise RuntimeError(f"Google Sheets API 錯誤（HTTP {e.code}）：{err_txt}")
+
+          def get_sheet_titles(token: str) -> dict[str, str]:
+              url = f"https://sheets.googleapis.com/v4/spreadsheets/{SPREADSHEET_ID}?fields=sheets.properties.title"
+              meta = google_api_request(url, token)
+              mapping = {}
+              for s in meta.get("sheets", []):
+                  title = str(s.get("properties", {}).get("title", "")).strip()
+                  if title:
+                      mapping[title.lower()] = title
+              return mapping
+
+          def read_tab_values(token: str, tab_title: str) -> list[list]:
+              encoded = urllib.parse.quote(f"'{tab_title}'!A:ZZ", safe="")
+              url = f"https://sheets.googleapis.com/v4/spreadsheets/{SPREADSHEET_ID}/values/{encoded}?valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=FORMATTED_STRING"
+              res = google_api_request(url, token)
+              return res.get("values") or []
+
+          def sanitize_public_text(val):
+              if not isinstance(val, str):
+                  return val
+              # 避免從試算表同步回公開 repo 時帶出個人持股張數
+              return re.sub(r"\d+\s*張\s*台積電(?:\s*\(2330\))?", "核心持股", val)
+
+          def coerce_cell(header: str, val):
+              if val is None:
+                  return ""
+              if isinstance(val, bool):
+                  return val
+              if isinstance(val, (int, float)):
+                  if header.lower() == "progress":
+                      return int(round(val))
+                  return val
+              s = str(val).strip()
+              if s == "":
+                  return ""
+              low_h = header.lower()
+              if low_h in ("done", "completed", "is_done"):
+                  if s.lower() in ("true", "1", "yes", "y", "是", "完成", "已完成"):
+                      return True
+                  if s.lower() in ("false", "0", "no", "n", "否"):
+                      return False
+              if low_h == "progress":
+                  m = re.match(r"^(-?\d+(?:\.\d+)?)%?$", s)
+                  if m:
+                      return int(round(float(m.group(1))))
+              return sanitize_public_text(s)
+
+          def rows_to_objects(values: list[list]) -> tuple[list[str], list[dict]]:
+              if not values or len(values) < 1:
+                  return [], []
+              headers = [str(h or "").strip() for h in values[0]]
+              objs = []
+              for idx in range(1, len(values)):
+                  row = values[idx]
+                  obj = {"_row": idx + 1}
+                  has_content = False
+                  for c, h in enumerate(headers):
+                      if not h:
+                          continue
+                      raw_v = row[c] if c < len(row) else ""
+                      val = coerce_cell(h, raw_v)
+                      if val != "" and val is not None:
+                          has_content = True
+                      obj[h] = val
+                  if has_content:
+                      objs.append(obj)
+              return headers, objs
+
+          def pick_field(row: dict, candidates: list[str], default: str = "") -> str:
+              lower_map = {k.lower(): v for k, v in row.items()}
+              for c in candidates:
+                  if c in row and str(row[c]).strip() != "":
+                      return str(row[c]).strip()
+                  lc = c.lower()
+                  if lc in lower_map and str(lower_map[lc]).strip() != "":
+                      return str(lower_map[lc]).strip()
+              return default
+
+          def is_order_already_closed(order: dict) -> bool:
+              if order.get("done") is True:
+                  return True
+              st = pick_field(order, ["status", "Status", "狀態", "audit_status"]).lower()
+              return st in ("done", "completed", "processed", "passed", "closed", "已完成", "已處理", "已驗收", "已蓋章")
+
+          def build_order_key(order: dict) -> str:
+              oid = pick_field(order, ["id", "order_id", "ID", "編號"])
+              if oid:
+                  return f"order:{oid}"
+              return f"order-row:{order.get('_row', 0)}"
+
+          def call_gemini(api_key: str, system_instruction: str, user_prompt: str, response_schema: dict, temperature: float = 0.2) -> dict:
+              payload = {
+                  "system_instruction": {"parts": [{"text": system_instruction}]},
+                  "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
+                  "generationConfig": {
+                      "temperature": temperature,
+                      "maxOutputTokens": 32768,
+                      "responseMimeType": "application/json",
+                      "responseSchema": response_schema,
+                  },
+              }
+              url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent"
+              req = urllib.request.Request(
+                  url,
+                  data=json.dumps(payload).encode("utf-8"),
+                  headers={
+                      "Content-Type": "application/json",
+                      "x-goog-api-key": api_key,
+                  },
+                  method="POST",
+              )
+              with urllib.request.urlopen(req, timeout=120) as resp:
+                  raw_resp = json.loads(resp.read().decode("utf-8"))
+              candidates = raw_resp.get("candidates") or []
+              if not candidates:
+                  raise RuntimeError("Gemini 未回傳候選結果")
+              parts = candidates[0].get("content", {}).get("parts", [])
+              raw_text = "".join(p.get("text", "") for p in parts).strip()
+              if raw_text.startswith("```"):
+                  raw_text = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw_text, flags=re.S).strip()
+              return json.loads(raw_text)
+
+          def process_new_order_with_audit(order: dict, order_key: str, state_doc: dict, api_key: str) -> tuple[dict, dict]:
+              title = sanitize_public_text(
+                  pick_field(order, ["title", "order", "request", "交辦內容", "交辦", "標題", "內容", "任務"], f"試算表交辦 ({order_key})")
+              )
+              detail = sanitize_public_text(
+                  pick_field(order, ["detail", "summary", "body", "note", "說明", "備註", "內容"], "")
+              )
+              if detail == title:
+                  detail = ""
+
+              if not api_key:
+                  # 無 GEMINI_API_KEY 時採保守本地隱私檢核並標記待稽核
+                  has_secret = bool(re.search(r"(AIza[0-9A-Za-z_-]{20,}|ghp_[0-9A-Za-z]{20,}|sk-[0-9A-Za-z]{20,}|\d+\s*張)", title + " " + detail))
+                  deliverable = {
+                      "order_id": order_key,
+                      "issue_number": 0,
+                      "title": title,
+                      "summary": (detail or "已由試算表 Orders 同步收入，待設定 GEMINI_API_KEY 完成自動執行與稽核。"),
+                      "files_changed": [STATUS_PATH],
+                      "audit_status": "FAILED" if has_secret else "PENDING",
+                      "audit_label": "隱私檢核未過" if has_secret else "待稽核隊長蓋章",
+                      "updated_at": NOW_ISO,
+                  }
+                  return state_doc, deliverable
+
+              executor_schema = {
+                  "type": "OBJECT",
+                  "properties": {
+                      "title": {"type": "STRING"},
+                      "summary": {"type": "STRING"},
+                      "updated_state_json": {"type": "STRING"},
+                  },
+                  "required": ["title", "summary", "updated_state_json"],
+              }
+              auditor_schema = {
+                  "type": "OBJECT",
+                  "properties": {
+                      "passed": {"type": "BOOLEAN"},
+                      "issues": {"type": "ARRAY", "items": {"type": "STRING"}},
+                      "audit_note": {"type": "STRING"},
+                  },
+                  "required": ["passed", "issues", "audit_note"],
+              }
+
+              executor_sys = (
+                  "你是階段 ①「執行員」，負責消化來自 Google 試算表 Orders 分頁的新交辦。\n"
+                  "規則：\n"
+                  "1. 絕對不可 SKIP！依交辦內容更新 `agents`、`actions` 或 `queue`（若交辦屬狀態／決議／研究備註則如實反映，否則保留原陣列不誤刪）。\n"
+                  "2. `updated_state_json` 必須回傳完整合法 JSON 字串（包含 `agents`、`actions`、`queue` 三個陣列）。\n"
+                  "3. 【公開倉庫隱私規範】不可出現個人持股張數（改稱「核心持股」）、真實金額、帳號密碼、Email、Token 或 API Key。\n"
+                  "4. `title` 為精煉白話交辦標題，`summary` 為 1–2 句白話做法摘要。"
+              )
+              auditor_sys = (
+                  "你是階段 ②「獨立稽核隊長」，審查執行員處理試算表 Orders 交辦的結果。\n"
+                  "審查重點：\n"
+                  "1. 正確性：是否落實交辦要求、有無誤刪既有 agents/actions/queue 資料？\n"
+                  "2. 隱私安全：是否出現個人持股張數（如「X 張」）、真實資產金額、個資、Email、API Key 或 Token？\n"
+                  "合格設 passed=true，不合格設 passed=false 並在 issues 列出具體修正要求。"
+              )
+
+              base_subset = {
+                  "agents": state_doc["agents"],
+                  "actions": state_doc["actions"],
+                  "queue": state_doc["queue"],
+              }
+              base_text = json.dumps(base_subset, ensure_ascii=False, indent=2)
+              feedback = []
+
+              for attempt in range(1, MAX_AUDIT_ATTEMPTS + 1):
+                  retry_hint = ""
+                  if feedback:
+                      retry_hint = "\n⚠️ 前次稽核未過，請修正以下問題後重做：\n" + "\n".join(f"- {x}" for x in feedback)
+
+                  exec_prompt = (
+                      f"## 新 Orders 交辦（{order_key}）\n"
+                      f"標題：{title}\n"
+                      f"說明：{detail or '（無補充說明）'}\n"
+                      f"原始列資料：{json.dumps(order, ensure_ascii=False)}\n"
+                      f"目前台北時間：{NOW_ISO}\n"
+                      f"{retry_hint}\n\n"
+                      f"## 現有資料狀態\n```json\n{base_text}\n```\n"
+                  )
+                  exec_res = call_gemini(api_key, executor_sys, exec_prompt, executor_schema, temperature=0.2)
+                  cand_title = sanitize_public_text(str(exec_res.get("title") or title).strip())
+                  cand_summary = sanitize_public_text(str(exec_res.get("summary") or detail or "已完成交辦處理").strip())
+
+                  try:
+                      cand_state = json.loads(exec_res.get("updated_state_json") or "{}")
+                      for k in ("agents", "actions", "queue"):
+                          if not isinstance(cand_state.get(k), list):
+                              raise ValueError(f"缺少陣列欄位 {k}")
+                  except Exception as e:
+                      feedback = [f"updated_state_json 格式無效：{e}"]
+                      continue
+
+                  cand_text = json.dumps(
+                      {"agents": cand_state["agents"], "actions": cand_state["actions"], "queue": cand_state["queue"]},
+                      ensure_ascii=False,
+                      indent=2,
+                  )
+                  diff_str = "".join(
+                      difflib.unified_diff(
+                          base_text.splitlines(keepends=True),
+                          cand_text.splitlines(keepends=True),
+                          fromfile="a/state.json",
+                          tofile="b/state.json",
+                          n=2,
+                      )
+                  )[:20000]
+
+                  audit_prompt = (
+                      f"## 原始 Orders 交辦（{order_key}）\n"
+                      f"標題：{title}\n說明：{detail or '（無）'}\n\n"
+                      f"## 執行員產出（第 {attempt} 輪）\n"
+                      f"- 交辦標題：{cand_title}\n"
+                      f"- 做法摘要：{cand_summary}\n\n"
+                      f"## 狀態差異 Diff\n```diff\n{diff_str or '(僅記錄交付成果，未變動原有三表)'}\n```\n"
+                  )
+                  audit_res = call_gemini(api_key, auditor_sys, audit_prompt, auditor_schema, temperature=0.1)
+                  if bool(audit_res.get("passed")):
+                      state_doc["agents"] = cand_state["agents"]
+                      state_doc["actions"] = cand_state["actions"]
+                      state_doc["queue"] = cand_state["queue"]
+                      round_tag = "稽核隊長已蓋章" if attempt == 1 else f"稽核隊長已蓋章（第{attempt}輪通過）"
+                      deliverable = {
+                          "order_id": order_key,
+                          "issue_number": 0,
+                          "title": cand_title,
+                          "summary": cand_summary,
+                          "files_changed": [STATUS_PATH],
+                          "audit_status": "PASSED",
+                          "audit_label": round_tag,
+                          "updated_at": NOW_ISO,
+                      }
+                      return state_doc, deliverable
+
+                  feedback = [str(x).strip() for x in (audit_res.get("issues") or []) if str(x).strip()] or ["稽核未通過，請重新確認正確性與隱私"]
+
+              # 2 輪皆未過關：保留原本三表不被污染，但在 deliverables 誠實記下未過原因
+              deliverable = {
+                  "order_id": order_key,
+                  "issue_number": 0,
+                  "title": title,
+                  "summary": "經 2 輪獨立稽核未通過：" + "；".join(feedback[:3]),
+                  "files_changed": [STATUS_PATH],
+                  "audit_status": "FAILED",
+                  "audit_label": "稽核未過待重做",
+                  "updated_at": NOW_ISO,
+              }
+              return state_doc, deliverable
+
+          def col_index_to_letter(idx_zero_based: int) -> str:
+              n = idx_zero_based + 1
+              letters = []
+              while n > 0:
+                  n, rem = divmod(n - 1, 26)
+                  letters.append(chr(65 + rem))
+              return "".join(reversed(letters))
+
+          def try_mark_order_processed(token: str, orders_tab: str, headers: list[str], row_num: int, status_val: str):
+              status_col = -1
+              for i, h in enumerate(headers):
+                  if h.strip().lower() in ("status", "狀態", "audit_status"):
+                      status_col = i
+                      break
+              if status_col < 0:
+                  return
+              col_let = col_index_to_letter(status_col)
+              cell_range = urllib.parse.quote(f"'{orders_tab}'!{col_let}{row_num}", safe="")
+              url = f"https://sheets.googleapis.com/v4/spreadsheets/{SPREADSHEET_ID}/values/{cell_range}?valueInputOption=USER_ENTERED"
+              try:
+                  google_api_request(url, token, method="PUT", body={"values": [[status_val]]})
+              except Exception as e:
+                  print(f"[Warn] 無法回寫 Orders 第 {row_num} 列狀態（可能為唯讀權限）：{e}", file=sys.stderr)
+
+          # --- Main ---
+          sa_info = load_sa_info(os.environ.get("GOOGLE_SA_KEY", ""))
+          access_token = get_google_access_token(sa_info)
+          gemini_key = (os.environ.get("GEMINI_API_KEY") or "").strip()
+
+          if os.path.exists(STATUS_PATH):
+              with open(STATUS_PATH, "r", encoding="utf-8") as f:
+                  existing_doc = json.load(f)
+          else:
+              existing_doc = {"ok": True, "agents": [], "actions": [], "queue": [], "deliverables": []}
+
+          existing_deliverables = existing_doc.get("deliverables")
+          if not isinstance(existing_deliverables, list):
+              existing_deliverables = []
+
+          tab_map = get_sheet_titles(access_token)
+          synced_tabs = {}
+          orders_headers = []
+          orders_tab_actual = None
+
+          for name in TARGET_TABS:
+              actual = tab_map.get(name.lower())
+              if not actual:
+                  print(f"[Info] 試算表缺少分頁 {name}，略過該分頁", file=sys.stderr)
+                  synced_tabs[name] = []
+                  continue
+              vals = read_tab_values(access_token, actual)
+              hdrs, objs = rows_to_objects(vals)
+              synced_tabs[name] = objs
+              if name == "Orders":
+                  orders_headers = hdrs
+                  orders_tab_actual = actual
+
+          new_doc = {
+              "ok": True,
+              "source": "google_sheet_sync",
+              "spreadsheet": existing_doc.get("spreadsheet") or "e3a_agent_hub_db",
+              "spreadsheet_id": SPREADSHEET_ID,
+              "updated_at": existing_doc.get("updated_at") or NOW_ISO,
+              "timezone": "Asia/Taipei",
+              "agents": synced_tabs["Agents"] if tab_map.get("agents") else existing_doc.get("agents", []),
+              "actions": synced_tabs["Actions"] if tab_map.get("actions") else existing_doc.get("actions", []),
+              "queue": synced_tabs["Queue"] if tab_map.get("queue") else existing_doc.get("queue", []),
+              "deliverables": list(existing_deliverables),
+          }
+
+          known_order_keys = {
+              str(d.get("order_id", "")).strip()
+              for d in existing_deliverables
+              if isinstance(d, dict) and str(d.get("order_id", "")).strip()
+          }
+
+          processed_orders = 0
+          for order in synced_tabs.get("Orders", []):
+              if is_order_already_closed(order):
+                  continue
+              okey = build_order_key(order)
+              if okey in known_order_keys:
+                  continue
+
+              new_doc, deliverable = process_new_order_with_audit(order, okey, new_doc, gemini_key)
+              new_doc["deliverables"].insert(0, deliverable)
+              known_order_keys.add(okey)
+              processed_orders += 1
+
+              if orders_tab_actual and order.get("_row"):
+                  wb_status = "DONE" if deliverable["audit_status"] == "PASSED" else deliverable["audit_status"]
+                  try_mark_order_processed(access_token, orders_tab_actual, orders_headers, int(order["_row"]), wb_status)
+
+          # 僅在 4 陣列有實質變更時才更新 updated_at 並寫檔（避免每 10 分鐘無意義 commit）
+          compare_keys = ("agents", "actions", "queue", "deliverables")
+          old_sig = {k: existing_doc.get(k, []) for k in compare_keys}
+          new_sig = {k: new_doc.get(k, []) for k in compare_keys}
+
+          if old_sig == new_sig:
+              print("試算表與 data/agent_status.json 內容一致且無新 Orders，跳過寫入與 push。")
+              set_output("changed", "false")
+              set_output("processed_orders", "0")
+              sys.exit(0)
+
+          new_doc["updated_at"] = NOW_ISO
+          os.makedirs(os.path.dirname(STATUS_PATH), exist_ok=True)
+          with open(STATUS_PATH, "w", encoding="utf-8") as f:
+              json.dump(new_doc, f, ensure_ascii=False, indent=2)
+              f.write("\n")
+
+          print(
+              f"同步完成：agents={len(new_doc['agents'])}, actions={len(new_doc['actions'])}, "
+              f"queue={len(new_doc['queue'])}, deliverables={len(new_doc['deliverables'])}, "
+              f"new_orders={processed_orders}"
+          )
+          set_output("changed", "true")
+          set_output("processed_orders", str(processed_orders))
+          PYEOF
+
+      - name: Commit and push updated data/agent_status.json
+        if: steps.sync_sheet.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add -- data/agent_status.json
+          if git diff --cached --quiet; then
+            echo "No staged changes to commit."
+            exit 0
+          fi
+
+          NEW_ORDERS="${{ steps.sync_sheet.outputs.processed_orders }}"
+          if [ "$NEW_ORDERS" -gt 0 ] 2>/dev/null; then
+            MSG="chore(sync): sync 4 sheets and audit ${NEW_ORDERS} new Order(s) into deliverables"
+          else
+            MSG="chore(sync): sync data/agent_status.json from Google Sheet"
+          fi
+
+          git commit -m "$MSG"
+          git pull --rebase origin main
+          git push origin main
