@@ -11,6 +11,7 @@ concurrency:
 permissions:
   contents: write
   issues: write
+  pull-requests: write
 
 jobs:
   ai-build:
@@ -249,39 +250,64 @@ jobs:
 
           files_md = ", ".join(f"`{p}`" for p in sorted(set(written_paths)))
           write_report(
-              f"✅ 已由 `{MODEL}` 自動完成修改並準備推送。\n\n"
+              f"✅ 已由 `{MODEL}` 自動完成修改並建立審核 PR（未直接推送至 `main`）。\n\n"
               f"- **異動檔案**：{files_md}\n"
               f"- **變更摘要**：{summary}\n"
           )
           set_output("status", "changed")
           PYEOF
 
-      - name: Commit and push allowed files
-        id: git_push
+      - name: Create branch and open PR for review
+        id: create_pr
         if: steps.gemini.outputs.status == 'changed'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
           git add -- agent-hub.html data/agent_status.json
           if git diff --cached --quiet; then
-            echo "pushed=false" >> "$GITHUB_OUTPUT"
-            printf 'ℹ️ 套用後與目前 `main` 內容相同，無需新增 commit。\n' > /tmp/ai_auto_dev_report.md
+            echo "pr_created=false" >> "$GITHUB_OUTPUT"
+            printf 'ℹ️ 套用後與目前 `main` 內容相同，無需建立 PR。\n' > /tmp/ai_auto_dev_report.md
             exit 0
           fi
 
+          BRANCH="ai-build/issue-${ISSUE_NUMBER}-${GITHUB_RUN_ID}"
+          git checkout -b "$BRANCH"
+
           COMMIT_MSG="$(cat /tmp/ai_auto_dev_commit_msg.txt)"
           git commit -m "$COMMIT_MSG"
-          git pull --rebase origin main
-          git push origin main
+          git push -u origin "$BRANCH"
 
           SHA="$(git rev-parse --short HEAD)"
-          echo "pushed=true" >> "$GITHUB_OUTPUT"
+          {
+            cat /tmp/ai_auto_dev_report.md
+            echo ""
+            echo "- **來源 Issue**：Closes #${ISSUE_NUMBER}"
+            echo "- **Commit**：\`${SHA}\`"
+            echo ""
+            echo "請檢視 Files changed 確認無誤後，再點擊 **Merge pull request** 合併至 \`main\`。"
+          } > /tmp/ai_auto_dev_pr_body.md
+
+          PR_URL="$(gh pr create \
+            --base main \
+            --head "$BRANCH" \
+            --title "$COMMIT_MSG" \
+            --body-file /tmp/ai_auto_dev_pr_body.md)"
+
+          echo "pr_created=true" >> "$GITHUB_OUTPUT"
+          echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
           echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "pr_url=$PR_URL" >> "$GITHUB_OUTPUT"
           {
             echo ""
-            echo "- **Commit**：[\`${SHA}\`](https://github.com/${GITHUB_REPOSITORY}/commit/${SHA})"
-            echo "- **看板頁面**：https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/agent-hub.html"
+            echo "- **審核 PR**：${PR_URL}"
+            echo "- **分支**：\`${BRANCH}\`"
+            echo "- **Commit**：\`${SHA}\`"
+            echo ""
+            echo "請檢視 PR 變更內容確認無誤後，再合併至 \`main\`。"
           } >> /tmp/ai_auto_dev_report.md
 
       - name: Comment result on Issue
