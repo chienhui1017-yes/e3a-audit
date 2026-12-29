@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>E3a Agent Hub — 24H 接力監控與雙軌研發儀表板</title>
+  <title>AI 小幫手值班室 — 24 小時輪班與待拍板中心</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d131f'/%3E%3Ccircle cx='10' cy='16' r='3.5' fill='%2338bdf8'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%23c084fc'/%3E%3Ccircle cx='22' cy='16' r='3.5' fill='%2334d399'/%3E%3C/svg%3E" />
-  <meta name="description" content="E3a 暗色 Bento Agent Hub 儀表板：SVG 總進度圓環、24H 接力時間軸、藍紫綠三色 LED Agent 監控卡、待拍板清單與 5 欄雙軌研發進度表。" />
+  <meta name="description" content="AI 小幫手值班室：24 小時輪班時間軸、藍寶情報／紫寶回測／綠寶巡邏 3 隻互動 SVG 機器人卡、全寬待拍板收件匣與 5 欄雙軌研發進度表。" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -14,31 +14,34 @@
       --bg-canvas: #070a10;
       --bg-surface: #0d131f;
       --bg-surface-2: #121a2a;
-      --bg-surface-hover: #172135;
+      --bg-surface-hover: #182338;
       --border-subtle: rgba(148, 163, 184, 0.13);
-      --border-strong: rgba(148, 163, 184, 0.24);
+      --border-strong: rgba(148, 163, 184, 0.25);
       --text-primary: #f1f5f9;
       --text-secondary: #94a3b8;
       --text-muted: #64748b;
 
-      /* Explicit 3-Color LED System: Blue / Purple / Green */
-      --led-blue: #38bdf8;
-      --led-blue-dim: rgba(56, 189, 248, 0.14);
-      --led-blue-glow: rgba(56, 189, 248, 0.55);
+      /* 3 Robot Theme Colors: 藍寶 / 紫寶 / 綠寶 */
+      --bot-blue: #38bdf8;
+      --bot-blue-soft: rgba(56, 189, 248, 0.14);
+      --bot-blue-border: rgba(56, 189, 248, 0.36);
+      --bot-blue-glow: rgba(56, 189, 248, 0.45);
 
-      --led-purple: #c084fc;
-      --led-purple-dim: rgba(192, 132, 252, 0.14);
-      --led-purple-glow: rgba(192, 132, 252, 0.55);
+      --bot-purple: #c084fc;
+      --bot-purple-soft: rgba(192, 132, 252, 0.14);
+      --bot-purple-border: rgba(192, 132, 252, 0.36);
+      --bot-purple-glow: rgba(192, 132, 252, 0.45);
 
-      --led-green: #34d399;
-      --led-green-dim: rgba(52, 211, 153, 0.14);
-      --led-green-glow: rgba(52, 211, 153, 0.55);
+      --bot-green: #34d399;
+      --bot-green-soft: rgba(52, 211, 153, 0.14);
+      --bot-green-border: rgba(52, 211, 153, 0.36);
+      --bot-green-glow: rgba(52, 211, 153, 0.45);
 
       /* Semantic Status */
       --status-amber: #fbbf24;
-      --status-amber-dim: rgba(251, 191, 36, 0.14);
+      --status-amber-soft: rgba(251, 191, 36, 0.13);
       --status-rose: #fb7185;
-      --status-rose-dim: rgba(251, 113, 133, 0.14);
+      --status-rose-soft: rgba(251, 113, 133, 0.14);
 
       --radius-lg: 18px;
       --radius-md: 12px;
@@ -65,12 +68,12 @@
 
     body {
       background-image:
-        radial-gradient(900px 420px at 12% -10%, rgba(56, 189, 248, 0.08), transparent 65%),
-        radial-gradient(760px 380px at 88% -8%, rgba(52, 211, 153, 0.06), transparent 65%);
+        radial-gradient(880px 400px at 14% -8%, rgba(56, 189, 248, 0.08), transparent 65%),
+        radial-gradient(760px 380px at 86% -8%, rgba(52, 211, 153, 0.06), transparent 65%);
     }
 
     .app-shell {
-      max-width: 1440px;
+      max-width: 1400px;
       margin: 0 auto;
       padding: 20px 20px 48px;
       display: flex;
@@ -78,7 +81,7 @@
       gap: 16px;
     }
 
-    /* Header Bar */
+    /* Top Header Bar */
     .topbar {
       display: flex;
       flex-wrap: wrap;
@@ -86,10 +89,10 @@
       justify-content: space-between;
       gap: 14px;
       padding: 16px 20px;
-      background: linear-gradient(180deg, rgba(18, 26, 42, 0.92), rgba(13, 19, 31, 0.94));
+      background: linear-gradient(180deg, rgba(18, 26, 42, 0.92), rgba(13, 19, 31, 0.95));
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-lg);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 12px 32px rgba(0, 0, 0, 0.28);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 12px 30px rgba(0, 0, 0, 0.28);
     }
 
     .brand-group {
@@ -100,26 +103,25 @@
     }
 
     .brand-mark {
-      width: 40px;
-      height: 40px;
+      width: 42px;
+      height: 42px;
       border-radius: 12px;
-      background: linear-gradient(145deg, #162238, #0d1526);
+      background: linear-gradient(145deg, #16233a, #0d1526);
       border: 1px solid var(--border-strong);
       display: flex;
       align-items: center;
       justify-content: center;
       font-family: var(--font-mono);
-      font-weight: 600;
+      font-weight: 700;
       font-size: 14px;
-      letter-spacing: -0.02em;
       color: var(--text-primary);
       flex-shrink: 0;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
     }
 
     .brand-text h1 {
       margin: 0;
-      font-size: 18px;
+      font-size: 19px;
       font-weight: 700;
       letter-spacing: -0.02em;
       color: var(--text-primary);
@@ -128,7 +130,7 @@
 
     .brand-text p {
       margin: 2px 0 0;
-      font-size: 12px;
+      font-size: 12.5px;
       color: var(--text-secondary);
     }
 
@@ -143,32 +145,30 @@
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      padding: 6px 11px;
+      padding: 6px 12px;
       border-radius: 999px;
-      font-family: var(--font-mono);
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 600;
-      letter-spacing: 0.03em;
       background: var(--bg-surface-2);
       border: 1px solid var(--border-subtle);
       color: var(--text-secondary);
     }
 
     .source-pill[data-mode="live"] {
-      color: var(--led-green);
-      background: rgba(52, 211, 153, 0.08);
+      color: var(--bot-green);
+      background: rgba(52, 211, 153, 0.09);
       border-color: rgba(52, 211, 153, 0.28);
     }
 
     .source-pill[data-mode="fallback"] {
       color: var(--status-amber);
-      background: rgba(251, 191, 36, 0.08);
+      background: rgba(251, 191, 36, 0.09);
       border-color: rgba(251, 191, 36, 0.28);
     }
 
     .source-pill[data-mode="error"] {
       color: var(--status-rose);
-      background: rgba(251, 113, 133, 0.09);
+      background: rgba(251, 113, 133, 0.1);
       border-color: rgba(251, 113, 133, 0.3);
     }
 
@@ -181,8 +181,7 @@
     }
 
     .meta-chip {
-      font-family: var(--font-mono);
-      font-size: 11.5px;
+      font-size: 12px;
       color: var(--text-secondary);
       padding: 6px 10px;
       border-radius: var(--radius-sm);
@@ -197,9 +196,9 @@
       background: var(--bg-surface-2);
       color: var(--text-primary);
       font-family: var(--font-sans);
-      font-size: 12px;
+      font-size: 12.5px;
       font-weight: 500;
-      padding: 7px 12px;
+      padding: 7px 13px;
       border-radius: var(--radius-sm);
       cursor: pointer;
       display: inline-flex;
@@ -210,7 +209,7 @@
 
     .btn:hover {
       background: var(--bg-surface-hover);
-      border-color: rgba(148, 163, 184, 0.4);
+      border-color: rgba(148, 163, 184, 0.42);
     }
 
     .btn:active {
@@ -232,7 +231,7 @@
       color: var(--text-primary);
     }
 
-    /* Optional GAS URL Config Panel */
+    /* Collapsible GAS Endpoint Config Panel */
     .config-drawer {
       display: none;
       padding: 14px 18px;
@@ -249,7 +248,7 @@
     }
 
     .config-drawer label {
-      font-size: 12px;
+      font-size: 12.5px;
       color: var(--text-secondary);
       font-weight: 500;
       white-space: nowrap;
@@ -269,10 +268,17 @@
     }
 
     .config-input:focus {
-      border-color: var(--led-blue);
+      border-color: var(--bot-blue);
     }
 
-    /* Bento Card Foundation */
+    /* Main 4-Section Stack */
+    .hub-main {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Bento Card Surface */
     .bento-card {
       background: linear-gradient(180deg, rgba(16, 23, 38, 0.94), rgba(11, 16, 27, 0.98));
       border: 1px solid var(--border-subtle);
@@ -293,172 +299,47 @@
 
     .card-title-group h2 {
       margin: 0;
-      font-size: 14px;
-      font-weight: 600;
+      font-size: 15.5px;
+      font-weight: 700;
       letter-spacing: -0.01em;
       color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
     }
 
     .card-title-group .card-sub {
-      margin-top: 2px;
-      font-size: 12px;
-      color: var(--text-muted);
-    }
-
-    /* Upper Bento Layout */
-    .upper-row {
-      display: grid;
-      grid-template-columns: minmax(280px, 4fr) minmax(0, 8fr);
-      gap: 16px;
-    }
-
-    /* SVG Progress Ring Card */
-    .ring-card {
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-    }
-
-    .ring-body {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 4px 0 14px;
-    }
-
-    .ring-wrap {
-      position: relative;
-      width: 176px;
-      height: 176px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .ring-svg {
-      width: 176px;
-      height: 176px;
-      transform: rotate(-90deg);
-      overflow: visible;
-    }
-
-    .ring-track {
-      fill: none;
-      stroke: rgba(148, 163, 184, 0.12);
-      stroke-width: 12;
-    }
-
-    .ring-ticks {
-      fill: none;
-      stroke: rgba(148, 163, 184, 0.14);
-      stroke-width: 1.5;
-      stroke-dasharray: 2 9.45;
-    }
-
-    .ring-progress {
-      fill: none;
-      stroke: url(#progressRingGrad);
-      stroke-width: 12;
-      stroke-linecap: round;
-      transition: stroke-dashoffset 0.85s cubic-bezier(0.22, 1, 0.36, 1);
-      filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.28));
-    }
-
-    .ring-center {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      pointer-events: none;
-    }
-
-    .ring-pct {
-      font-family: var(--font-mono);
-      font-size: 36px;
-      font-weight: 700;
-      letter-spacing: -0.04em;
-      line-height: 1;
-      color: var(--text-primary);
-      font-variant-numeric: tabular-nums;
-    }
-
-    .ring-pct-unit {
-      font-size: 16px;
-      font-weight: 500;
+      margin-top: 3px;
+      font-size: 12.5px;
       color: var(--text-secondary);
-      margin-left: 2px;
     }
 
-    .ring-label {
-      margin-top: 6px;
+    .section-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 7px;
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border-strong);
+      font-family: var(--font-mono);
       font-size: 11.5px;
-      color: var(--text-secondary);
-      letter-spacing: 0.02em;
-    }
-
-    .ring-metrics {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      border-top: 1px solid var(--border-subtle);
-      padding-top: 14px;
-      gap: 8px;
-      text-align: center;
-    }
-
-    .ring-metric-item {
-      position: relative;
-    }
-
-    .ring-metric-item + .ring-metric-item::before {
-      content: "";
-      position: absolute;
-      left: -4px;
-      top: 15%;
-      bottom: 15%;
-      width: 1px;
-      background: var(--border-subtle);
-    }
-
-    .ring-metric-val {
-      font-family: var(--font-mono);
-      font-size: 18px;
       font-weight: 600;
-      font-variant-numeric: tabular-nums;
-      color: var(--text-primary);
+      color: var(--text-secondary);
+      flex-shrink: 0;
     }
 
-    .ring-metric-val.is-amber {
-      color: var(--status-amber);
-    }
-
-    .ring-metric-val.is-green {
-      color: var(--led-green);
-    }
-
-    .ring-metric-lbl {
-      font-size: 11px;
-      color: var(--text-muted);
-      margin-top: 2px;
-    }
-
-    /* 24H Relay Timeline Card */
-    .timeline-card {
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-    }
-
+    /* =====================================================================
+       SECTION 1: 24H 輪班時間軸
+       ===================================================================== */
     .relay-meta {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: 10px;
-      font-family: var(--font-mono);
-      font-size: 12px;
+      font-size: 12.5px;
       color: var(--text-secondary);
       font-variant-numeric: tabular-nums;
     }
@@ -467,22 +348,23 @@
       display: inline-flex;
       align-items: center;
       gap: 7px;
-      padding: 4px 10px;
+      padding: 5px 12px;
       border-radius: 999px;
       background: var(--bg-surface-2);
       border: 1px solid var(--border-subtle);
       color: var(--text-primary);
-      font-size: 11.5px;
+      font-size: 12.5px;
+      font-weight: 600;
     }
 
     .timeline-stage {
-      padding: 28px 2px 14px;
+      padding: 28px 2px 8px;
       position: relative;
     }
 
     .timeline-track {
       position: relative;
-      height: 44px;
+      height: 48px;
       border-radius: 12px;
       background: #080c15;
       border: 1px solid var(--border-subtle);
@@ -493,12 +375,13 @@
       position: absolute;
       top: 4px;
       bottom: 4px;
-      border-radius: 8px;
+      border-radius: 9px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 12px;
+      padding: 0 14px;
       overflow: hidden;
+      cursor: pointer;
       transition: filter 0.18s ease, opacity 0.18s ease;
     }
 
@@ -507,29 +390,33 @@
     }
 
     .timeline-segment.color-blue {
-      background: linear-gradient(90deg, rgba(56, 189, 248, 0.24), rgba(56, 189, 248, 0.11));
-      border: 1px solid rgba(56, 189, 248, 0.34);
+      background: linear-gradient(90deg, rgba(56, 189, 248, 0.25), rgba(56, 189, 248, 0.11));
+      border: 1px solid var(--bot-blue-border);
       color: #bae6fd;
     }
 
     .timeline-segment.color-purple {
-      background: linear-gradient(90deg, rgba(192, 132, 252, 0.24), rgba(192, 132, 252, 0.11));
-      border: 1px solid rgba(192, 132, 252, 0.34);
+      background: linear-gradient(90deg, rgba(192, 132, 252, 0.25), rgba(192, 132, 252, 0.11));
+      border: 1px solid var(--bot-purple-border);
       color: #e9d5ff;
     }
 
     .timeline-segment.color-green {
-      background: linear-gradient(90deg, rgba(52, 211, 153, 0.24), rgba(52, 211, 153, 0.11));
-      border: 1px solid rgba(52, 211, 153, 0.34);
+      background: linear-gradient(90deg, rgba(52, 211, 153, 0.25), rgba(52, 211, 153, 0.11));
+      border: 1px solid var(--bot-green-border);
       color: #bbf7d0;
     }
 
     .timeline-segment.is-active {
-      box-shadow: inset 0 0 16px rgba(255, 255, 255, 0.08);
+      box-shadow: inset 0 0 18px rgba(255, 255, 255, 0.08);
+    }
+
+    .timeline-segment.is-dimmed {
+      opacity: 0.42;
     }
 
     .seg-name {
-      font-size: 12px;
+      font-size: 13px;
       font-weight: 600;
       white-space: nowrap;
       overflow: hidden;
@@ -538,19 +425,18 @@
 
     .seg-hours {
       font-family: var(--font-mono);
-      font-size: 11px;
-      opacity: 0.82;
+      font-size: 11.5px;
+      opacity: 0.85;
       white-space: nowrap;
       margin-left: 8px;
     }
 
-    /* Live Current Time Cursor */
     .timeline-cursor {
       position: absolute;
       top: 24px;
-      height: 50px;
+      height: 54px;
       width: 2px;
-      background: linear-gradient(180deg, rgba(248, 250, 252, 0.85), rgba(248, 250, 252, 0.35));
+      background: linear-gradient(180deg, rgba(248, 250, 252, 0.88), rgba(248, 250, 252, 0.32));
       box-shadow: 0 0 8px rgba(248, 250, 252, 0.45);
       pointer-events: none;
       z-index: 4;
@@ -574,7 +460,7 @@
       top: -24px;
       left: 50%;
       transform: translateX(-50%);
-      padding: 2px 7px;
+      padding: 2px 8px;
       border-radius: 6px;
       background: #f8fafc;
       color: #070a10;
@@ -598,7 +484,7 @@
     .timeline-legend {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 10px;
+      gap: 12px;
       margin-top: 12px;
       padding-top: 14px;
       border-top: 1px solid var(--border-subtle);
@@ -606,7 +492,7 @@
 
     .legend-item {
       display: flex;
-      align-items: flex-start;
+      align-items: center;
       gap: 9px;
       min-width: 0;
     }
@@ -616,7 +502,7 @@
     }
 
     .legend-title {
-      font-size: 12px;
+      font-size: 12.5px;
       font-weight: 600;
       color: var(--text-primary);
       white-space: nowrap;
@@ -625,8 +511,7 @@
     }
 
     .legend-sub {
-      font-family: var(--font-mono);
-      font-size: 11px;
+      font-size: 11.5px;
       color: var(--text-muted);
       margin-top: 1px;
       white-space: nowrap;
@@ -634,148 +519,209 @@
       text-overflow: ellipsis;
     }
 
-    /* 3-Color LED Agent Cards Row */
-    .agents-row {
+    /* Color Dot */
+    .color-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .color-dot.color-blue { background: var(--bot-blue); box-shadow: 0 0 7px var(--bot-blue-glow); }
+    .color-dot.color-purple { background: var(--bot-purple); box-shadow: 0 0 7px var(--bot-purple-glow); }
+    .color-dot.color-green { background: var(--bot-green); box-shadow: 0 0 7px var(--bot-green-glow); }
+
+    /* =====================================================================
+       SECTION 2: 3 隻 SVG 機器人卡（點卡篩選下方待辦）
+       ===================================================================== */
+    .robots-section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 0 4px;
+    }
+
+    .robots-section-head h2 {
+      margin: 0;
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .robots-section-hint {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .robots-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 16px;
     }
 
-    .agent-card {
+    .robot-card {
       position: relative;
       display: flex;
       flex-direction: column;
       gap: 14px;
-      overflow: hidden;
-      transition: border-color 0.2s ease, transform 0.16s ease;
+      cursor: pointer;
+      user-select: none;
+      text-align: left;
+      width: 100%;
+      font-family: inherit;
+      color: inherit;
+      outline: none;
+      transition: transform 0.18s ease, border-color 0.2s ease, opacity 0.2s ease, box-shadow 0.2s ease;
     }
 
-    .agent-card:hover {
+    .robot-card:hover {
+      transform: translateY(-2px);
       border-color: var(--border-strong);
-      transform: translateY(-1px);
     }
 
-    .agent-card::before {
+    .robot-card:focus-visible {
+      box-shadow: 0 0 0 2px var(--bot-blue), 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .robot-card::before {
       content: "";
       position: absolute;
       top: 0;
       left: 20px;
       right: 20px;
-      height: 2px;
-      border-radius: 0 0 2px 2px;
-      opacity: 0.75;
+      height: 2.5px;
+      border-radius: 0 0 3px 3px;
+      opacity: 0.72;
+      transition: opacity 0.2s ease, height 0.2s ease;
     }
 
-    .agent-card.color-blue::before { background: var(--led-blue); }
-    .agent-card.color-purple::before { background: var(--led-purple); }
-    .agent-card.color-green::before { background: var(--led-green); }
+    .robot-card.color-blue::before { background: var(--bot-blue); }
+    .robot-card.color-purple::before { background: var(--bot-purple); }
+    .robot-card.color-green::before { background: var(--bot-green); }
 
-    .agent-top {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 12px;
+    /* Selected & Dimmed States when click-filtering */
+    .robot-card.is-selected.color-blue {
+      border-color: var(--bot-blue-border);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 0 0 1px rgba(56, 189, 248, 0.25), 0 14px 32px rgba(8, 22, 40, 0.55);
     }
 
-    .agent-id-group {
+    .robot-card.is-selected.color-purple {
+      border-color: var(--bot-purple-border);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 0 0 1px rgba(192, 132, 252, 0.25), 0 14px 32px rgba(24, 12, 42, 0.55);
+    }
+
+    .robot-card.is-selected.color-green {
+      border-color: var(--bot-green-border);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 0 0 1px rgba(52, 211, 153, 0.25), 0 14px 32px rgba(8, 30, 26, 0.55);
+    }
+
+    .robot-card.is-selected::before {
+      opacity: 1;
+      height: 3.5px;
+    }
+
+    .robot-card.is-dimmed {
+      opacity: 0.54;
+    }
+
+    .robot-card.is-dimmed:hover {
+      opacity: 0.88;
+    }
+
+    .robot-top {
       display: flex;
       align-items: center;
-      gap: 12px;
-      min-width: 0;
+      gap: 14px;
     }
 
-    /* Realistic LED Indicator */
-    .led-housing {
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      background: #070a10;
-      border: 1px solid rgba(255, 255, 255, 0.1);
+    .robot-avatar {
+      width: 68px;
+      height: 68px;
+      border-radius: 16px;
+      background: #080d17;
+      border: 1px solid var(--border-subtle);
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.7);
-    }
-
-    .led-bulb {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
       position: relative;
+      overflow: hidden;
+      box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.55);
     }
 
-    .led-bulb.color-blue {
-      background: radial-gradient(circle at 35% 35%, #e0f2fe 0%, var(--led-blue) 55%, #0284c7 100%);
-      box-shadow: 0 0 10px var(--led-blue-glow), 0 0 2px var(--led-blue);
+    .robot-avatar.color-blue { background: radial-gradient(circle at 50% 25%, rgba(56, 189, 248, 0.16), #080d17 72%); }
+    .robot-avatar.color-purple { background: radial-gradient(circle at 50% 25%, rgba(192, 132, 252, 0.16), #080d17 72%); }
+    .robot-avatar.color-green { background: radial-gradient(circle at 50% 25%, rgba(52, 211, 153, 0.16), #080d17 72%); }
+
+    .robot-svg {
+      width: 56px;
+      height: 56px;
+      display: block;
     }
 
-    .led-bulb.color-purple {
-      background: radial-gradient(circle at 35% 35%, #f3e8ff 0%, var(--led-purple) 55%, #9333ea 100%);
-      box-shadow: 0 0 10px var(--led-purple-glow), 0 0 2px var(--led-purple);
+    .robot-card.state-running .bot-antenna-dot {
+      animation: botPulse 1.8s ease-in-out infinite;
+      transform-origin: center;
     }
 
-    .led-bulb.color-green {
-      background: radial-gradient(circle at 35% 35%, #d1fae5 0%, var(--led-green) 55%, #059669 100%);
-      box-shadow: 0 0 10px var(--led-green-glow), 0 0 2px var(--led-green);
+    .robot-card.state-error .bot-antenna-dot {
+      fill: #fb7185 !important;
+      animation: botAlert 0.85s ease-in-out infinite;
     }
 
-    .led-bulb.state-running {
-      animation: ledPulse 2s ease-in-out infinite;
-    }
-
-    .led-bulb.state-idle {
-      opacity: 0.45;
-      box-shadow: none;
-    }
-
-    .led-bulb.state-standby {
-      opacity: 0.75;
-    }
-
-    .led-bulb.state-error {
-      background: radial-gradient(circle at 35% 35%, #ffe4e6 0%, var(--status-rose) 60%, #be123c 100%);
-      box-shadow: 0 0 12px rgba(251, 113, 133, 0.8);
-      animation: ledAlert 0.9s ease-in-out infinite;
-    }
-
-    @keyframes ledPulse {
-      0%, 100% { transform: scale(1); filter: brightness(1); }
-      50% { transform: scale(1.16); filter: brightness(1.25); }
-    }
-
-    @keyframes ledAlert {
+    @keyframes botPulse {
       0%, 100% { opacity: 1; }
-      50% { opacity: 0.35; }
+      50% { opacity: 0.42; }
     }
 
-    .led-mini {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      flex-shrink: 0;
-      margin-top: 4px;
+    @keyframes botAlert {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.25; }
     }
 
-    .led-mini.color-blue { background: var(--led-blue); box-shadow: 0 0 6px var(--led-blue-glow); }
-    .led-mini.color-purple { background: var(--led-purple); box-shadow: 0 0 6px var(--led-purple-glow); }
-    .led-mini.color-green { background: var(--led-green); box-shadow: 0 0 6px var(--led-green-glow); }
+    .robot-info {
+      flex: 1;
+      min-width: 0;
+    }
 
-    .agent-name {
-      font-size: 14.5px;
-      font-weight: 600;
+    .robot-name-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .robot-name {
+      font-size: 16px;
+      font-weight: 700;
       color: var(--text-primary);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
-    .agent-role {
+    .robot-role {
       font-size: 12px;
-      color: var(--text-muted);
+      color: var(--text-secondary);
+      margin-top: 2px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+    }
+
+    .robot-shift {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 4px;
     }
 
     .status-pill {
@@ -783,79 +729,148 @@
       align-items: center;
       padding: 3px 9px;
       border-radius: 999px;
-      font-size: 11px;
+      font-size: 11.5px;
       font-weight: 600;
       white-space: nowrap;
       border: 1px solid transparent;
     }
 
     .status-pill.is-running {
-      background: rgba(52, 211, 153, 0.12);
+      background: rgba(52, 211, 153, 0.13);
       color: #6ee7b7;
-      border-color: rgba(52, 211, 153, 0.26);
+      border-color: rgba(52, 211, 153, 0.28);
     }
 
     .status-pill.is-standby {
-      background: rgba(56, 189, 248, 0.11);
+      background: rgba(56, 189, 248, 0.12);
       color: #7dd3fc;
-      border-color: rgba(56, 189, 248, 0.25);
+      border-color: rgba(56, 189, 248, 0.26);
     }
 
     .status-pill.is-idle {
-      background: rgba(148, 163, 184, 0.1);
+      background: rgba(148, 163, 184, 0.11);
       color: #cbd5e1;
-      border-color: rgba(148, 163, 184, 0.2);
+      border-color: rgba(148, 163, 184, 0.22);
     }
 
     .status-pill.is-review {
-      background: rgba(251, 191, 36, 0.12);
+      background: rgba(251, 191, 36, 0.13);
       color: #fcd34d;
-      border-color: rgba(251, 191, 36, 0.28);
+      border-color: rgba(251, 191, 36, 0.3);
     }
 
     .status-pill.is-done {
-      background: rgba(52, 211, 153, 0.1);
+      background: rgba(52, 211, 153, 0.11);
       color: #34d399;
-      border-color: rgba(52, 211, 153, 0.24);
+      border-color: rgba(52, 211, 153, 0.25);
     }
 
     .status-pill.is-error {
-      background: rgba(251, 113, 133, 0.13);
+      background: rgba(251, 113, 133, 0.14);
       color: #fda4af;
-      border-color: rgba(251, 113, 133, 0.3);
+      border-color: rgba(251, 113, 133, 0.32);
     }
 
-    .agent-task {
-      font-size: 13px;
-      color: #cbd5e1;
-      background: rgba(7, 10, 16, 0.55);
+    .robot-task-box {
+      background: rgba(7, 10, 16, 0.56);
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-md);
       padding: 11px 13px;
-      min-height: 58px;
+      min-height: 62px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .robot-task-lbl {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .robot-task-txt {
+      font-size: 13px;
+      color: #e2e8f0;
       line-height: 1.5;
     }
 
-    .agent-foot {
+    .robot-stats-bar {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding-top: 10px;
-      border-top: 1px solid var(--border-subtle);
-      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .robot-counts {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
       font-size: 11.5px;
-      color: var(--text-muted);
+    }
+
+    .mini-stat {
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
       font-variant-numeric: tabular-nums;
     }
 
-    .agent-metric {
-      color: var(--text-secondary);
-      font-weight: 500;
+    .mini-stat.has-pending {
+      background: var(--status-amber-soft);
+      border-color: rgba(251, 191, 36, 0.28);
+      color: #fcd34d;
     }
 
-    /* Segmented Filter Controls */
+    .robot-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-subtle);
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .robot-filter-cue {
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .robot-card.is-selected .robot-filter-cue {
+      color: var(--text-primary);
+    }
+
+    /* Active Robot Filter Pill (shown in sections 2, 3, 4) */
+    .active-filter-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .active-filter-chip:hover {
+      background: var(--bg-surface-hover);
+    }
+
+    .active-filter-chip.hidden {
+      display: none;
+    }
+
+    /* Filter Bars */
     .filter-bar {
       display: flex;
       flex-wrap: wrap;
@@ -916,149 +931,150 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      min-width: 22px;
-      height: 20px;
-      padding: 0 7px;
+      height: 22px;
+      padding: 0 9px;
       border-radius: 999px;
-      font-family: var(--font-mono);
-      font-size: 11px;
+      font-size: 11.5px;
       font-weight: 600;
-      background: var(--status-amber-dim);
-      color: var(--status-amber);
-      margin-left: 8px;
+      background: var(--status-amber-soft);
+      color: #fcd34d;
+      border: 1px solid rgba(251, 191, 36, 0.25);
     }
 
-    /* Full-Width Pending Decisions List */
-    .decisions-list {
+    /* =====================================================================
+       SECTION 3: 全寬待拍板收件匣
+       ===================================================================== */
+    .inbox-list {
       display: flex;
       flex-direction: column;
       border-top: 1px solid var(--border-subtle);
     }
 
-    .decision-item {
+    .inbox-item {
       display: grid;
       grid-template-columns: auto minmax(0, 1fr) auto;
       gap: 16px;
       align-items: start;
-      padding: 15px 6px;
+      padding: 16px 6px;
       border-bottom: 1px solid var(--border-subtle);
-      transition: background 0.15s ease;
+      transition: background 0.14s ease;
     }
 
-    .decision-item:last-child {
+    .inbox-item:last-child {
       border-bottom: none;
       padding-bottom: 4px;
     }
 
-    .decision-item:hover {
+    .inbox-item:hover {
       background: rgba(255, 255, 255, 0.018);
     }
 
-    .priority-tag {
-      font-family: var(--font-mono);
-      font-size: 11px;
+    .urgency-tag {
+      font-size: 11.5px;
       font-weight: 700;
-      padding: 4px 8px;
-      border-radius: 7px;
-      letter-spacing: 0.03em;
+      padding: 4px 10px;
+      border-radius: 8px;
       text-align: center;
-      min-width: 40px;
+      min-width: 52px;
       margin-top: 2px;
     }
 
-    .priority-tag.p0 {
-      background: var(--status-rose-dim);
+    .urgency-tag.p0 {
+      background: var(--status-rose-soft);
       color: #fda4af;
-      border: 1px solid rgba(251, 113, 133, 0.34);
+      border: 1px solid rgba(251, 113, 133, 0.35);
     }
 
-    .priority-tag.p1 {
-      background: var(--status-amber-dim);
+    .urgency-tag.p1 {
+      background: var(--status-amber-soft);
       color: #fcd34d;
       border: 1px solid rgba(251, 191, 36, 0.32);
     }
 
-    .priority-tag.p2 {
+    .urgency-tag.p2 {
       background: rgba(148, 163, 184, 0.12);
       color: #cbd5e1;
-      border: 1px solid rgba(148, 163, 184, 0.25);
+      border: 1px solid rgba(148, 163, 184, 0.24);
     }
 
-    .decision-main {
+    .inbox-main {
       min-width: 0;
     }
 
-    .decision-title-row {
+    .inbox-title-row {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: 8px;
     }
 
-    .decision-title {
-      font-size: 14px;
+    .inbox-title {
+      font-size: 14.5px;
       font-weight: 600;
       color: var(--text-primary);
     }
 
-    .decision-id {
+    .inbox-id {
       font-family: var(--font-mono);
       font-size: 11px;
       color: var(--text-muted);
     }
 
-    .decision-summary {
-      margin: 5px 0 9px;
+    .inbox-summary {
+      margin: 6px 0 10px;
       font-size: 13px;
       color: var(--text-secondary);
-      line-height: 1.55;
+      line-height: 1.6;
     }
 
-    .decision-options {
+    .inbox-options {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: 7px;
     }
 
-    .option-chip {
+    .option-prefix {
       font-size: 11.5px;
-      color: #cbd5e1;
-      background: var(--bg-surface-2);
-      border: 1px solid var(--border-subtle);
-      padding: 3px 9px;
-      border-radius: 6px;
+      color: var(--text-muted);
     }
 
-    .decision-aside {
+    .option-chip {
+      font-size: 12px;
+      color: #e2e8f0;
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border-subtle);
+      padding: 3px 10px;
+      border-radius: 7px;
+    }
+
+    .inbox-aside {
       display: flex;
       flex-direction: column;
       align-items: flex-end;
       gap: 8px;
-      min-width: 150px;
+      min-width: 146px;
     }
 
     .owner-inline {
       display: inline-flex;
       align-items: center;
       gap: 7px;
-      font-size: 12px;
+      font-size: 12.5px;
       color: var(--text-secondary);
       white-space: nowrap;
     }
 
-    .owner-inline .led-mini {
-      margin-top: 0;
-    }
-
-    .decision-time {
+    .inbox-time {
       font-family: var(--font-mono);
       font-size: 11px;
       color: var(--text-muted);
       font-variant-numeric: tabular-nums;
     }
 
-    /* Full-Width 5-Column Dual-Track R&D Table */
+    /* =====================================================================
+       SECTION 4: 全寬 5 欄雙軌研發表
+       ===================================================================== */
     .table-wrap {
       width: 100%;
       overflow-x: auto;
@@ -1073,11 +1089,9 @@
     }
 
     .rd-table th {
-      font-size: 11.5px;
+      font-size: 12px;
       font-weight: 600;
       color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
       padding: 12px 12px;
       border-bottom: 1px solid var(--border-subtle);
       white-space: nowrap;
@@ -1112,9 +1126,9 @@
       display: inline-flex;
       align-items: center;
       width: fit-content;
-      padding: 2px 8px;
+      padding: 2px 9px;
       border-radius: 6px;
-      font-size: 11px;
+      font-size: 11.5px;
       font-weight: 600;
     }
 
@@ -1180,7 +1194,7 @@
     .progress-fill {
       height: 100%;
       border-radius: 999px;
-      background: linear-gradient(90deg, var(--led-blue), var(--led-green));
+      background: linear-gradient(90deg, var(--bot-blue), var(--bot-green));
       transition: width 0.5s ease;
     }
 
@@ -1209,18 +1223,14 @@
       flex-wrap: wrap;
       justify-content: space-between;
       gap: 10px;
-      padding: 6px 4px 0;
-      font-size: 11.5px;
+      padding: 4px 4px 0;
+      font-size: 12px;
       color: var(--text-muted);
-      font-family: var(--font-mono);
     }
 
     /* Responsive Breakpoints */
-    @media (max-width: 1080px) {
-      .upper-row {
-        grid-template-columns: 1fr;
-      }
-      .agents-row {
+    @media (max-width: 1040px) {
+      .robots-grid {
         grid-template-columns: 1fr;
       }
       .timeline-legend {
@@ -1235,11 +1245,11 @@
       .bento-card {
         padding: 16px;
       }
-      .decision-item {
+      .inbox-item {
         grid-template-columns: 1fr;
         gap: 10px;
       }
-      .decision-aside {
+      .inbox-aside {
         flex-direction: row;
         align-items: center;
         justify-content: space-between;
@@ -1251,173 +1261,127 @@
 </head>
 <body>
   <div class="app-shell">
-    <!-- Top Telemetry Bar -->
+    <!-- 頂部狀態列 -->
     <header class="topbar">
       <div class="brand-group">
         <div class="brand-mark" aria-hidden="true">E3a</div>
         <div class="brand-text">
-          <h1>E3a Agent Hub</h1>
-          <p>24H 多代理接力監控 · 待拍板決策 · 雙軌研發排程</p>
+          <h1>AI 小幫手值班室</h1>
+          <p>24 小時自動輪班、幫你盯盤做功課，重要決定留給你拍板</p>
         </div>
       </div>
 
       <div class="telemetry-bar">
         <div id="sourcePill" class="source-pill" data-mode="fallback" role="status" aria-live="polite">
           <span class="source-dot" aria-hidden="true"></span>
-          <span id="sourceLabel">初始化中…</span>
+          <span id="sourceLabel">正在讀取資料…</span>
         </div>
-        <div id="updatedChip" class="meta-chip" title="資料最後更新時間">更新：--:--:--</div>
-        <div id="countdownChip" class="meta-chip" title="每 60 秒自動向 GAS 同步">60s 後同步</div>
-        <button id="refreshBtn" type="button" class="btn">立即更新</button>
-        <button id="configBtn" type="button" class="btn btn-subtle" aria-expanded="false" aria-controls="configDrawer">GAS 設定</button>
+        <div id="updatedChip" class="meta-chip" title="資料最後更新時間">最後更新：--:--</div>
+        <div id="countdownChip" class="meta-chip" title="每 60 秒自動從雲端更新">60 秒後更新</div>
+        <button id="refreshBtn" type="button" class="btn">立刻更新</button>
+        <button id="configBtn" type="button" class="btn btn-subtle" aria-expanded="false" aria-controls="configDrawer">設定資料網址</button>
       </div>
     </header>
 
-    <!-- Collapsible GAS Endpoint Config Drawer -->
-    <section id="configDrawer" class="config-drawer" aria-label="GAS 端點設定">
-      <label for="gasUrlInput">GAS Endpoint（自動附加 <code>?action=agent_status</code>）：</label>
+    <!-- 可收合的 GAS 資料網址設定 -->
+    <section id="configDrawer" class="config-drawer" aria-label="雲端資料網址設定">
+      <label for="gasUrlInput">Google Apps Script 網址（會自動帶上 <code>?action=agent_status</code>）：</label>
       <input
         id="gasUrlInput"
         class="config-input"
         type="url"
-        placeholder="https://script.google.com/macros/s/YOUR_DEPLOY_ID/exec"
+        placeholder="https://script.google.com/macros/s/你的部署編號/exec"
         autocomplete="off"
       />
-      <button id="saveGasBtn" type="button" class="btn">套用並同步</button>
-      <button id="clearGasBtn" type="button" class="btn btn-subtle">改用本地備援</button>
+      <button id="saveGasBtn" type="button" class="btn">儲存並更新</button>
+      <button id="clearGasBtn" type="button" class="btn btn-subtle">改看離線備份</button>
     </section>
 
-    <main style="display:flex; flex-direction:column; gap:16px;">
-      <!-- Upper Bento Row 1: SVG Progress Ring + 24H Relay Timeline -->
-      <section class="upper-row" aria-label="總覽與 24H 接力狀態">
-        <!-- SVG Progress Ring -->
-        <article class="bento-card ring-card">
-          <div class="card-head">
-            <div class="card-title-group">
-              <h2>雙軌總進度</h2>
-              <div class="card-sub">依 Queue 研發項目進度即時彙算</div>
-            </div>
+    <main class="hub-main">
+      <!-- 第 1 區：24H 輪班時間軸 -->
+      <section class="bento-card" aria-label="24 小時輪班時間軸">
+        <div class="card-head">
+          <div class="card-title-group">
+            <h2><span class="section-num">1</span>24 小時輪班時間軸</h2>
+            <div class="card-sub">台北時間（UTC+8）三班接力不間斷，點選時段也能直接篩選該小幫手的待辦</div>
           </div>
-
-          <div class="ring-body">
-            <div class="ring-wrap">
-              <svg class="ring-svg" viewBox="0 0 180 180" role="img" aria-labelledby="ringAriaTitle">
-                <title id="ringAriaTitle">雙軌研發總體進度圓環</title>
-                <defs>
-                  <linearGradient id="progressRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stop-color="#38bdf8" />
-                    <stop offset="52%" stop-color="#c084fc" />
-                    <stop offset="100%" stop-color="#34d399" />
-                  </linearGradient>
-                </defs>
-                <circle class="ring-ticks" cx="90" cy="90" r="82"></circle>
-                <circle class="ring-track" cx="90" cy="90" r="68"></circle>
-                <circle
-                  id="progressArc"
-                  class="ring-progress"
-                  cx="90"
-                  cy="90"
-                  r="68"
-                  stroke-dasharray="427.26"
-                  stroke-dashoffset="427.26"
-                ></circle>
-              </svg>
-              <div class="ring-center">
-                <div class="ring-pct"><span id="ringPctVal">0</span><span class="ring-pct-unit">%</span></div>
-                <div class="ring-label">整體完成度</div>
-              </div>
-            </div>
+          <div class="relay-meta">
+            <span id="relayCurrentBadge" class="relay-now-badge">現在當班：--</span>
+            <span id="relayNextText">下一位接棒：--</span>
           </div>
+        </div>
 
-          <div class="ring-metrics">
-            <div class="ring-metric-item">
-              <div id="metricDone" class="ring-metric-val is-green">0</div>
-              <div class="ring-metric-lbl">已完成</div>
-            </div>
-            <div class="ring-metric-item">
-              <div id="metricActive" class="ring-metric-val">0</div>
-              <div class="ring-metric-lbl">進行 / 審閱</div>
-            </div>
-            <div class="ring-metric-item">
-              <div id="metricPending" class="ring-metric-val is-amber">0</div>
-              <div class="ring-metric-lbl">待拍板</div>
-            </div>
+        <div class="timeline-stage">
+          <div id="timelineCursor" class="timeline-cursor" style="left: 0%;">
+            <span id="timelineCursorTag" class="timeline-cursor-tag">現在 --:--</span>
           </div>
-        </article>
-
-        <!-- 24H Relay Timeline -->
-        <article class="bento-card timeline-card">
-          <div class="card-head">
-            <div class="card-title-group">
-              <h2>24H 接力時間軸</h2>
-              <div class="card-sub">台北時間（UTC+8）全天候三班自動輪值</div>
-            </div>
-            <div class="relay-meta">
-              <span id="relayCurrentBadge" class="relay-now-badge">當班：--</span>
-              <span id="relayNextText">下一棒：--</span>
-            </div>
+          <div id="timelineTrack" class="timeline-track" role="region" aria-label="24 小時輪班區段"></div>
+          <div class="timeline-scale" aria-hidden="true">
+            <span>00:00</span>
+            <span>04:00</span>
+            <span>08:00</span>
+            <span>12:00</span>
+            <span>16:00</span>
+            <span>20:00</span>
+            <span>24:00</span>
           </div>
+        </div>
 
-          <div class="timeline-stage">
-            <div id="timelineCursor" class="timeline-cursor" style="left: 0%;">
-              <span id="timelineCursorTag" class="timeline-cursor-tag">--:--</span>
-            </div>
-            <div id="timelineTrack" class="timeline-track" role="region" aria-label="24 小時接力區段"></div>
-            <div class="timeline-scale" aria-hidden="true">
-              <span>00:00</span>
-              <span>04:00</span>
-              <span>08:00</span>
-              <span>12:00</span>
-              <span>16:00</span>
-              <span>20:00</span>
-              <span>24:00</span>
-            </div>
-          </div>
-
-          <div id="timelineLegend" class="timeline-legend"></div>
-        </article>
+        <div id="timelineLegend" class="timeline-legend"></div>
       </section>
 
-      <!-- Upper Bento Row 2: Blue / Purple / Green 3-Color LED Agent Cards -->
-      <section id="agentsGrid" class="agents-row" aria-label="藍紫綠三色 LED Agent 狀態卡"></section>
+      <!-- 第 2 區：3 隻 SVG 機器人卡（藍寶情報 / 紫寶回測 / 綠寶巡邏，點卡篩選下方待辦） -->
+      <section aria-label="3 隻 SVG 機器人值班卡" style="display:flex; flex-direction:column; gap:12px;">
+        <div class="robots-section-head">
+          <h2><span class="section-num">2</span>三位 AI 小幫手</h2>
+          <div class="robots-section-hint">
+            <span id="robotHintText">點任一張機器人卡片，即可只看他的待拍板與研發進度</span>
+            <button id="clearRobotFilterTop" type="button" class="active-filter-chip hidden"></button>
+          </div>
+        </div>
+        <div id="robotsGrid" class="robots-grid"></div>
+      </section>
 
-      <!-- Lower Bento Full-Width 1: Pending Decisions List -->
-      <section class="bento-card" aria-label="待拍板清單">
+      <!-- 第 3 區：全寬待拍板收件匣 -->
+      <section class="bento-card" aria-label="待拍板收件匣">
         <div class="card-head">
           <div class="card-title-group">
             <h2>
-              待拍板清單
-              <span id="pendingCountBadge" class="count-badge">0</span>
+              <span class="section-num">3</span>
+              待你拍板收件匣
+              <span id="pendingCountBadge" class="count-badge">0 件等你決定</span>
             </h2>
-            <div class="card-sub">來自 Actions 分頁，需人工確認之參數異動與策略決議</div>
+            <div class="card-sub">遇到重要參數或策略變動時，小幫手會先放進這裡等你點頭再動手</div>
           </div>
           <div class="filter-bar">
-            <div class="segmented" role="tablist" aria-label="待拍板狀態篩選">
-              <button type="button" class="seg-btn active" data-action-filter="pending" id="actFilterPending">待拍板</button>
-              <button type="button" class="seg-btn" data-action-filter="all" id="actFilterAll">全部</button>
-              <button type="button" class="seg-btn" data-action-filter="resolved" id="actFilterResolved">已決議</button>
+            <button id="inboxRobotFilterChip" type="button" class="active-filter-chip hidden"></button>
+            <div class="segmented" role="tablist" aria-label="收件匣狀態篩選">
+              <button type="button" class="seg-btn active" data-action-filter="pending" id="actFilterPending">等你決定</button>
+              <button type="button" class="seg-btn" data-action-filter="all" id="actFilterAll">全部紀錄</button>
+              <button type="button" class="seg-btn" data-action-filter="resolved" id="actFilterResolved">已經決定</button>
             </div>
           </div>
         </div>
 
-        <div id="decisionsList" class="decisions-list"></div>
+        <div id="inboxList" class="inbox-list"></div>
       </section>
 
-      <!-- Lower Bento Full-Width 2: 5-Column Dual-Track R&D Table -->
-      <section class="bento-card" aria-label="5 欄雙軌研發表">
+      <!-- 第 4 區：全寬 5 欄雙軌研發表 -->
+      <section class="bento-card" aria-label="5 欄雙軌研發進度表">
         <div class="card-head">
           <div class="card-title-group">
-            <h2>雙軌研發進度表</h2>
-            <div class="card-sub">來自 Queue 分頁，同步追蹤實盤維運（Track A）與策略研發（Track B）</div>
+            <h2><span class="section-num">4</span>雙軌研發進度表</h2>
+            <div class="card-sub">雙線並行：一邊穩定顧好現有實盤，一邊持續打磨新版本策略</div>
           </div>
           <div class="filter-bar">
+            <button id="queueRobotFilterChip" type="button" class="active-filter-chip hidden"></button>
             <div id="trackFilterGroup" class="segmented" role="tablist" aria-label="軌道篩選">
               <button type="button" class="seg-btn active" data-track-filter="all">全部軌道</button>
             </div>
-            <select id="queueStatusSelect" class="filter-select" aria-label="任務狀態篩選">
+            <select id="queueStatusSelect" class="filter-select" aria-label="進度篩選">
               <option value="all">全部狀態</option>
               <option value="running">進行中</option>
-              <option value="review">待審閱</option>
+              <option value="review">等你驗收</option>
               <option value="queued">排隊中</option>
               <option value="done">已完成</option>
             </select>
@@ -1429,10 +1393,10 @@
             <thead>
               <tr>
                 <th style="width: 17%;">軌道 / 編號</th>
-                <th style="width: 31%;">研發項目</th>
-                <th style="width: 16%;">負責 Agent</th>
-                <th style="width: 17%;">狀態 / 進度</th>
-                <th style="width: 19%;">產出 / 更新</th>
+                <th style="width: 31%;">研發內容</th>
+                <th style="width: 15%;">負責幫手</th>
+                <th style="width: 18%;">目前進度</th>
+                <th style="width: 19%;">最新成果 / 更新</th>
               </tr>
             </thead>
             <tbody id="queueTableBody"></tbody>
@@ -1442,8 +1406,8 @@
     </main>
 
     <footer class="footer-note">
-      <span id="endpointSummary">DATA SOURCE: ./agent_status.json (備援模式)</span>
-      <span>POLL INTERVAL: 60s · TIMEZONE: Asia/Taipei (UTC+8)</span>
+      <span id="endpointSummary">目前顯示離線備份資料（agent_status.json）</span>
+      <span>每 60 秒自動同步一次・台北時間（UTC+8）</span>
     </footer>
   </div>
 
@@ -1452,15 +1416,48 @@
       "use strict";
 
       /**
-       * 可直接在此填入正式 GAS Web App 網址（例如 https://script.google.com/macros/s/xxx/exec），
-       * 或透過網址列 ?gas=<URL>、右上角「GAS 設定」動態覆寫。
+       * 完整保留 GAS ?action=agent_status 60 秒同步與 ./agent_status.json 備援機制。
+       * 可直接填入正式 GAS Web App 網址，或透過網址列 ?gas=<URL>／右上角「設定資料網址」動態覆寫。
        */
       const DEFAULT_GAS_URL = "";
       const FALLBACK_JSON_URL = "./agent_status.json";
       const STORAGE_GAS_KEY = "e3a_agent_hub_gas_url";
       const POLL_INTERVAL_SEC = 60;
       const FETCH_TIMEOUT_MS = 10000;
-      const RING_CIRCUMFERENCE = 2 * Math.PI * 68; // r = 68 => ~427.2566
+
+      /* 三隻固定小幫手白話設定（藍寶情報 / 紫寶回測 / 綠寶巡邏） */
+      const ROBOT_PROFILES = {
+        blue: {
+          color: "blue",
+          nickname: "藍寶",
+          specialty: "情報",
+          fullLabel: "藍寶（情報）",
+          shortTitle: "藍寶・情報",
+          defaultRole: "整理美股收盤摘要、盤前掃描與風險情報",
+          defaultStart: 0,
+          defaultEnd: 8
+        },
+        purple: {
+          color: "purple",
+          nickname: "紫寶",
+          specialty: "回測",
+          fullLabel: "紫寶（回測）",
+          shortTitle: "紫寶・回測",
+          defaultRole: "盤中訊號對齊、策略回測與參數壓測",
+          defaultStart: 8,
+          defaultEnd: 16
+        },
+        green: {
+          color: "green",
+          nickname: "綠寶",
+          specialty: "巡邏",
+          fullLabel: "綠寶（巡邏）",
+          shortTitle: "綠寶・巡邏",
+          defaultRole: "收盤逐筆對帳、淨值巡邏與異常通報",
+          defaultStart: 16,
+          defaultEnd: 24
+        }
+      };
 
       const state = {
         data: null,
@@ -1469,6 +1466,7 @@
         lastError: "",
         isFetching: false,
         countdown: POLL_INTERVAL_SEC,
+        selectedRobotColor: "all", // "all" | "blue" | "purple" | "green"
         actionFilter: "pending",
         trackFilter: "all",
         queueStatusFilter: "all"
@@ -1485,20 +1483,19 @@
         gasUrlInput: document.getElementById("gasUrlInput"),
         saveGasBtn: document.getElementById("saveGasBtn"),
         clearGasBtn: document.getElementById("clearGasBtn"),
-        progressArc: document.getElementById("progressArc"),
-        ringPctVal: document.getElementById("ringPctVal"),
-        metricDone: document.getElementById("metricDone"),
-        metricActive: document.getElementById("metricActive"),
-        metricPending: document.getElementById("metricPending"),
         relayCurrentBadge: document.getElementById("relayCurrentBadge"),
         relayNextText: document.getElementById("relayNextText"),
         timelineCursor: document.getElementById("timelineCursor"),
         timelineCursorTag: document.getElementById("timelineCursorTag"),
         timelineTrack: document.getElementById("timelineTrack"),
         timelineLegend: document.getElementById("timelineLegend"),
-        agentsGrid: document.getElementById("agentsGrid"),
+        robotsGrid: document.getElementById("robotsGrid"),
+        robotHintText: document.getElementById("robotHintText"),
+        clearRobotFilterTop: document.getElementById("clearRobotFilterTop"),
         pendingCountBadge: document.getElementById("pendingCountBadge"),
-        decisionsList: document.getElementById("decisionsList"),
+        inboxRobotFilterChip: document.getElementById("inboxRobotFilterChip"),
+        inboxList: document.getElementById("inboxList"),
+        queueRobotFilterChip: document.getElementById("queueRobotFilterChip"),
         trackFilterGroup: document.getElementById("trackFilterGroup"),
         queueStatusSelect: document.getElementById("queueStatusSelect"),
         queueTableBody: document.getElementById("queueTableBody"),
@@ -1541,27 +1538,31 @@
 
       function normalizeColor(raw, idx) {
         const s = String(raw || "").toLowerCase();
-        if (s.includes("blue") || s.includes("藍")) return "blue";
-        if (s.includes("purple") || s.includes("violet") || s.includes("紫")) return "purple";
-        if (s.includes("green") || s.includes("emerald") || s.includes("綠")) return "green";
+        if (s.includes("blue") || s.includes("藍") || s.includes("情報") || s.includes("情資")) return "blue";
+        if (s.includes("purple") || s.includes("violet") || s.includes("紫") || s.includes("回測") || s.includes("研發")) return "purple";
+        if (s.includes("green") || s.includes("emerald") || s.includes("綠") || s.includes("巡邏") || s.includes("稽核")) return "green";
         const fallbackOrder = ["blue", "purple", "green"];
         return fallbackOrder[idx % 3];
       }
 
+      function getRobotProfile(color) {
+        return ROBOT_PROFILES[color] || ROBOT_PROFILES.blue;
+      }
+
       function normalizeAgentStatus(raw) {
         const s = String(raw || "").toLowerCase();
-        if (["running", "active", "working", "busy", "online", "運作中", "執行中"].includes(s)) return "running";
-        if (["standby", "ready", "waiting", "待命"].includes(s)) return "standby";
-        if (["error", "failed", "blocked", "offline", "異常", "中斷"].includes(s)) return "error";
+        if (["running", "active", "working", "busy", "online", "運作中", "執行中", "正在忙"].includes(s)) return "running";
+        if (["standby", "ready", "waiting", "待命", "準備接班"].includes(s)) return "standby";
+        if (["error", "failed", "blocked", "offline", "異常", "中斷", "遇到狀況"].includes(s)) return "error";
         return "idle";
       }
 
       function agentStatusLabel(status) {
         switch (status) {
-          case "running": return "運作中";
-          case "standby": return "待命接棒";
-          case "error": return "異常告警";
-          default: return "休眠中";
+          case "running": return "正在忙";
+          case "standby": return "準備接班";
+          case "error": return "遇到狀況";
+          default: return "休息充電中";
         }
       }
 
@@ -1569,8 +1570,8 @@
         const s = String(raw || "").toLowerCase();
         if (["done", "completed", "finished", "已完成", "完成"].includes(s)) return "done";
         if (["running", "in_progress", "active", "進行中", "執行中"].includes(s)) return "running";
-        if (["review", "pending_review", "verify", "待審閱", "審閱中"].includes(s)) return "review";
-        if (["blocked", "error", "受阻", "異常"].includes(s)) return "error";
+        if (["review", "pending_review", "verify", "待審閱", "審閱中", "等你驗收"].includes(s)) return "review";
+        if (["blocked", "error", "受阻", "異常", "卡住"].includes(s)) return "error";
         return "queued";
       }
 
@@ -1578,8 +1579,8 @@
         switch (status) {
           case "done": return "已完成";
           case "running": return "進行中";
-          case "review": return "待審閱";
-          case "error": return "受阻";
+          case "review": return "等你驗收";
+          case "error": return "暫時卡住";
           default: return "排隊中";
         }
       }
@@ -1596,12 +1597,20 @@
 
       function normalizeActionStatus(raw) {
         const s = String(raw || "").toLowerCase();
-        if (["approved", "done", "accepted", "已核准", "已拍板"].includes(s)) return "approved";
-        if (["rejected", "declined", "cancelled", "已駁回", "已取消"].includes(s)) return "rejected";
+        if (["approved", "done", "accepted", "已核准", "已拍板", "已通過"].includes(s)) return "approved";
+        if (["rejected", "declined", "cancelled", "已駁回", "已取消", "先不採用"].includes(s)) return "rejected";
         return "pending";
       }
 
-      function parseRelayWindow(item, idx) {
+      function priorityLabel(priority) {
+        const p = String(priority || "P1").toUpperCase();
+        if (p === "P0" || p === "URGENT" || p === "急件") return { text: "急件", cls: "p0" };
+        if (p === "P2" || p === "LOW" || p === "一般") return { text: "一般", cls: "p2" };
+        return { text: "重要", cls: "p1" };
+      }
+
+      function parseRelayWindow(item, color, idx) {
+        const prof = getRobotProfile(color);
         let start = Number(item.relay_start ?? item.start_hour ?? item.shift_start);
         let end = Number(item.relay_end ?? item.end_hour ?? item.shift_end);
 
@@ -1612,8 +1621,8 @@
             start = Number(m[1]);
             end = Number(m[2]);
           } else {
-            start = (idx % 3) * 8;
-            end = start + 8;
+            start = prof.defaultStart;
+            end = prof.defaultEnd;
           }
         }
         start = Math.max(0, Math.min(24, start));
@@ -1664,8 +1673,7 @@
             minute,
             second,
             totalMinutes: hour * 60 + minute,
-            hhmm: String(hour).padStart(2, "0") + ":" + String(minute).padStart(2, "0"),
-            hhmmss: String(hour).padStart(2, "0") + ":" + String(minute).padStart(2, "0") + ":" + String(second).padStart(2, "0")
+            hhmm: String(hour).padStart(2, "0") + ":" + String(minute).padStart(2, "0")
           };
         } catch (_) {
           const hour = now.getHours();
@@ -1676,18 +1684,83 @@
             minute,
             second,
             totalMinutes: hour * 60 + minute,
-            hhmm: String(hour).padStart(2, "0") + ":" + String(minute).padStart(2, "0"),
-            hhmmss: String(hour).padStart(2, "0") + ":" + String(minute).padStart(2, "0") + ":" + String(second).padStart(2, "0")
+            hhmm: String(hour).padStart(2, "0") + ":" + String(minute).padStart(2, "0")
           };
         }
       }
 
       /**
-       * 相容多種 GAS 回傳鍵名（agents / Agents / data.agents 等）
+       * 專屬 3 隻 SVG 小機器人繪製（藍寶情報 / 紫寶回測 / 綠寶巡邏）
+       */
+      function renderRobotSvg(color, status) {
+        const isSleep = status === "idle";
+        const isErr = status === "error";
+
+        if (color === "blue") {
+          // 藍寶（情報）：雷達天線＋資訊眼罩
+          const eyes = isSleep
+            ? '<path d="M21 31 Q24 33 27 31 M37 31 Q40 33 43 31" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round" fill="none"/>'
+            : '<circle cx="24" cy="31" r="3" fill="#7dd3fc"/><circle cx="40" cy="31" r="3" fill="#7dd3fc"/>';
+          return (
+            '<svg class="robot-svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">' +
+              '<line x1="32" y1="9" x2="32" y2="17" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round"/>' +
+              '<path d="M24 11 Q32 5 40 11" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" opacity="0.7"/>' +
+              '<circle class="bot-antenna-dot" cx="32" cy="9" r="3.4" fill="' + (isErr ? '#fb7185' : '#38bdf8') + '"/>' +
+              '<rect x="12" y="18" width="40" height="30" rx="11" fill="#132238" stroke="#38bdf8" stroke-width="2"/>' +
+              '<rect x="7" y="27" width="4" height="11" rx="2" fill="#38bdf8" opacity="0.7"/>' +
+              '<rect x="53" y="27" width="4" height="11" rx="2" fill="#38bdf8" opacity="0.7"/>' +
+              '<rect x="17" y="24" width="30" height="14" rx="7" fill="#07101f" stroke="rgba(56,189,248,0.35)" stroke-width="1.2"/>' +
+              eyes +
+              '<path d="M27 42 Q32 45 37 42" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" fill="none"/>' +
+              '<rect x="23" y="50" width="18" height="7" rx="3.5" fill="#162842" stroke="#38bdf8" stroke-width="1.6"/>' +
+            '</svg>'
+          );
+        }
+
+        if (color === "purple") {
+          // 紫寶（回測）：雙天線波形＋實驗分析雙鏡片
+          const eyes = isSleep
+            ? '<line x1="20" y1="31" x2="27" y2="31" stroke="#c084fc" stroke-width="2.4" stroke-linecap="round"/><line x1="37" y1="31" x2="44" y2="31" stroke="#c084fc" stroke-width="2.4" stroke-linecap="round"/>'
+            : '<circle cx="24" cy="31" r="4.2" stroke="#d8b4fe" stroke-width="2" fill="#201136"/><circle cx="24" cy="31" r="1.8" fill="#e9d5ff"/>' +
+              '<circle cx="40" cy="31" r="4.2" stroke="#d8b4fe" stroke-width="2" fill="#201136"/><circle cx="40" cy="31" r="1.8" fill="#e9d5ff"/>';
+          return (
+            '<svg class="robot-svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">' +
+              '<line x1="23" y1="10" x2="26" y2="18" stroke="#c084fc" stroke-width="2.2" stroke-linecap="round"/>' +
+              '<line x1="41" y1="10" x2="38" y2="18" stroke="#c084fc" stroke-width="2.2" stroke-linecap="round"/>' +
+              '<circle class="bot-antenna-dot" cx="23" cy="10" r="3" fill="' + (isErr ? '#fb7185' : '#c084fc') + '"/>' +
+              '<circle class="bot-antenna-dot" cx="41" cy="10" r="3" fill="' + (isErr ? '#fb7185' : '#c084fc') + '"/>' +
+              '<rect x="12" y="18" width="40" height="30" rx="12" fill="#1d1430" stroke="#c084fc" stroke-width="2"/>' +
+              '<rect x="16" y="24" width="32" height="14" rx="7" fill="#0d0918" stroke="rgba(192,132,252,0.35)" stroke-width="1.2"/>' +
+              eyes +
+              '<path d="M25 42 L29 42 L31 39.5 L33.5 44 L36 42 L39 42" stroke="#d8b4fe" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>' +
+              '<rect x="23" y="50" width="18" height="7" rx="3.5" fill="#23173a" stroke="#c084fc" stroke-width="1.6"/>' +
+            '</svg>'
+          );
+        }
+
+        // 綠寶（巡邏）：巡邏警示燈＋守衛微笑臉
+        const eyes = isSleep
+          ? '<path d="M21 31 Q24 33.5 27 31 M37 31 Q40 33.5 43 31" stroke="#34d399" stroke-width="2.4" stroke-linecap="round" fill="none"/>'
+          : '<rect x="21" y="28" width="5.5" height="6.5" rx="2.7" fill="#6ee7b7"/><rect x="37.5" y="28" width="5.5" height="6.5" rx="2.7" fill="#6ee7b7"/>';
+        return (
+          '<svg class="robot-svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">' +
+            '<path d="M26 18 C26 11, 38 11, 38 18" fill="rgba(52,211,153,0.18)" stroke="#34d399" stroke-width="2"/>' +
+            '<circle class="bot-antenna-dot" cx="32" cy="14" r="3" fill="' + (isErr ? '#fb7185' : '#34d399') + '"/>' +
+            '<rect x="12" y="18" width="40" height="30" rx="11" fill="#0e2620" stroke="#34d399" stroke-width="2"/>' +
+            '<rect x="17" y="24" width="30" height="14" rx="7" fill="#061411" stroke="rgba(52,211,153,0.35)" stroke-width="1.2"/>' +
+            eyes +
+            '<path d="M27 42 Q32 45 37 42" stroke="#6ee7b7" stroke-width="2" stroke-linecap="round" fill="none"/>' +
+            '<path d="M26 50 L38 50 L36.5 56 L32 58 L27.5 56 Z" fill="#123229" stroke="#34d399" stroke-width="1.6" stroke-linejoin="round"/>' +
+          '</svg>'
+        );
+      }
+
+      /**
+       * 相容既有 GAS / agent_status.json 資料結構，並對齊 藍寶情報 / 紫寶回測 / 綠寶巡邏 稱呼
        */
       function normalizePayload(raw) {
         if (!raw || typeof raw !== "object") {
-          throw new Error("Invalid JSON payload");
+          throw new Error("資料格式不正確");
         }
         const root = raw.data && typeof raw.data === "object" && !Array.isArray(raw.data) ? raw.data : raw;
         const rawAgents = root.agents || root.Agents || [];
@@ -1695,19 +1768,28 @@
         const rawQueue = root.queue || root.Queue || [];
 
         if (!Array.isArray(rawAgents) && !Array.isArray(rawActions) && !Array.isArray(rawQueue)) {
-          throw new Error("Missing agents/actions/queue arrays");
+          throw new Error("缺少主要資料清單");
         }
 
         const agents = (Array.isArray(rawAgents) ? rawAgents : []).map((a, idx) => {
-          const { start, end } = parseRelayWindow(a, idx);
           const color = normalizeColor(a.color || a.Color || a.led || a.LED || a.name || a.Name, idx);
+          const prof = getRobotProfile(color);
+          const { start, end } = parseRelayWindow(a, color, idx);
+          const rawName = String(a.name || a.Name || a.agent || a.Agent || "").trim();
+          const hasRobotNick = /藍寶|紫寶|綠寶/.test(rawName);
+          const displayName = hasRobotNick ? rawName : prof.shortTitle;
+
           return {
-            id: String(a.id || a.ID || a.agent_id || ("agent-" + (idx + 1))),
-            name: String(a.name || a.Name || a.agent || a.Agent || ("Agent " + (idx + 1))),
-            role: String(a.role || a.Role || a.desc || a.description || "自動化代理"),
+            id: String(a.id || a.ID || a.agent_id || ("agent-" + color)),
+            raw_name: rawName || prof.shortTitle,
+            name: displayName,
+            nickname: prof.nickname,
+            specialty: prof.specialty,
+            full_label: prof.fullLabel,
+            role: String(a.role || a.Role || a.desc || a.description || prof.defaultRole),
             color,
             status: normalizeAgentStatus(a.status || a.Status || a.state),
-            current_task: String(a.current_task || a.task || a.Task || a.message || "待命中"),
+            current_task: String(a.current_task || a.task || a.Task || a.message || "目前待機中，等待下一次排程"),
             last_heartbeat: a.last_heartbeat || a.heartbeat || a.updated_at || a.UpdatedAt || "",
             relay_start: start,
             relay_end: end,
@@ -1718,7 +1800,9 @@
         const agentColorLookup = new Map();
         agents.forEach((ag) => {
           agentColorLookup.set(ag.id.toLowerCase(), ag.color);
+          agentColorLookup.set(ag.raw_name.toLowerCase(), ag.color);
           agentColorLookup.set(ag.name.toLowerCase(), ag.color);
+          agentColorLookup.set(ag.nickname.toLowerCase(), ag.color);
         });
 
         function inferOwnerColor(owner, explicitColor, idx) {
@@ -1732,7 +1816,9 @@
         }
 
         const actions = (Array.isArray(rawActions) ? rawActions : []).map((act, idx) => {
-          const owner = String(act.owner || act.Owner || act.agent || act.Agent || "系統");
+          const rawOwner = String(act.owner || act.Owner || act.agent || act.Agent || "小幫手");
+          const ownerColor = inferOwnerColor(rawOwner, act.owner_color || act.color, idx);
+          const prof = getRobotProfile(ownerColor);
           const rawOpts = act.options || act.Options || act.choices;
           let options = [];
           if (Array.isArray(rawOpts)) {
@@ -1743,10 +1829,10 @@
           return {
             id: String(act.id || act.ID || ("ACT-" + String(idx + 1).padStart(3, "0"))),
             priority: String(act.priority || act.Priority || "P1").toUpperCase(),
-            title: String(act.title || act.Title || act.action || act.Action || "未命名待拍板項目"),
+            title: String(act.title || act.Title || act.action || act.Action || "待確認項目"),
             summary: String(act.summary || act.Summary || act.detail || act.Detail || act.note || ""),
-            owner,
-            owner_color: inferOwnerColor(owner, act.owner_color || act.color, idx),
+            owner: prof.fullLabel,
+            owner_color: ownerColor,
             status: normalizeActionStatus(act.status || act.Status),
             created_at: act.created_at || act.CreatedAt || act.updated_at || act.UpdatedAt || "",
             options
@@ -1759,14 +1845,16 @@
           const progress = Number.isFinite(rawProg)
             ? Math.max(0, Math.min(100, Math.round(rawProg)))
             : (status === "done" ? 100 : status === "review" ? 85 : status === "running" ? 50 : 10);
-          const owner = String(q.owner || q.Owner || q.agent || q.Agent || "未指派");
+          const rawOwner = String(q.owner || q.Owner || q.agent || q.Agent || "小幫手");
+          const ownerColor = inferOwnerColor(rawOwner, q.owner_color || q.color, idx);
+          const prof = getRobotProfile(ownerColor);
           return {
             id: String(q.id || q.ID || ("Q-" + String(idx + 1).padStart(3, "0"))),
-            track: String(q.track || q.Track || (idx % 2 === 0 ? "Track A · 實盤維運" : "Track B · 策略研發")),
+            track: String(q.track || q.Track || (idx % 2 === 0 ? "實盤維運軌" : "策略研發軌")),
             title: String(q.title || q.Title || q.task || q.Task || "未命名研發任務"),
             detail: String(q.detail || q.Detail || q.summary || q.Summary || q.note || ""),
-            owner,
-            owner_color: inferOwnerColor(owner, q.owner_color || q.color, idx),
+            owner: prof.fullLabel,
+            owner_color: ownerColor,
             status,
             progress,
             output: String(q.output || q.Output || q.result || q.Result || "—"),
@@ -1820,8 +1908,7 @@
               renderAll();
               return;
             } catch (gasErr) {
-              state.lastError = gasErr && gasErr.message ? gasErr.message : "GAS 連線失敗";
-              // 若已有先前有效資料，保留畫面並顯示重試警示；否則降級讀取本地備援 JSON
+              state.lastError = gasErr && gasErr.message ? gasErr.message : "雲端連線失敗";
               if (state.data && state.mode === "live") {
                 state.mode = "error";
                 renderTelemetry();
@@ -1849,65 +1936,87 @@
         }
       }
 
+      function toggleRobotFilter(color) {
+        if (state.selectedRobotColor === color) {
+          state.selectedRobotColor = "all";
+        } else {
+          state.selectedRobotColor = color;
+        }
+        renderTimeline();
+        renderRobotCards();
+        renderFilterChips();
+        renderInbox();
+        renderQueueTable();
+      }
+
+      function clearRobotFilter() {
+        if (state.selectedRobotColor === "all") return;
+        state.selectedRobotColor = "all";
+        renderTimeline();
+        renderRobotCards();
+        renderFilterChips();
+        renderInbox();
+        renderQueueTable();
+      }
+
       function renderTelemetry() {
         const gasRaw = getConfiguredGasUrl();
         const gasUrl = buildGasActionUrl(gasRaw);
 
         el.sourcePill.dataset.mode = state.mode === "init" ? "fallback" : state.mode;
         if (state.mode === "live") {
-          el.sourceLabel.textContent = "LIVE · GAS";
-          el.endpointSummary.textContent = "DATA SOURCE: " + gasUrl;
+          el.sourceLabel.textContent = "即時連線中";
+          el.endpointSummary.textContent = "資料來源：雲端 Google 試算表即時同步中";
         } else if (state.mode === "fallback") {
-          el.sourceLabel.textContent = gasUrl ? "FALLBACK · JSON（GAS 失敗）" : "FALLBACK · agent_status.json";
+          el.sourceLabel.textContent = gasUrl ? "已改用離線備份（雲端暫無回應）" : "使用離線備份資料";
           el.endpointSummary.textContent = gasUrl
-            ? "DATA SOURCE: ./agent_status.json (GAS 失敗：" + state.lastError + ")"
-            : "DATA SOURCE: ./agent_status.json (尚未設定 GAS URL)";
+            ? "雲端連線暫時失敗（" + state.lastError + "），目前自動切換為離線備份資料"
+            : "尚未設定雲端網址，目前顯示離線備份資料（agent_status.json）";
         } else {
-          el.sourceLabel.textContent = "SYNC RETRY · " + (state.lastError || "錯誤");
-          el.endpointSummary.textContent = "LAST ERROR: " + (state.lastError || "未知錯誤");
+          el.sourceLabel.textContent = "連線不穩，稍後自動重試";
+          el.endpointSummary.textContent = "最近一次更新失敗（" + (state.lastError || "請稍候") + "），畫面上保留前一次有效內容";
         }
 
         if (state.data && state.data.updated_at) {
-          el.updatedChip.textContent = "更新：" + formatTaipeiTime(state.data.updated_at);
+          el.updatedChip.textContent = "最後更新：" + formatTaipeiTime(state.data.updated_at);
         }
       }
 
       function renderCountdown() {
         el.countdownChip.textContent = state.isFetching
-          ? "同步中…"
-          : state.countdown + "s 後同步";
+          ? "正在同步…"
+          : state.countdown + " 秒後更新";
       }
 
-      function renderProgressRing() {
-        const queue = state.data ? state.data.queue : [];
-        const actions = state.data ? state.data.actions : [];
+      function renderFilterChips() {
+        const chips = [el.clearRobotFilterTop, el.inboxRobotFilterChip, el.queueRobotFilterChip];
+        if (state.selectedRobotColor === "all") {
+          el.robotHintText.textContent = "點任一張機器人卡片，即可只看他的待拍板與研發進度";
+          chips.forEach((c) => {
+            c.classList.add("hidden");
+            c.innerHTML = "";
+          });
+          return;
+        }
 
-        const total = queue.length;
-        const avgPct = total > 0
-          ? Math.round(queue.reduce((sum, item) => sum + item.progress, 0) / total)
-          : 0;
+        const prof = getRobotProfile(state.selectedRobotColor);
+        el.robotHintText.textContent = "目前只顯示「" + prof.fullLabel + "」的待辦與進度";
+        const chipHtml =
+          '<span class="color-dot color-' + escapeHtml(prof.color) + '"></span>' +
+          '只看：' + escapeHtml(prof.fullLabel) + '　✕ 看全部';
 
-        const doneCount = queue.filter((q) => q.status === "done").length;
-        const activeCount = queue.filter((q) => q.status === "running" || q.status === "review").length;
-        const pendingCount = actions.filter((a) => a.status === "pending").length;
-
-        const offset = RING_CIRCUMFERENCE * (1 - avgPct / 100);
-        el.progressArc.style.strokeDasharray = RING_CIRCUMFERENCE.toFixed(2);
-        el.progressArc.style.strokeDashoffset = offset.toFixed(2);
-        el.ringPctVal.textContent = String(avgPct);
-        el.metricDone.textContent = String(doneCount);
-        el.metricActive.textContent = String(activeCount);
-        el.metricPending.textContent = String(pendingCount);
-        el.pendingCountBadge.textContent = String(pendingCount);
+        chips.forEach((c) => {
+          c.innerHTML = chipHtml;
+          c.classList.remove("hidden");
+        });
       }
 
       function isHourInShift(hourFloat, start, end) {
-        if (start < end) {
-          return hourFloat >= start && hourFloat < end;
-        }
+        if (start < end) return hourFloat >= start && hourFloat < end;
         return hourFloat >= start || hourFloat < end;
       }
 
+      /* 第 1 區：24H 輪班時間軸 */
       function renderTimeline() {
         const agents = state.data ? state.data.agents : [];
         const clock = getTaipeiClock();
@@ -1915,7 +2024,7 @@
         const pct = (clock.totalMinutes / 1440) * 100;
 
         el.timelineCursor.style.left = pct.toFixed(2) + "%";
-        el.timelineCursorTag.textContent = clock.hhmm;
+        el.timelineCursorTag.textContent = "現在 " + clock.hhmm;
 
         let activeAgent = null;
         const segHtml = [];
@@ -1923,6 +2032,7 @@
         agents.forEach((ag) => {
           const active = isHourInShift(nowHourFloat, ag.relay_start, ag.relay_end);
           if (active) activeAgent = ag;
+          const isDim = state.selectedRobotColor !== "all" && state.selectedRobotColor !== ag.color;
 
           const ranges = ag.relay_start < ag.relay_end
             ? [[ag.relay_start, ag.relay_end]]
@@ -1933,9 +2043,11 @@
             const widthPct = ((e - s) / 24) * 100;
             const label = formatHour(ag.relay_start) + "–" + formatHour(ag.relay_end);
             segHtml.push(
-              '<div class="timeline-segment color-' + escapeHtml(ag.color) + (active ? " is-active" : "") + '"' +
+              '<div class="timeline-segment color-' + escapeHtml(ag.color) + (active ? " is-active" : "") + (isDim ? " is-dimmed" : "") + '"' +
+              ' data-robot-color="' + escapeHtml(ag.color) + '"' +
+              ' role="button" tabindex="0"' +
               ' style="left:calc(' + leftPct.toFixed(2) + '% + 3px); width:calc(' + widthPct.toFixed(2) + '% - 6px);"' +
-              ' title="' + escapeHtml(ag.name + " (" + label + ")") + '">' +
+              ' title="點一下篩選 ' + escapeHtml(ag.full_label) + '（' + escapeHtml(label) + '）">' +
                 '<span class="seg-name">' + escapeHtml(ag.name) + '</span>' +
                 '<span class="seg-hours">' + escapeHtml(label) + '</span>' +
               '</div>'
@@ -1947,38 +2059,47 @@
 
         if (activeAgent) {
           el.relayCurrentBadge.innerHTML =
-            '<span class="led-mini color-' + escapeHtml(activeAgent.color) + '" style="margin-top:0;"></span>' +
-            '當班：' + escapeHtml(activeAgent.name);
+            '<span class="color-dot color-' + escapeHtml(activeAgent.color) + '"></span>' +
+            '現在當班：' + escapeHtml(activeAgent.full_label);
 
           let minsUntilEnd = activeAgent.relay_end * 60 - clock.totalMinutes;
           if (minsUntilEnd <= 0) minsUntilEnd += 1440;
           const hLeft = Math.floor(minsUntilEnd / 60);
           const mLeft = minsUntilEnd % 60;
-          el.relayNextText.textContent = "下一棒 " + formatHour(activeAgent.relay_end % 24) + " · 剩餘 " + hLeft + "h " + String(mLeft).padStart(2, "0") + "m";
+          const nextHour = activeAgent.relay_end % 24;
+          const nextAgent = agents.find((a) => a.relay_start % 24 === nextHour);
+          const nextWho = nextAgent ? nextAgent.nickname + "接棒" : "下一班接棒";
+          el.relayNextText.textContent = formatHour(nextHour) + " 由" + nextWho + "（還有 " + hLeft + " 小時 " + mLeft + " 分）";
         } else {
-          el.relayCurrentBadge.textContent = "當班：未排班";
-          el.relayNextText.textContent = "UTC+8 " + clock.hhmm;
+          el.relayCurrentBadge.textContent = "現在當班：尚無排班";
+          el.relayNextText.textContent = "台北時間 " + clock.hhmm;
         }
 
         el.timelineLegend.innerHTML = agents.map((ag) => (
           '<div class="legend-item">' +
-            '<span class="led-mini color-' + escapeHtml(ag.color) + '"></span>' +
+            '<span class="color-dot color-' + escapeHtml(ag.color) + '"></span>' +
             '<div class="legend-meta">' +
-              '<div class="legend-title">' + escapeHtml(ag.name) + '</div>' +
-              '<div class="legend-sub">' + escapeHtml(formatHour(ag.relay_start) + "–" + formatHour(ag.relay_end) + " · " + ag.role) + '</div>' +
+              '<div class="legend-title">' + escapeHtml(ag.full_label) + '（' + escapeHtml(formatHour(ag.relay_start) + "–" + formatHour(ag.relay_end)) + '）</div>' +
+              '<div class="legend-sub" title="' + escapeHtml(ag.role) + '">' + escapeHtml(ag.role) + '</div>' +
             '</div>' +
           '</div>'
         )).join("");
       }
 
-      function renderAgentCards() {
+      /* 第 2 區：3 隻 SVG 機器人卡 */
+      function renderRobotCards() {
         const agents = state.data ? state.data.agents : [];
+        const actions = state.data ? state.data.actions : [];
+        const queue = state.data ? state.data.queue : [];
+
         if (!agents.length) {
-          el.agentsGrid.innerHTML = '<div class="bento-card empty-state" style="grid-column:1/-1;">尚無 Agent 狀態資料</div>';
+          el.robotsGrid.innerHTML = '<div class="bento-card empty-state" style="grid-column:1/-1;">目前沒有小幫手值班資料</div>';
           return;
         }
 
-        el.agentsGrid.innerHTML = agents.map((ag) => {
+        el.robotsGrid.innerHTML = agents.map((ag) => {
+          const isSelected = state.selectedRobotColor === ag.color;
+          const isDimmed = state.selectedRobotColor !== "all" && !isSelected;
           const pillClass = ag.status === "running"
             ? "is-running"
             : ag.status === "standby"
@@ -1987,77 +2108,108 @@
                 ? "is-error"
                 : "is-idle";
 
+          const pendingCnt = actions.filter((a) => a.owner_color === ag.color && a.status === "pending").length;
+          const activeQueueCnt = queue.filter((q) => q.owner_color === ag.color && q.status !== "done").length;
+
           return (
-            '<article class="bento-card agent-card color-' + escapeHtml(ag.color) + '">' +
-              '<div class="agent-top">' +
-                '<div class="agent-id-group">' +
-                  '<div class="led-housing" aria-hidden="true">' +
-                    '<span class="led-bulb color-' + escapeHtml(ag.color) + ' state-' + escapeHtml(ag.status) + '"></span>' +
-                  '</div>' +
-                  '<div style="min-width:0;">' +
-                    '<div class="agent-name">' + escapeHtml(ag.name) + '</div>' +
-                    '<div class="agent-role">' + escapeHtml(ag.role) + '</div>' +
-                  '</div>' +
+            '<button type="button"' +
+            ' id="robotCard-' + escapeHtml(ag.color) + '"' +
+            ' class="bento-card robot-card color-' + escapeHtml(ag.color) + ' state-' + escapeHtml(ag.status) + (isSelected ? " is-selected" : "") + (isDimmed ? " is-dimmed" : "") + '"' +
+            ' data-robot-color="' + escapeHtml(ag.color) + '"' +
+            ' aria-pressed="' + (isSelected ? "true" : "false") + '">' +
+              '<div class="robot-top">' +
+                '<div class="robot-avatar color-' + escapeHtml(ag.color) + '">' +
+                  renderRobotSvg(ag.color, ag.status) +
                 '</div>' +
-                '<span class="status-pill ' + pillClass + '">' + escapeHtml(agentStatusLabel(ag.status)) + '</span>' +
+                '<div class="robot-info">' +
+                  '<div class="robot-name-row">' +
+                    '<span class="robot-name">' + escapeHtml(ag.name) + '</span>' +
+                    '<span class="status-pill ' + pillClass + '">' + escapeHtml(agentStatusLabel(ag.status)) + '</span>' +
+                  '</div>' +
+                  '<div class="robot-role" title="' + escapeHtml(ag.role) + '">' + escapeHtml(ag.role) + '</div>' +
+                  '<div class="robot-shift">輪班時段 ' + escapeHtml(formatHour(ag.relay_start) + "–" + formatHour(ag.relay_end)) + '</div>' +
+                '</div>' +
               '</div>' +
-              '<div class="agent-task">' + escapeHtml(ag.current_task) + '</div>' +
-              '<div class="agent-foot">' +
-                '<span class="agent-metric">' + escapeHtml(ag.metric || (formatHour(ag.relay_start) + "–" + formatHour(ag.relay_end))) + '</span>' +
-                '<span>心跳 ' + escapeHtml(formatTaipeiTime(ag.last_heartbeat)) + '</span>' +
+              '<div class="robot-task-box">' +
+                '<span class="robot-task-lbl">手邊進度</span>' +
+                '<span class="robot-task-txt">' + escapeHtml(ag.current_task) + '</span>' +
               '</div>' +
-            '</article>'
+              '<div class="robot-stats-bar">' +
+                '<span>' + escapeHtml(ag.metric || "穩定值班中") + '</span>' +
+                '<span class="robot-counts">' +
+                  '<span class="mini-stat' + (pendingCnt > 0 ? " has-pending" : "") + '">待拍板 ' + pendingCnt + '</span>' +
+                  '<span class="mini-stat">待辦 ' + activeQueueCnt + '</span>' +
+                '</span>' +
+              '</div>' +
+              '<div class="robot-foot">' +
+                '<span>上次報平安：' + escapeHtml(formatTaipeiTime(ag.last_heartbeat)) + '</span>' +
+                '<span class="robot-filter-cue">' + (isSelected ? "已篩選・再點看全部" : "點卡片看他的待辦 →") + '</span>' +
+              '</div>' +
+            '</button>'
           );
         }).join("");
       }
 
-      function renderDecisions() {
+      /* 第 3 區：全寬待拍板收件匣 */
+      function renderInbox() {
         const actions = state.data ? state.data.actions : [];
-        const filtered = actions.filter((item) => {
+        const byRobot = state.selectedRobotColor === "all"
+          ? actions
+          : actions.filter((a) => a.owner_color === state.selectedRobotColor);
+
+        const pendingTotal = byRobot.filter((a) => a.status === "pending").length;
+        el.pendingCountBadge.textContent = pendingTotal + " 件等你決定";
+
+        const filtered = byRobot.filter((item) => {
           if (state.actionFilter === "pending") return item.status === "pending";
           if (state.actionFilter === "resolved") return item.status !== "pending";
           return true;
         });
 
         if (!filtered.length) {
-          el.decisionsList.innerHTML = '<div class="empty-state">此篩選條件下目前沒有待拍板項目。</div>';
+          const who = state.selectedRobotColor === "all"
+            ? ""
+            : "「" + getRobotProfile(state.selectedRobotColor).fullLabel + "」";
+          el.inboxList.innerHTML = '<div class="empty-state">' + escapeHtml(who) + '目前沒有符合條件的待拍板事項，可以安心放著跑！</div>';
           return;
         }
 
-        el.decisionsList.innerHTML = filtered.map((act) => {
-          const pClass = act.priority === "P0" ? "p0" : act.priority === "P1" ? "p1" : "p2";
+        el.inboxList.innerHTML = filtered.map((act) => {
+          const pri = priorityLabel(act.priority);
           const stClass = act.status === "pending" ? "is-review" : act.status === "approved" ? "is-done" : "is-error";
-          const stText = act.status === "pending" ? "待拍板" : act.status === "approved" ? "已核准" : "已駁回";
+          const stText = act.status === "pending" ? "等你拍板" : act.status === "approved" ? "已通過" : "先不採用";
           const optsHtml = act.options.length
-            ? '<div class="decision-options">' +
+            ? '<div class="inbox-options">' +
+                '<span class="option-prefix">建議方案：</span>' +
                 act.options.map((opt) => '<span class="option-chip">' + escapeHtml(opt) + '</span>').join("") +
               '</div>'
             : "";
 
           return (
-            '<div class="decision-item">' +
-              '<span class="priority-tag ' + pClass + '">' + escapeHtml(act.priority) + '</span>' +
-              '<div class="decision-main">' +
-                '<div class="decision-title-row">' +
-                  '<span class="decision-title">' + escapeHtml(act.title) + '</span>' +
-                  '<span class="decision-id">' + escapeHtml(act.id) + '</span>' +
+            '<div class="inbox-item">' +
+              '<span class="urgency-tag ' + pri.cls + '">' + escapeHtml(pri.text) + '</span>' +
+              '<div class="inbox-main">' +
+                '<div class="inbox-title-row">' +
+                  '<span class="inbox-title">' + escapeHtml(act.title) + '</span>' +
+                  '<span class="inbox-id">' + escapeHtml(act.id) + '</span>' +
                 '</div>' +
-                '<div class="decision-summary">' + escapeHtml(act.summary) + '</div>' +
+                '<div class="inbox-summary">' + escapeHtml(act.summary) + '</div>' +
                 optsHtml +
               '</div>' +
-              '<div class="decision-aside">' +
+              '<div class="inbox-aside">' +
                 '<span class="status-pill ' + stClass + '">' + stText + '</span>' +
                 '<span class="owner-inline">' +
-                  '<span class="led-mini color-' + escapeHtml(act.owner_color) + '"></span>' +
+                  '<span class="color-dot color-' + escapeHtml(act.owner_color) + '"></span>' +
                   escapeHtml(act.owner) +
                 '</span>' +
-                '<span class="decision-time">' + escapeHtml(formatTaipeiTime(act.created_at)) + '</span>' +
+                '<span class="inbox-time">提報 ' + escapeHtml(formatTaipeiTime(act.created_at)) + '</span>' +
               '</div>' +
             '</div>'
           );
         }).join("");
       }
 
+      /* 第 4 區：全寬 5 欄雙軌研發表 */
       function renderTrackFilters() {
         const queue = state.data ? state.data.queue : [];
         const tracks = Array.from(new Set(queue.map((q) => q.track)));
@@ -2079,13 +2231,14 @@
       function renderQueueTable() {
         const queue = state.data ? state.data.queue : [];
         const filtered = queue.filter((q) => {
+          if (state.selectedRobotColor !== "all" && q.owner_color !== state.selectedRobotColor) return false;
           if (state.trackFilter !== "all" && q.track !== state.trackFilter) return false;
           if (state.queueStatusFilter !== "all" && q.status !== state.queueStatusFilter) return false;
           return true;
         });
 
         if (!filtered.length) {
-          el.queueTableBody.innerHTML = '<tr><td colspan="5" class="empty-state">符合條件的研發項目為空。</td></tr>';
+          el.queueTableBody.innerHTML = '<tr><td colspan="5" class="empty-state">目前沒有符合篩選條件的研發項目。</td></tr>';
           return;
         }
 
@@ -2106,7 +2259,7 @@
               '</td>' +
               '<td>' +
                 '<span class="owner-inline">' +
-                  '<span class="led-mini color-' + escapeHtml(q.owner_color) + '"></span>' +
+                  '<span class="color-dot color-' + escapeHtml(q.owner_color) + '"></span>' +
                   escapeHtml(q.owner) +
                 '</span>' +
               '</td>' +
@@ -2130,10 +2283,10 @@
 
       function renderAll() {
         renderTelemetry();
-        renderProgressRing();
+        renderFilterChips();
         renderTimeline();
-        renderAgentCards();
-        renderDecisions();
+        renderRobotCards();
+        renderInbox();
         renderTrackFilters();
         renderQueueTable();
       }
@@ -2173,12 +2326,39 @@
         syncData();
       });
 
+      // Click robot card to filter inbox & R&D table
+      el.robotsGrid.addEventListener("click", (ev) => {
+        const card = ev.target.closest("[data-robot-color]");
+        if (!card) return;
+        toggleRobotFilter(card.dataset.robotColor);
+      });
+
+      // Clicking a timeline segment also toggles that robot's filter
+      el.timelineTrack.addEventListener("click", (ev) => {
+        const seg = ev.target.closest("[data-robot-color]");
+        if (!seg) return;
+        toggleRobotFilter(seg.dataset.robotColor);
+      });
+
+      el.timelineTrack.addEventListener("keydown", (ev) => {
+        if (ev.key !== "Enter" && ev.key !== " ") return;
+        const seg = ev.target.closest("[data-robot-color]");
+        if (!seg) return;
+        ev.preventDefault();
+        toggleRobotFilter(seg.dataset.robotColor);
+      });
+
+      // Clear robot filter chips
+      [el.clearRobotFilterTop, el.inboxRobotFilterChip, el.queueRobotFilterChip].forEach((btn) => {
+        btn.addEventListener("click", clearRobotFilter);
+      });
+
       document.querySelectorAll("[data-action-filter]").forEach((btn) => {
         btn.addEventListener("click", () => {
           document.querySelectorAll("[data-action-filter]").forEach((b) => b.classList.remove("active"));
           btn.classList.add("active");
           state.actionFilter = btn.dataset.actionFilter;
-          renderDecisions();
+          renderInbox();
         });
       });
 
@@ -2206,7 +2386,6 @@
             renderCountdown();
           }
         }
-        // Keep 24H timeline live marker accurate every 15s
         if (state.data && state.countdown % 15 === 0) {
           renderTimeline();
         }
