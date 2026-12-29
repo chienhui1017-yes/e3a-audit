@@ -1,0 +1,269 @@
+{
+  "ok": true,
+  "source": "gas_sheet",
+  "spreadsheet": "e3a_agent_hub_db",
+  "updated_at": "2026-12-29T17:06:10+08:00",
+  "timezone": "Asia/Taipei",
+  "agents": [
+    {
+      "_row": 2,
+      "id": "agent1",
+      "short": "A1",
+      "accent": "sky",
+      "name": "Agent 1 · 雲端情報與決策管家",
+      "engine": "Gemini 定時排程 ＋ Google Drive",
+      "status": "PENDING_SETUP",
+      "status_label": "待設定節目名單",
+      "schedule": "每日 17:15 盤後體檢＋財經節目重點",
+      "current_task": "等待確認 3–5 個免費財經節目名稱與推送時段",
+      "progress": 50,
+      "last_run": "2026-12-29 11:55（中控台雙向自動同步連線測試成功）",
+      "last_output": "已接通 e3a_agent_hub_db 試算表，未來對話將自動同步更新工作台",
+      "output_url": "",
+      "updated_at": "2026-12-29T19:55:00+08:00"
+    },
+    {
+      "_row": 3,
+      "id": "agent2",
+      "short": "A2",
+      "accent": "violet",
+      "name": "Agent 2 · Mac 夜間策略研發",
+      "engine": "Gemini CLI / Claude Code ＋ e3a-backtest",
+      "status": "PENDING_SETUP",
+      "status_label": "待啟動夜間排程",
+      "schedule": "每晚 23:30 自動消化佇列（內建 caffeinate）",
+      "current_task": "下一順位：軌道 B #4 總配置定版 → 軌道 A #9a/#9b",
+      "progress": 0,
+      "last_run": "2026-12-21（完成 #6 D0–D4、#7a M0–M4）",
+      "last_output": "僅讀寫 e3a-backtest 沙盒，嚴格隔離實盤代碼",
+      "output_url": "https://chienhui1017-yes.github.io/e3a-audit/",
+      "updated_at": "2026-12-29T18:16:00+08:00"
+    },
+    {
+      "_row": 4,
+      "id": "agent3",
+      "short": "A3",
+      "accent": "emerald",
+      "name": "Agent 3 · 背景維運巡邏員",
+      "engine": "GitHub Actions ＋ GAS Web App",
+      "status": "RUNNING",
+      "status_label": "自動巡邏中",
+      "schedule": "交易日 16:40 / 20:00 掃盤 ＋ src/ 自動部署",
+      "current_task": "e3a-scanner v9.0.5-r5 穩定運行（待推 universe_cache.json）",
+      "progress": 100,
+      "last_run": "2026-12-29 11:55（e3a-gas API 與 e3a-audit Pages 部署完成）",
+      "last_output": "大盤紅燈（元大台灣50 (0050) 雙破月年線）；1 檔入模擬倉",
+      "output_url": "https://chienhui1017-yes.github.io/e3a-audit/",
+      "updated_at": "2026-12-29T19:55:00+08:00"
+    }
+  ],
+  "actions": [
+    {
+      "_row": 2,
+      "id": "act1",
+      "priority": "高",
+      "owner": "Agent 1",
+      "title": "提供 3–5 個免費財經節目名單與時間",
+      "detail": "確認後立刻啟用每日盤後體檢＋防雜訊節目摘要排程。",
+      "done": false,
+      "updated_at": "2026-12-29T18:16:00+08:00"
+    },
+    {
+      "_row": 3,
+      "id": "act2",
+      "priority": "高",
+      "owner": "Agent 2",
+      "title": "拍板 Mac 端選 Gemini CLI 或 Claude Code",
+      "detail": "確認後立即產出 AGENTS.md、RESEARCH_QUEUE.md 與夜間腳本。",
+      "done": false,
+      "updated_at": "2026-12-29T18:16:00+08:00"
+    },
+    {
+      "_row": 4,
+      "id": "act3",
+      "priority": "中",
+      "owner": "Agent 3",
+      "title": "確認 universe_cache.json 已加入 git 並 push",
+      "detail": "補齊 TPEx 525 暫時性錯誤的本地靜態清單備援防呆。",
+      "done": false,
+      "updated_at": "2026-12-29T18:16:00+08:00"
+    },
+    {
+      "_row": 5,
+      "id": "act4",
+      "priority": "中",
+      "owner": "儀表板",
+      "title": "檢視 mockups/v9_1_clean_layout_preview.html",
+      "detail": "確認 4 主分頁 5 秒版面滿意度，再決定是否動 src/。",
+      "done": false,
+      "updated_at": "2026-12-29T18:16:00+08:00"
+    }
+  ],
+  "queue": [
+    {
+      "_row": 2,
+      "id": "#4",
+      "track": "TRACK_B",
+      "track_label": "軌道 B · 總配置",
+      "title": "投組定版：5 張 台積電 (2330) ＋ 元大台灣50 (0050)／元大台灣50正2 (00631L) 核心與左側低接 ＋ 右側 H2",
+      "status": "PENDING",
+      "status_label": "優先 #1",
+      "verdict": "待跑 2017–2026 十年總淨值、MDD 與熊市現金水位比較",
+      "updated_at": "2026-12-29T20:18:00+08:00"
+    },
+    {
+      "_row": 3,
+      "id": "#L1",
+      "track": "TRACK_B",
+      "track_label": "軌道 B · 左側估值",
+      "title": "左側葛拉漢內在價值公式驗證（FRED DAAA + SEC EDGAR + FinMind 三重防呆，輝達 (NVDA)／台積電 (2330)）",
+      "status": "PENDING",
+      "status_label": "優先 #2",
+      "verdict": "建立左側低接合理價與安全邊際基準",
+      "updated_at": "2026-12-29T20:18:00+08:00"
+    },
+    {
+      "_row": 4,
+      "id": "#9a",
+      "track": "TRACK_A",
+      "track_label": "軌道 A · 右側",
+      "title": "放寬買進保護帶上限 C0–C3（+6.0% / +7.5% / +8.5% / +9.5%，合勤控 (3704) 案例）",
+      "status": "PENDING",
+      "status_label": "優先 #3",
+      "verdict": "檢定追高 +6%~+9% 是加分還是接隔日沖倒貨",
+      "updated_at": "2026-12-29T20:18:00+08:00"
+    },
+    {
+      "_row": 5,
+      "id": "#9b",
+      "track": "TRACK_A",
+      "track_label": "軌道 A · 右側",
+      "title": "T+1 漲停或超 +6% 錯過 → T+2 五組補買機會點 L0–L4（中磊 (5388) 12/21 案例）",
+      "status": "PENDING",
+      "status_label": "優先 #4",
+      "verdict": "比較 T+2 尾盤直補、拉回補買、續強 <+5% 補買等 5 組規則",
+      "updated_at": "2026-12-29T20:18:00+08:00"
+    },
+    {
+      "_row": 6,
+      "id": "#8",
+      "track": "TRACK_A",
+      "track_label": "軌道 A · 右側",
+      "title": "訊號日 CHG1 >= 0.0 門檻敏感度（達發 (6526) 案例）",
+      "status": "PENDING",
+      "status_label": "排隊中",
+      "verdict": "檢定放寬收紅門檻對雙市場與 WL_A 首發日影響",
+      "updated_at": "2026-12-29T20:18:00+08:00"
+    },
+    {
+      "_row": 7,
+      "id": "#5",
+      "track": "TRACK_A",
+      "track_label": "軌道 A · 右側",
+      "title": "T 日 13:10 站回月線即時轉黃燈進場檢定",
+      "status": "PENDING",
+      "status_label": "排隊中",
+      "verdict": "比較 T-1 嚴格紅燈禁買 vs. T 日尾盤即時解鎖 4 格",
+      "updated_at": "2026-12-29T20:18:00+08:00"
+    },
+    {
+      "_row": 8,
+      "id": "#1",
+      "track": "TRACK_A",
+      "track_label": "軌道 A · 右側",
+      "title": "電信三雄／低波動下限檢定（中華電 (2412) 案例）",
+      "status": "PENDING",
+      "status_label": "排隊中",
+      "verdict": "檢定排除防禦低波動股是否過 Rule 11–15",
+      "updated_at": "2026-12-29T20:18:00+08:00"
+    },
+    {
+      "_row": 9,
+      "id": "#7b",
+      "track": "TRACK_A",
+      "track_label": "軌道 A · 右側",
+      "title": "虧損端出場：波動自適應停損（-k × ATR20 取代固定 -12%）",
+      "status": "PENDING",
+      "status_label": "排隊中",
+      "verdict": "單變數檢定 ATR 停損是否有效縮窄 MDD",
+      "updated_at": "2026-12-29T20:18:00+08:00"
+    },
+    {
+      "_row": 10,
+      "id": "#7c",
+      "track": "TRACK_A",
+      "track_label": "軌道 A · 右側",
+      "title": "虧損端出場：時間止損 Time Stop（5–10 日未脫離成本區且虧損汰弱）",
+      "status": "PENDING",
+      "status_label": "排隊中",
+      "verdict": "單變數檢定汰弱機制是否提升資金效率與 Sharpe",
+      "updated_at": "2026-12-29T20:18:00+08:00"
+    },
+    {
+      "_row": 11,
+      "id": "#7d",
+      "track": "TRACK_A",
+      "track_label": "軌道 A · 右側",
+      "title": "虧損端出場：結構性停損（跌破訊號日 T-1 低點提前認賠）",
+      "status": "PENDING",
+      "status_label": "排隊中",
+      "verdict": "單變數檢定跌破發動日低點是否過 Rule 11–15",
+      "updated_at": "2026-12-29T20:18:00+08:00"
+    },
+    {
+      "_row": 12,
+      "id": "#10",
+      "track": "TRACK_A",
+      "track_label": "軌道 A · 右側",
+      "title": "不排除 台積電 (2330) 與 南亞科 (2408) 候選池對照（保留 b2330_adj 基準）",
+      "status": "PENDING",
+      "status_label": "排隊中",
+      "verdict": "檢定納入權值與記憶體指標股對 H2 績效與集中度影響",
+      "updated_at": "2026-12-29T20:18:00+08:00"
+    },
+    {
+      "_row": 13,
+      "id": "#7a",
+      "track": "TRACK_A",
+      "track_label": "軌道 A · 右側",
+      "title": "兩段式破月線出場 M0–M4",
+      "status": "REJECT",
+      "status_label": "REJECT · 12/21",
+      "verdict": "TECH_8SEC 與 ALL_17SEC 全數未達 Rule 11–15",
+      "updated_at": "2026-12-21T08:00:00+08:00"
+    },
+    {
+      "_row": 14,
+      "id": "#6",
+      "track": "TRACK_A",
+      "track_label": "軌道 A · 右側",
+      "title": "T+1 觸發 U1 後延遲 1–2 日復核回補 D0–D4",
+      "status": "REJECT",
+      "status_label": "REJECT · 12/21",
+      "verdict": "雖救回光聖 (6442) 等強股，仍輸基準且跨期反向",
+      "updated_at": "2026-12-21T08:00:00+08:00"
+    },
+    {
+      "_row": 15,
+      "id": "#2",
+      "track": "TRACK_A",
+      "track_label": "軌道 A · 右側",
+      "title": "T+1 長上影出貨黑 K 濾網 U0–U4",
+      "status": "REJECT",
+      "status_label": "REJECT · 12/20",
+      "verdict": "雙市場背離與 24–26 集中，全數 REJECT",
+      "updated_at": "2026-12-20T08:00:00+08:00"
+    },
+    {
+      "_row": 16,
+      "id": "#3",
+      "track": "TRACK_A",
+      "track_label": "軌道 A · 右側",
+      "title": "真突破新鮮度濾網 F0–F4",
+      "status": "REJECT",
+      "status_label": "REJECT · 12/18",
+      "verdict": "F1/F3/F4 嚴重誤傷強勢股，F2 無參數高原",
+      "updated_at": "2026-12-18T08:00:00+08:00"
+    }
+  ]
+}

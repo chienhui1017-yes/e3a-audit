@@ -231,46 +231,6 @@
       color: var(--text-primary);
     }
 
-    /* Collapsible GAS Endpoint Config Panel */
-    .config-drawer {
-      display: none;
-      padding: 14px 18px;
-      background: var(--bg-surface);
-      border: 1px solid var(--border-strong);
-      border-radius: var(--radius-md);
-      gap: 10px;
-      flex-wrap: wrap;
-      align-items: center;
-    }
-
-    .config-drawer.open {
-      display: flex;
-    }
-
-    .config-drawer label {
-      font-size: 12.5px;
-      color: var(--text-secondary);
-      font-weight: 500;
-      white-space: nowrap;
-    }
-
-    .config-input {
-      flex: 1 1 320px;
-      min-width: 220px;
-      background: var(--bg-canvas);
-      border: 1px solid var(--border-strong);
-      color: var(--text-primary);
-      font-family: var(--font-mono);
-      font-size: 12px;
-      padding: 8px 12px;
-      border-radius: var(--radius-sm);
-      outline: none;
-    }
-
-    .config-input:focus {
-      border-color: var(--bot-blue);
-    }
-
     /* Main 4-Section Stack */
     .hub-main {
       display: flex;
@@ -1262,11 +1222,52 @@
       }
       .inbox-aside {
         flex-direction: row;
+        flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
         min-width: 0;
         width: 100%;
       }
+    }
+
+    .btn-dispatch {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      text-decoration: none;
+      color: #fde68a;
+      background: rgba(251, 191, 36, 0.13);
+      border: 1px solid rgba(251, 191, 36, 0.34);
+      white-space: nowrap;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .btn-dispatch:hover {
+      background: rgba(251, 191, 36, 0.24);
+      border-color: rgba(251, 191, 36, 0.58);
+      color: #fef3c7;
+      transform: translateY(-1px);
+    }
+
+    .btn-dispatch:active {
+      transform: translateY(0);
+    }
+
+    .output-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 6px;
+      flex-wrap: wrap;
+    }
+
+    .output-foot .output-time {
+      margin-top: 0;
     }
   </style>
 </head>
@@ -1283,30 +1284,15 @@
       </div>
 
       <div class="telemetry-bar">
-        <div id="sourcePill" class="source-pill" data-mode="fallback" role="status" aria-live="polite">
+        <div id="sourcePill" class="source-pill" data-mode="live" role="status" aria-live="polite">
           <span class="source-dot" aria-hidden="true"></span>
           <span id="sourceLabel">正在讀取資料…</span>
         </div>
         <div id="updatedChip" class="meta-chip" title="資料最後更新時間">最後更新：--:--</div>
-        <div id="countdownChip" class="meta-chip" title="每 60 秒自動從雲端更新">60 秒後更新</div>
+        <div id="countdownChip" class="meta-chip" title="每 60 秒自動重新讀取 data/agent_status.json">60 秒後更新</div>
         <button id="refreshBtn" type="button" class="btn">立刻更新</button>
-        <button id="configBtn" type="button" class="btn btn-subtle" aria-expanded="false" aria-controls="configDrawer">設定資料網址</button>
       </div>
     </header>
-
-    <!-- 可收合的 GAS 資料網址設定 -->
-    <section id="configDrawer" class="config-drawer" aria-label="雲端資料網址設定">
-      <label for="gasUrlInput">Google Apps Script 網址（會自動帶上 <code>?action=agent_status</code>）：</label>
-      <input
-        id="gasUrlInput"
-        class="config-input"
-        type="url"
-        placeholder="https://script.google.com/macros/s/你的部署編號/exec"
-        autocomplete="off"
-      />
-      <button id="saveGasBtn" type="button" class="btn">儲存並更新</button>
-      <button id="clearGasBtn" type="button" class="btn btn-subtle">改看離線備份</button>
-    </section>
 
     <main class="hub-main">
       <!-- 第 1 區：24H 輪班時間軸 -->
@@ -1422,8 +1408,8 @@
     </main>
 
     <footer class="footer-note">
-      <span id="endpointSummary">正在連線雲端資料…</span>
-      <span>每 60 秒自動同步一次・台北時間（UTC+8）</span>
+      <span id="endpointSummary">資料來源：./data/agent_status.json</span>
+      <span>每 60 秒自動重新讀取・台北時間（UTC+8）</span>
     </footer>
   </div>
 
@@ -1432,12 +1418,12 @@
       "use strict";
 
       /**
-       * 完整保留 GAS ?action=agent_status 60 秒同步與 ./agent_status.json 備援機制。
-       * 可直接填入正式 GAS Web App 網址，或透過網址列 ?gas=<URL>／右上角「設定資料網址」動態覆寫。
+       * 固定讀取 ./data/agent_status.json（每 60 秒自動更新），
+       * 並於每筆待辦與回測項目提供「⚡批示」開啟預填 GitHub Issue（標籤 ai-build）。
        */
-      const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbyIkFz-B7y2Z4us3zTnh3q18nyurZi6g4S4e1zntwpmn5rMUfnBokPR5MsY3K-HPgg0/exec";
-      const FALLBACK_JSON_URL = "./agent_status.json";
-      const STORAGE_GAS_KEY = "e3a_agent_hub_gas_url";
+      const STATUS_JSON_URL = "./data/agent_status.json";
+      const GITHUB_ISSUE_BASE_URL = "https://github.com/chienhui1017-yes/e3a-audit/issues/new";
+      const GITHUB_ISSUE_LABEL = "ai-build";
       const POLL_INTERVAL_SEC = 60;
       const FETCH_TIMEOUT_MS = 10000;
 
@@ -1477,7 +1463,7 @@
 
       const state = {
         data: null,
-        mode: "init", // "live" | "fallback" | "error"
+        mode: "init", // "live" | "error"
         lastSyncAt: null,
         lastError: "",
         isFetching: false,
@@ -1494,11 +1480,6 @@
         updatedChip: document.getElementById("updatedChip"),
         countdownChip: document.getElementById("countdownChip"),
         refreshBtn: document.getElementById("refreshBtn"),
-        configBtn: document.getElementById("configBtn"),
-        configDrawer: document.getElementById("configDrawer"),
-        gasUrlInput: document.getElementById("gasUrlInput"),
-        saveGasBtn: document.getElementById("saveGasBtn"),
-        clearGasBtn: document.getElementById("clearGasBtn"),
         relayCurrentBadge: document.getElementById("relayCurrentBadge"),
         relayNextText: document.getElementById("relayNextText"),
         timelineCursor: document.getElementById("timelineCursor"),
@@ -1528,29 +1509,40 @@
           .replace(/'/g, "&#39;");
       }
 
-      function getConfiguredGasUrl() {
-        const params = new URLSearchParams(window.location.search);
-        const fromQuery = (params.get("gas") || "").trim();
-        if (fromQuery) return fromQuery;
-        try {
-          const fromStorage = (localStorage.getItem(STORAGE_GAS_KEY) || "").trim();
-          if (fromStorage) return fromStorage;
-        } catch (_) {}
-        return DEFAULT_GAS_URL.trim();
-      }
+      function buildGithubIssueUrl(kind, item) {
+        const isAction = kind === "action";
+        const issueTitle = "[批示][" + item.id + "] " + item.title;
+        const lines = isAction
+          ? [
+              "### 項目來源：待拍板待辦",
+              "- 編號：`" + item.id + "`",
+              "- 急迫度：" + priorityLabel(item.priority).text + "（" + item.priority + "）",
+              "- 提報幫手：" + item.owner,
+              "- 目前狀態：" + (item.status === "pending" ? "等你拍板" : item.status === "approved" ? "已通過" : "先不採用"),
+              "- 說明：" + (item.summary || "—"),
+              "- 更新時間：" + (item.created_at || "--"),
+              "",
+              "### 批示內容",
+              "（請在此填寫決議或給 AI 的執行指令）"
+            ]
+          : [
+              "### 項目來源：雙軌研發／回測佇列",
+              "- 編號：`" + item.id + "`",
+              "- 軌道：" + item.track,
+              "- 負責幫手：" + item.owner,
+              "- 目前狀態：" + item.status_label,
+              "- 現有結論／備註：" + (item.output || "—"),
+              "- 更新時間：" + (item.updated_at || "--"),
+              "",
+              "### 批示內容",
+              "（請在此填寫回測調整方向、優先順序或執行指令）"
+            ];
 
-      function buildGasActionUrl(baseUrl) {
-        if (!baseUrl) return "";
-        try {
-          const u = new URL(baseUrl, window.location.href);
-          if (!u.searchParams.has("action")) {
-            u.searchParams.set("action", "agent_status");
-          }
-          return u.toString();
-        } catch (_) {
-          const sep = baseUrl.includes("?") ? "&" : "?";
-          return baseUrl.includes("action=") ? baseUrl : baseUrl + sep + "action=agent_status";
-        }
+        const params = new URLSearchParams();
+        params.set("labels", GITHUB_ISSUE_LABEL);
+        params.set("title", issueTitle);
+        params.set("body", lines.join("\n"));
+        return GITHUB_ISSUE_BASE_URL + "?" + params.toString();
       }
 
       function matchRobotColor(raw) {
@@ -1803,7 +1795,7 @@
       }
 
       /**
-       * 動態解析 GAS ?action=agent_status 或本地備援 JSON，不截斷任何 agents / actions / queue 資料
+       * 動態解析 ./data/agent_status.json，不截斷任何 agents / actions / queue 資料
        */
       function normalizePayload(raw) {
         if (!raw || typeof raw !== "object") {
@@ -1956,7 +1948,7 @@
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), timeoutMs);
         try {
-          // 以 query timestamp 避開快取，保持 CORS simple GET（不送自訂 header 觸發 GAS 預檢）
+          // 以 query timestamp 避開瀏覽器快取
           const sep = url.includes("?") ? "&" : "?";
           const reqUrl = url.includes("_t=") ? url : (url + sep + "_t=" + Date.now());
           const resp = await fetch(reqUrl, {
@@ -1978,35 +1970,12 @@
         state.isFetching = true;
         el.refreshBtn.disabled = true;
 
-        const gasRaw = getConfiguredGasUrl();
-        const gasUrl = buildGasActionUrl(gasRaw);
-
         try {
-          if (gasUrl) {
-            try {
-              const liveRaw = await fetchJsonWithTimeout(gasUrl, FETCH_TIMEOUT_MS);
-              state.data = normalizePayload(liveRaw);
-              state.mode = "live";
-              state.lastSyncAt = new Date();
-              state.lastError = "";
-              renderAll();
-              return;
-            } catch (gasErr) {
-              state.lastError = gasErr && gasErr.message ? gasErr.message : "雲端連線失敗";
-              if (state.data && state.mode === "live") {
-                state.mode = "error";
-                renderTelemetry();
-                return;
-              }
-            }
-          }
-
-          // Fallback to ./agent_status.json
-          const fallbackUrl = FALLBACK_JSON_URL + "?t=" + Date.now();
-          const fbRaw = await fetchJsonWithTimeout(fallbackUrl, FETCH_TIMEOUT_MS);
-          state.data = normalizePayload(fbRaw);
-          state.mode = "fallback";
+          const raw = await fetchJsonWithTimeout(STATUS_JSON_URL, FETCH_TIMEOUT_MS);
+          state.data = normalizePayload(raw);
+          state.mode = "live";
           state.lastSyncAt = new Date();
+          state.lastError = "";
           renderAll();
         } catch (err) {
           state.mode = "error";
@@ -2044,21 +2013,13 @@
       }
 
       function renderTelemetry() {
-        const gasRaw = getConfiguredGasUrl();
-        const gasUrl = buildGasActionUrl(gasRaw);
-
-        el.sourcePill.dataset.mode = state.mode === "init" ? "fallback" : state.mode;
+        el.sourcePill.dataset.mode = state.mode === "init" ? "live" : state.mode;
         if (state.mode === "live") {
-          el.sourceLabel.textContent = "即時連線中";
-          el.endpointSummary.textContent = "資料來源：雲端 Google 試算表即時同步中";
-        } else if (state.mode === "fallback") {
-          el.sourceLabel.textContent = gasUrl ? "已改用離線備份（雲端暫無回應）" : "使用離線備份資料";
-          el.endpointSummary.textContent = gasUrl
-            ? "雲端連線暫時失敗（" + state.lastError + "），目前自動切換為離線備份資料"
-            : "尚未設定雲端網址，目前顯示離線備份資料（agent_status.json）";
+          el.sourceLabel.textContent = "資料已同步";
+          el.endpointSummary.textContent = "資料來源：./data/agent_status.json";
         } else {
-          el.sourceLabel.textContent = "連線不穩，稍後自動重試";
-          el.endpointSummary.textContent = "最近一次更新失敗（" + (state.lastError || "請稍候") + "），畫面上保留前一次有效內容";
+          el.sourceLabel.textContent = "讀取暫時失敗，稍後重試";
+          el.endpointSummary.textContent = "讀取 ./data/agent_status.json 失敗（" + (state.lastError || "請稍候") + "），畫面上保留前一次有效內容";
         }
 
         if (state.data && state.data.updated_at) {
@@ -2269,6 +2230,8 @@
               '</div>'
             : "";
 
+          const issueUrl = buildGithubIssueUrl("action", act);
+
           return (
             '<div class="inbox-item">' +
               '<span class="urgency-tag ' + pri.cls + '">' + escapeHtml(pri.text) + '</span>' +
@@ -2287,6 +2250,7 @@
                   escapeHtml(act.owner) +
                 '</span>' +
                 '<span class="inbox-time">提報 ' + escapeHtml(formatTaipeiTime(act.created_at)) + '</span>' +
+                '<a class="btn-dispatch" href="' + escapeHtml(issueUrl) + '" target="_blank" rel="noopener noreferrer">⚡批示</a>' +
               '</div>' +
             '</div>'
           );
@@ -2338,6 +2302,7 @@
             ? (q.progress + "%")
             : (q.status === "reject" ? "已結案" : q.status === "done" ? "100%" : "待執行");
           const barFillCls = q.status === "reject" ? "progress-fill is-reject" : "progress-fill";
+          const issueUrl = buildGithubIssueUrl("queue", q);
 
           return (
             '<tr>' +
@@ -2368,7 +2333,10 @@
               '</td>' +
               '<td>' +
                 '<div class="output-main">' + escapeHtml(q.output) + '</div>' +
-                '<div class="output-time">' + escapeHtml(formatTaipeiTime(q.updated_at)) + '</div>' +
+                '<div class="output-foot">' +
+                  '<span class="output-time">' + escapeHtml(formatTaipeiTime(q.updated_at)) + '</span>' +
+                  '<a class="btn-dispatch" href="' + escapeHtml(issueUrl) + '" target="_blank" rel="noopener noreferrer">⚡批示</a>' +
+                '</div>' +
               '</td>' +
             '</tr>'
           );
@@ -2387,36 +2355,6 @@
 
       // Event Bindings
       el.refreshBtn.addEventListener("click", () => {
-        syncData();
-      });
-
-      el.configBtn.addEventListener("click", () => {
-        const isOpen = el.configDrawer.classList.toggle("open");
-        el.configBtn.setAttribute("aria-expanded", String(isOpen));
-        if (isOpen) {
-          el.gasUrlInput.value = getConfiguredGasUrl();
-          el.gasUrlInput.focus();
-        }
-      });
-
-      el.saveGasBtn.addEventListener("click", () => {
-        const val = el.gasUrlInput.value.trim();
-        try {
-          if (val) localStorage.setItem(STORAGE_GAS_KEY, val);
-          else localStorage.removeItem(STORAGE_GAS_KEY);
-        } catch (_) {}
-        el.configDrawer.classList.remove("open");
-        el.configBtn.setAttribute("aria-expanded", "false");
-        syncData();
-      });
-
-      el.clearGasBtn.addEventListener("click", () => {
-        el.gasUrlInput.value = "";
-        try { localStorage.removeItem(STORAGE_GAS_KEY); } catch (_) {}
-        state.data = null;
-        state.mode = "init";
-        el.configDrawer.classList.remove("open");
-        el.configBtn.setAttribute("aria-expanded", "false");
         syncData();
       });
 
