@@ -51,6 +51,7 @@ jobs:
           import re
           import subprocess
           import sys
+          import time
           import urllib.error
           import urllib.parse
           import urllib.request
@@ -209,25 +210,38 @@ jobs:
                   },
               }
               base_url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"
-              req = urllib.request.Request(
-                  f"{base_url}?key={urllib.parse.quote(key, safe='')}",
-                  data=json.dumps(payload).encode("utf-8"),
-                  headers={
-                      "Content-Type": "application/json",
-                      "x-goog-api-key": key,
-                  },
-                  method="POST",
-              )
-              try:
-                  with urllib.request.urlopen(req, timeout=180) as resp:
-                      raw_resp = json.loads(resp.read().decode("utf-8"))
-              except urllib.error.HTTPError as e:
-                  err_body = e.read().decode("utf-8", errors="replace")
-                  print(f"[call_gemini ERROR] HTTP {e.code} {e.reason} ({base_url})\n{err_body}", file=sys.stderr, flush=True)
-                  raise RuntimeError(f"Gemini API HTTP {e.code}: {err_body[:1000]}")
-              except Exception as e:
-                  print(f"[call_gemini ERROR] {type(e).__name__}: {e} ({base_url})", file=sys.stderr, flush=True)
-                  raise
+              retry_delays = (5, 15)
+              raw_resp = None
+              for attempt_idx in range(len(retry_delays) + 1):
+                  req = urllib.request.Request(
+                      f"{base_url}?key={urllib.parse.quote(key, safe='')}",
+                      data=json.dumps(payload).encode("utf-8"),
+                      headers={
+                          "Content-Type": "application/json",
+                          "x-goog-api-key": key,
+                      },
+                      method="POST",
+                  )
+                  try:
+                      with urllib.request.urlopen(req, timeout=180) as resp:
+                          raw_resp = json.loads(resp.read().decode("utf-8"))
+                      break
+                  except urllib.error.HTTPError as e:
+                      err_body = e.read().decode("utf-8", errors="replace")
+                      print(f"[call_gemini ERROR] HTTP {e.code} {e.reason} ({base_url})\n{err_body}", file=sys.stderr, flush=True)
+                      if e.code in (503, 429) and attempt_idx < len(retry_delays):
+                          delay = retry_delays[attempt_idx]
+                          print(
+                              f"[call_gemini RETRY] HTTP {e.code}，等待 {delay}s 後進行第 {attempt_idx + 1}/{len(retry_delays)} 次重試",
+                              file=sys.stderr,
+                              flush=True,
+                          )
+                          time.sleep(delay)
+                          continue
+                      raise RuntimeError(f"Gemini API HTTP {e.code}: {err_body[:1000]}")
+                  except Exception as e:
+                      print(f"[call_gemini ERROR] {type(e).__name__}: {e} ({base_url})", file=sys.stderr, flush=True)
+                      raise
               candidates = raw_resp.get("candidates") or []
               if not candidates:
                   raise RuntimeError(f"Gemini 未回傳候選結果：{json.dumps(raw_resp, ensure_ascii=False)[:600]}")
@@ -532,6 +546,7 @@ jobs:
           }
 
           processed_orders = 0
+          skipped_orders = 0
           for order in synced_tabs.get("Orders", []):
               if is_order_already_closed(order):
                   continue
@@ -539,9 +554,18 @@ jobs:
               if okey in known_order_keys:
                   continue
 
-              new_doc, working_hub_html, deliverable = process_new_order_with_audit(
-                  order, okey, new_doc, working_hub_html, gemini_key
-              )
+              try:
+                  new_doc, working_hub_html, deliverable = process_new_order_with_audit(
+                      order, okey, new_doc, working_hub_html, gemini_key
+                  )
+              except Exception as e:
+                  skipped_orders += 1
+                  print(
+                      f"[Warn] Order {okey} 處理失敗，跳過本筆留待下輪重試（仍會同步 Agents/Actions/Queue）：{type(e).__name__}: {e}",
+                      file=sys.stderr,
+                      flush=True,
+                  )
+                  continue
               new_doc["deliverables"].insert(0, deliverable)
               known_order_keys.add(okey)
               processed_orders += 1
@@ -557,7 +581,10 @@ jobs:
           html_changed = working_hub_html != orig_hub_html
 
           if old_sig == new_sig and not html_changed:
-              print("試算表與現有檔案內容一致且無新 Orders，跳過寫入與 push。")
+              if skipped_orders:
+                  print(f"Agents/Actions/Queue 與現有檔案一致；另有 {skipped_orders} 筆 Order 失敗略過，留待下輪重試。")
+              else:
+                  print("試算表與現有檔案內容一致且無新 Orders，跳過寫入與 push。")
               set_output("changed", "false")
               set_output("processed_orders", "0")
               set_output("html_changed", "false")
@@ -576,7 +603,7 @@ jobs:
           print(
               f"同步完成：agents={len(new_doc['agents'])}, actions={len(new_doc['actions'])}, "
               f"queue={len(new_doc['queue'])}, deliverables={len(new_doc['deliverables'])}, "
-              f"new_orders={processed_orders}, html_changed={html_changed}"
+              f"new_orders={processed_orders}, skipped_orders={skipped_orders}, html_changed={html_changed}"
           )
           set_output("changed", "true")
           set_output("processed_orders", str(processed_orders))
