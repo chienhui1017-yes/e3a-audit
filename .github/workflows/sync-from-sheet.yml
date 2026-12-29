@@ -29,7 +29,7 @@ jobs:
           python-version: '3.12'
 
       - name: Install Google Auth library
-        run: python3 -m pip install --quiet --no-cache-dir google-auth
+        run: python3 -m pip install --quiet --no-cache-dir google-auth requests
 
       - name: Sync 4 sheets and audit new Orders
         id: sync_sheet
