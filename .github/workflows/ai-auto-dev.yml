@@ -1,0 +1,298 @@
+name: AI Auto Dev (ai-build)
+
+on:
+  issues:
+    types: [opened, labeled]
+
+concurrency:
+  group: ai-auto-dev-main
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  ai-build:
+    # 嚴格限制：僅限 repo 擁有者本人開立且標記 ai-build 的 Issue 才執行
+    if: >-
+      github.actor == github.repository_owner &&
+      github.event.issue.user.login == github.repository_owner &&
+      contains(github.event.issue.labels.*.name, 'ai-build') &&
+      (github.event.action == 'opened' || github.event.label.name == 'ai-build')
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Set up Node.js (for JS syntax validation)
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Run Gemini 2.5 Flash to apply changes
+        id: gemini
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+        run: |
+          python3 - <<'PYEOF'
+          import json
+          import os
+          import re
+          import subprocess
+          import sys
+          import urllib.error
+          import urllib.request
+          from datetime import datetime, timezone, timedelta
+
+          ALLOWED_FILES = {"agent-hub.html", "data/agent_status.json"}
+          MODEL = "gemini-2.5-flash"
+          REPORT_PATH = "/tmp/ai_auto_dev_report.md"
+          COMMIT_MSG_PATH = "/tmp/ai_auto_dev_commit_msg.txt"
+
+          def write_report(text: str):
+              with open(REPORT_PATH, "w", encoding="utf-8") as f:
+                  f.write(text.strip() + "\n")
+
+          def set_output(key: str, val: str):
+              out = os.environ.get("GITHUB_OUTPUT")
+              if out:
+                  with open(out, "a", encoding="utf-8") as f:
+                      f.write(f"{key}={val}\n")
+
+          api_key = (os.environ.get("GEMINI_API_KEY") or "").strip()
+          if not api_key:
+              write_report("❌ 無法執行：Repository Secret `GEMINI_API_KEY` 尚未設定。")
+              set_output("status", "failed")
+              sys.exit(1)
+
+          issue_num = os.environ.get("ISSUE_NUMBER", "")
+          issue_title = os.environ.get("ISSUE_TITLE", "")
+          issue_body = os.environ.get("ISSUE_BODY", "")
+
+          with open("data/agent_status.json", "r", encoding="utf-8") as f:
+              status_json_text = f.read()
+          with open("agent-hub.html", "r", encoding="utf-8") as f:
+              hub_html_text = f.read()
+
+          tz_tw = timezone(timedelta(hours=8))
+          now_iso = datetime.now(tz_tw).strftime("%Y-%m-%dT%H:%M:%S+08:00")
+
+          system_instruction = (
+              "你是 e3a-audit 專案的自動化維護助手。"
+              "根據擁有者發出的 GitHub Issue 批示，修改允許清單內的檔案。\n"
+              "嚴格規則：\n"
+              "1. 只能修改 `data/agent_status.json` 或 `agent-hub.html`（禁止修改其他檔案）。\n"
+              "2. 若批示只涉及資料狀態、待拍板決議（done/status）、研究佇列進度/結論/優先序或小幫手狀態，請只回傳 `data/agent_status.json`，不要無故改動 `agent-hub.html`。\n"
+              "3. 若修改 `data/agent_status.json`，必須回傳完整且合法的 JSON（保留所有未被要求刪除的 agents/actions/queue 資料，並更新頂層與異動列的 `updated_at` 為 `"
+              + now_iso
+              + "`）。\n"
+              "4. 若修改 `agent-hub.html`，必須回傳完整 HTML 檔案內容，不可省略任何既有區段或改回使用 GAS，維持讀取 `./data/agent_status.json` 與 `⚡批示` 功能。\n"
+              "5. 必須嚴格依照 responseSchema 回傳純 JSON，其中 `files` 陣列只包含有實質變更的檔案；若不需要修改任何檔案則回傳空陣列 `[]`。"
+          )
+
+          user_prompt = (
+              f"## GitHub Issue #{issue_num}\n"
+              f"標題：{issue_title}\n\n"
+              f"內容：\n{issue_body}\n\n"
+              f"目前台北時間：{now_iso}\n\n"
+              "---\n"
+              "### 現有檔案：data/agent_status.json\n"
+              f"```json\n{status_json_text}\n```\n\n"
+              "### 現有檔案：agent-hub.html\n"
+              f"```html\n{hub_html_text}\n```\n"
+          )
+
+          payload = {
+              "system_instruction": {"parts": [{"text": system_instruction}]},
+              "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
+              "generationConfig": {
+                  "temperature": 0.2,
+                  "maxOutputTokens": 65536,
+                  "responseMimeType": "application/json",
+                  "responseSchema": {
+                      "type": "OBJECT",
+                      "properties": {
+                          "summary": {"type": "STRING"},
+                          "commit_message": {"type": "STRING"},
+                          "files": {
+                              "type": "ARRAY",
+                              "items": {
+                                  "type": "OBJECT",
+                                  "properties": {
+                                      "path": {
+                                          "type": "STRING",
+                                          "enum": ["agent-hub.html", "data/agent_status.json"],
+                                      },
+                                      "content": {"type": "STRING"},
+                                  },
+                                  "required": ["path", "content"],
+                              },
+                          },
+                      },
+                      "required": ["summary", "commit_message", "files"],
+                  },
+              },
+          }
+
+          url = f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent"
+          req = urllib.request.Request(
+              url,
+              data=json.dumps(payload).encode("utf-8"),
+              headers={
+                  "Content-Type": "application/json",
+                  "x-goog-api-key": api_key,
+              },
+              method="POST",
+          )
+
+          try:
+              with urllib.request.urlopen(req, timeout=180) as resp:
+                  raw_resp = json.loads(resp.read().decode("utf-8"))
+          except urllib.error.HTTPError as e:
+              err_body = e.read().decode("utf-8", errors="replace")[:600]
+              write_report(f"❌ Gemini API 呼叫失敗（HTTP {e.code}）：\n```\n{err_body}\n```")
+              set_output("status", "failed")
+              sys.exit(1)
+          except Exception as e:
+              write_report(f"❌ Gemini API 呼叫發生例外：`{e}`")
+              set_output("status", "failed")
+              sys.exit(1)
+
+          candidates = raw_resp.get("candidates") or []
+          if not candidates:
+              write_report("❌ Gemini 未回傳任何候選結果。")
+              set_output("status", "failed")
+              sys.exit(1)
+
+          parts = candidates[0].get("content", {}).get("parts", [])
+          raw_text = "".join(p.get("text", "") for p in parts).strip()
+          if raw_text.startswith("```"):
+              raw_text = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw_text, flags=re.S).strip()
+
+          try:
+              result = json.loads(raw_text)
+          except Exception as e:
+              write_report(f"❌ 無法解析 Gemini 回傳 JSON：`{e}`")
+              set_output("status", "failed")
+              sys.exit(1)
+
+          summary = str(result.get("summary") or "依 Issue 批示完成更新").strip()
+          commit_msg = str(result.get("commit_message") or f"chore(ai-build): apply issue #{issue_num}").strip().splitlines()[0]
+          files = result.get("files") or []
+
+          if not isinstance(files, list) or len(files) == 0:
+              write_report(f"ℹ️ Gemini 分析後判定無需修改檔案。\n\n**說明**：{summary}")
+              set_output("status", "noop")
+              sys.exit(0)
+
+          written_paths = []
+          for item in files:
+              path = str(item.get("path") or "").strip()
+              content = item.get("content")
+              if path not in ALLOWED_FILES:
+                  write_report(f"❌ 拒絕寫入非允許清單檔案：`{path}`")
+                  set_output("status", "failed")
+                  sys.exit(1)
+              if not isinstance(content, str) or not content.strip():
+                  write_report(f"❌ 檔案內容為空，已中止寫入：`{path}`")
+                  set_output("status", "failed")
+                  sys.exit(1)
+
+              if path == "data/agent_status.json":
+                  try:
+                      parsed_json = json.loads(content)
+                      if not isinstance(parsed_json, dict) or not all(
+                          isinstance(parsed_json.get(k), list) for k in ("agents", "actions", "queue")
+                      ):
+                          raise ValueError("JSON 必須包含 agents、actions、queue 陣列")
+                      content = json.dumps(parsed_json, ensure_ascii=False, indent=2) + "\n"
+                  except Exception as e:
+                      write_report(f"❌ `data/agent_status.json` 格式驗證失敗：`{e}`")
+                      set_output("status", "failed")
+                      sys.exit(1)
+
+              if path == "agent-hub.html":
+                  if "<!DOCTYPE html>" not in content or "</html>" not in content:
+                      write_report("❌ `agent-hub.html` 缺少完整 HTML 結構，已中止寫入。")
+                      set_output("status", "failed")
+                      sys.exit(1)
+                  script_match = re.search(r"<script>([\s\S]*?)</script>", content)
+                  if not script_match:
+                      write_report("❌ `agent-hub.html` 缺少 `<script>` 區塊，已中止寫入。")
+                      set_output("status", "failed")
+                      sys.exit(1)
+                  tmp_js = "/tmp/ai_auto_dev_check.js"
+                  with open(tmp_js, "w", encoding="utf-8") as jf:
+                      jf.write(script_match.group(1))
+                  chk = subprocess.run(["node", "--check", tmp_js], capture_output=True, text=True)
+                  if chk.returncode != 0:
+                      write_report(f"❌ `agent-hub.html` 內嵌 JS 語法檢查失敗：\n```\n{chk.stderr[:800]}\n```")
+                      set_output("status", "failed")
+                      sys.exit(1)
+                  if not content.endswith("\n"):
+                      content += "\n"
+
+              with open(path, "w", encoding="utf-8") as out_f:
+                  out_f.write(content)
+              written_paths.append(path)
+
+          with open(COMMIT_MSG_PATH, "w", encoding="utf-8") as cf:
+              cf.write(f"{commit_msg} (#{issue_num})\n")
+
+          files_md = ", ".join(f"`{p}`" for p in sorted(set(written_paths)))
+          write_report(
+              f"✅ 已由 `{MODEL}` 自動完成修改並準備推送。\n\n"
+              f"- **異動檔案**：{files_md}\n"
+              f"- **變更摘要**：{summary}\n"
+          )
+          set_output("status", "changed")
+          PYEOF
+
+      - name: Commit and push allowed files
+        id: git_push
+        if: steps.gemini.outputs.status == 'changed'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add -- agent-hub.html data/agent_status.json
+          if git diff --cached --quiet; then
+            echo "pushed=false" >> "$GITHUB_OUTPUT"
+            printf 'ℹ️ 套用後與目前 `main` 內容相同，無需新增 commit。\n' > /tmp/ai_auto_dev_report.md
+            exit 0
+          fi
+
+          COMMIT_MSG="$(cat /tmp/ai_auto_dev_commit_msg.txt)"
+          git commit -m "$COMMIT_MSG"
+          git pull --rebase origin main
+          git push origin main
+
+          SHA="$(git rev-parse --short HEAD)"
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          {
+            echo ""
+            echo "- **Commit**：[\`${SHA}\`](https://github.com/${GITHUB_REPOSITORY}/commit/${SHA})"
+            echo "- **看板頁面**：https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/agent-hub.html"
+          } >> /tmp/ai_auto_dev_report.md
+
+      - name: Comment result on Issue
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          if [ ! -f /tmp/ai_auto_dev_report.md ]; then
+            printf "❌ 工作流程執行異常（請檢視 Actions 執行紀錄：%s/actions/runs/%s）。\n" \
+              "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" "${GITHUB_RUN_ID}" \
+              > /tmp/ai_auto_dev_report.md
+          fi
+          gh issue comment "$ISSUE_NUMBER" --body-file /tmp/ai_auto_dev_report.md
