@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AI 小幫手值班室 — 24 小時輪班與待拍板中心</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d131f'/%3E%3Ccircle cx='10' cy='16' r='3.5' fill='%2338bdf8'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%23c084fc'/%3E%3Ccircle cx='22' cy='16' r='3.5' fill='%2334d399'/%3E%3C/svg%3E" />
-  <meta name="description" content="AI 小幫手值班室：24 小時輪班時間軸、藍寶情報／紫寶回測／綠寶巡邏 3 隻互動 SVG 機器人卡、全寬待拍板收件匣與 5 欄雙軌研發進度表。" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d131f'/%3E%3Ccircle cx='9' cy='16' r='2.8' fill='%2338bdf8'/%3E%3Ccircle cx='15' cy='16' r='2.8' fill='%23c084fc'/%3E%3Ccircle cx='21' cy='16' r='2.8' fill='%2334d399'/%3E%3Ccircle cx='27' cy='16' r='2.8' fill='%23fbbf24'/%3E%3C/svg%3E" />
+  <meta name="description" content="AI 小幫手值班室：24 小時輪班時間軸、藍寶情報／紫寶回測／綠寶巡邏／稽核隊長 4 隻互動 SVG 機器人卡、全寬待拍板收件匣與 5 欄雙軌研發進度表。" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -21,7 +21,7 @@
       --text-secondary: #94a3b8;
       --text-muted: #64748b;
 
-      /* 3 Robot Theme Colors: 藍寶 / 紫寶 / 綠寶 */
+      /* 4 Robot Theme Colors: 藍寶 / 紫寶 / 綠寶 / 稽核隊長 */
       --bot-blue: #38bdf8;
       --bot-blue-soft: rgba(56, 189, 248, 0.14);
       --bot-blue-border: rgba(56, 189, 248, 0.36);
@@ -36,6 +36,11 @@
       --bot-green-soft: rgba(52, 211, 153, 0.14);
       --bot-green-border: rgba(52, 211, 153, 0.36);
       --bot-green-glow: rgba(52, 211, 153, 0.45);
+
+      --bot-amber: #fbbf24;
+      --bot-amber-soft: rgba(251, 191, 36, 0.14);
+      --bot-amber-border: rgba(251, 191, 36, 0.38);
+      --bot-amber-glow: rgba(251, 191, 36, 0.45);
 
       /* Semantic Status */
       --status-amber: #fbbf24;
@@ -69,7 +74,7 @@
     body {
       background-image:
         radial-gradient(880px 400px at 14% -8%, rgba(56, 189, 248, 0.08), transparent 65%),
-        radial-gradient(760px 380px at 86% -8%, rgba(52, 211, 153, 0.06), transparent 65%);
+        radial-gradient(760px 380px at 86% -8%, rgba(251, 191, 36, 0.06), transparent 65%);
     }
 
     .app-shell {
@@ -221,16 +226,6 @@
       cursor: wait;
     }
 
-    .btn-subtle {
-      color: var(--text-secondary);
-      border-color: var(--border-subtle);
-      background: transparent;
-    }
-
-    .btn-subtle:hover {
-      color: var(--text-primary);
-    }
-
     /* Main 4-Section Stack */
     .hub-main {
       display: flex;
@@ -367,6 +362,12 @@
       color: #bbf7d0;
     }
 
+    .timeline-segment.color-amber {
+      background: linear-gradient(90deg, rgba(251, 191, 36, 0.25), rgba(251, 191, 36, 0.11));
+      border: 1px solid var(--bot-amber-border);
+      color: #fde68a;
+    }
+
     .timeline-segment.is-active {
       box-shadow: inset 0 0 18px rgba(255, 255, 255, 0.08);
     }
@@ -443,7 +444,7 @@
 
     .timeline-legend {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 12px;
       margin-top: 12px;
       padding-top: 14px;
@@ -490,10 +491,11 @@
     .color-dot.color-blue { background: var(--bot-blue); box-shadow: 0 0 7px var(--bot-blue-glow); }
     .color-dot.color-purple { background: var(--bot-purple); box-shadow: 0 0 7px var(--bot-purple-glow); }
     .color-dot.color-green { background: var(--bot-green); box-shadow: 0 0 7px var(--bot-green-glow); }
+    .color-dot.color-amber { background: var(--bot-amber); box-shadow: 0 0 7px var(--bot-amber-glow); }
     .color-dot.color-neutral { background: #94a3b8; }
 
     /* =====================================================================
-       SECTION 2: 3 隻 SVG 機器人卡（點卡篩選下方待辦）
+       SECTION 2: 4 隻 SVG 機器人卡（點卡篩選下方待辦）
        ===================================================================== */
     .robots-section-head {
       display: flex;
@@ -524,7 +526,7 @@
 
     .robots-grid {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 16px;
     }
 
@@ -567,6 +569,7 @@
     .robot-card.color-blue::before { background: var(--bot-blue); }
     .robot-card.color-purple::before { background: var(--bot-purple); }
     .robot-card.color-green::before { background: var(--bot-green); }
+    .robot-card.color-amber::before { background: var(--bot-amber); }
 
     /* Selected & Dimmed States when click-filtering */
     .robot-card.is-selected.color-blue {
@@ -582,6 +585,11 @@
     .robot-card.is-selected.color-green {
       border-color: var(--bot-green-border);
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 0 0 1px rgba(52, 211, 153, 0.25), 0 14px 32px rgba(8, 30, 26, 0.55);
+    }
+
+    .robot-card.is-selected.color-amber {
+      border-color: var(--bot-amber-border);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 0 0 1px rgba(251, 191, 36, 0.25), 0 14px 32px rgba(40, 32, 8, 0.55);
     }
 
     .robot-card.is-selected::before {
@@ -621,6 +629,7 @@
     .robot-avatar.color-blue { background: radial-gradient(circle at 50% 25%, rgba(56, 189, 248, 0.16), #080d17 72%); }
     .robot-avatar.color-purple { background: radial-gradient(circle at 50% 25%, rgba(192, 132, 252, 0.16), #080d17 72%); }
     .robot-avatar.color-green { background: radial-gradient(circle at 50% 25%, rgba(52, 211, 153, 0.16), #080d17 72%); }
+    .robot-avatar.color-amber { background: radial-gradient(circle at 50% 25%, rgba(251, 191, 36, 0.16), #080d17 72%); }
 
     .robot-svg {
       width: 56px;
@@ -661,7 +670,7 @@
     }
 
     .robot-name {
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 700;
       color: var(--text-primary);
       white-space: nowrap;
@@ -670,7 +679,7 @@
     }
 
     .robot-role {
-      font-size: 12px;
+      font-size: 11.5px;
       color: var(--text-secondary);
       margin-top: 2px;
       white-space: nowrap;
@@ -807,7 +816,7 @@
       color: var(--text-primary);
     }
 
-    /* Active Robot Filter Pill (shown in sections 2, 3, 4) */
+    /* Active Robot Filter Pill */
     .active-filter-chip {
       display: inline-flex;
       align-items: center;
@@ -1200,12 +1209,12 @@
     }
 
     /* Responsive Breakpoints */
-    @media (max-width: 1040px) {
+    @media (max-width: 1200px) {
       .robots-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
       }
       .timeline-legend {
-        grid-template-columns: 1fr;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
       }
     }
 
@@ -1215,6 +1224,12 @@
       }
       .bento-card {
         padding: 16px;
+      }
+      .robots-grid {
+        grid-template-columns: 1fr;
+      }
+      .timeline-legend {
+        grid-template-columns: 1fr;
       }
       .inbox-item {
         grid-template-columns: 1fr;
@@ -1405,7 +1420,7 @@
         <div class="card-head">
           <div class="card-title-group">
             <h2><span class="section-num">1</span>24 小時輪班時間軸</h2>
-            <div class="card-sub">台北時間（UTC+8）三班接力不間斷，點選時段也能直接篩選該小幫手的待辦</div>
+            <div class="card-sub">台北時間（UTC+8）四班接力不間斷，點選時段也能直接篩選該小幫手的待辦</div>
           </div>
           <div class="relay-meta">
             <span id="relayCurrentBadge" class="relay-now-badge">現在當班：--</span>
@@ -1432,10 +1447,10 @@
         <div id="timelineLegend" class="timeline-legend"></div>
       </section>
 
-      <!-- 第 2 區：3 隻 SVG 機器人卡（藍寶情報 / 紫寶回測 / 綠寶巡邏，點卡篩選下方待辦） -->
-      <section aria-label="3 隻 SVG 機器人值班卡" style="display:flex; flex-direction:column; gap:12px;">
+      <!-- 第 2 區：4 隻 SVG 機器人卡（藍寶情報 / 紫寶回測 / 綠寶巡邏 / 稽核隊長，點卡篩選下方待辦） -->
+      <section aria-label="4 隻 SVG 機器人值班卡" style="display:flex; flex-direction:column; gap:12px;">
         <div class="robots-section-head">
-          <h2><span class="section-num">2</span>三位 AI 小幫手</h2>
+          <h2><span class="section-num">2</span>四位 AI 小幫手</h2>
           <div class="robots-section-hint">
             <span id="robotHintText">點任一張機器人卡片，即可只看他的待拍板與研發進度</span>
             <button id="clearRobotFilterTop" type="button" class="active-filter-chip hidden"></button>
@@ -1545,7 +1560,7 @@
       const POLL_INTERVAL_SEC = 60;
       const FETCH_TIMEOUT_MS = 10000;
 
-      /* 三隻固定小幫手白話設定（藍寶情報 / 紫寶回測 / 綠寶巡邏） */
+      /* 四隻固定小幫手白話設定（藍寶 / 紫寶 / 綠寶 / 稽核隊長） */
       const ROBOT_PROFILES = {
         blue: {
           color: "blue",
@@ -1555,7 +1570,7 @@
           shortTitle: "藍寶・情報",
           defaultRole: "整理美股收盤摘要、盤前掃描與風險情報",
           defaultStart: 0,
-          defaultEnd: 8
+          defaultEnd: 6
         },
         purple: {
           color: "purple",
@@ -1564,8 +1579,8 @@
           fullLabel: "紫寶（回測）",
           shortTitle: "紫寶・回測",
           defaultRole: "盤中訊號對齊、策略回測與參數壓測",
-          defaultStart: 8,
-          defaultEnd: 16
+          defaultStart: 6,
+          defaultEnd: 12
         },
         green: {
           color: "green",
@@ -1574,7 +1589,17 @@
           fullLabel: "綠寶（巡邏）",
           shortTitle: "綠寶・巡邏",
           defaultRole: "收盤逐筆對帳、淨值巡邏與異常通報",
-          defaultStart: 16,
+          defaultStart: 12,
+          defaultEnd: 18
+        },
+        amber: {
+          color: "amber",
+          nickname: "稽核隊長",
+          specialty: "稽核",
+          fullLabel: "稽核隊長（Agent 4）",
+          shortTitle: "Agent 4 · 🕵️ 稽核隊長",
+          defaultRole: "全天候監督產出，核對正確性與隱私紅線",
+          defaultStart: 18,
           defaultEnd: 24
         }
       };
@@ -1586,7 +1611,7 @@
         lastError: "",
         isFetching: false,
         countdown: POLL_INTERVAL_SEC,
-        selectedRobotColor: "all", // "all" | "blue" | "purple" | "green"
+        selectedRobotColor: "all", // "all" | "blue" | "purple" | "green" | "amber"
         actionFilter: "pending",
         trackFilter: "all",
         queueStatusFilter: "all"
@@ -1633,6 +1658,10 @@
         const s = String(raw || "").trim().toLowerCase();
         if (!s) return "";
         if (
+          s.includes("amber") || s.includes("gold") || s.includes("qa") ||
+          s.includes("稽核") || s.includes("agent4") || s.includes("agent 4") || s.includes("隊長")
+        ) return "amber";
+        if (
           s.includes("blue") || s.includes("sky") ||
           s.includes("藍") || s.includes("情報") || s.includes("情資") ||
           /\b(agent\s*1|agent1|a1)\b/.test(s)
@@ -1644,7 +1673,7 @@
         ) return "purple";
         if (
           s.includes("green") || s.includes("emerald") ||
-          s.includes("綠") || s.includes("巡邏") || s.includes("稽核") || s.includes("維運") ||
+          s.includes("綠") || s.includes("巡邏") || s.includes("維運") ||
           /\b(agent\s*3|agent3|a3)\b/.test(s)
         ) return "green";
         return "";
@@ -1653,8 +1682,8 @@
       function normalizeColor(raw, idx) {
         const matched = matchRobotColor(raw);
         if (matched) return matched;
-        const fallbackOrder = ["blue", "purple", "green"];
-        return fallbackOrder[idx % 3];
+        const fallbackOrder = ["blue", "purple", "green", "amber"];
+        return fallbackOrder[idx % 4];
       }
 
       function getRobotProfile(color) {
@@ -1663,7 +1692,7 @@
 
       function normalizeAgentStatus(raw) {
         const s = String(raw || "").trim().toLowerCase();
-        if (["running", "active", "working", "busy", "online", "運作中", "執行中", "正在忙", "自動巡邏中"].includes(s)) return "running";
+        if (["running", "active", "working", "busy", "online", "運作中", "執行中", "正在忙", "自動巡邏中", "全天候監督把關中"].includes(s)) return "running";
         if (["standby", "ready", "waiting", "pending_setup", "pending", "待命", "準備接班", "待設定", "待啟動"].includes(s)) return "standby";
         if (["error", "failed", "blocked", "offline", "異常", "中斷", "遇到狀況"].includes(s)) return "error";
         return "idle";
@@ -1750,7 +1779,7 @@
         }
         start = Math.max(0, Math.min(24, start));
         end = Math.max(0, Math.min(24, end));
-        if (start === end) end = Math.min(24, start + 8);
+        if (start === end) end = Math.min(24, start + 6);
         return { start, end };
       }
 
@@ -1813,17 +1842,13 @@
       }
 
       /**
-       * 專屬 3 隻 SVG 小機器人繪製（藍寶情報 / 紫寶回測 / 綠寶巡邏）
+       * 專屬 4 隻 SVG 小機器人繪製（藍寶 / 紫寶 / 綠寶 / 稽核隊長）
        */
       function renderRobotSvg(color, status) {
         const isSleep = status === "idle";
         const isErr = status === "error";
 
         if (color === "blue") {
-          // 藍寶（情報）：雷達天線＋資訊眼罩
-          const eyes = isSleep
-            ? '<path d="M21 31 Q24 33 27 31 M37 31 Q40 33 43 31" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round" fill="none"/>'
-            : '<circle cx="24" cy="31" r="3" fill="#7dd3fc"/><circle cx="40" cy="31" r="3" fill="#7dd3fc"/>';
           return (
             '<svg class="robot-svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">' +
               '<line x1="32" y1="9" x2="32" y2="17" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round"/>' +
@@ -1833,7 +1858,7 @@
               '<rect x="7" y="27" width="4" height="11" rx="2" fill="#38bdf8" opacity="0.7"/>' +
               '<rect x="53" y="27" width="4" height="11" rx="2" fill="#38bdf8" opacity="0.7"/>' +
               '<rect x="17" y="24" width="30" height="14" rx="7" fill="#07101f" stroke="rgba(56,189,248,0.35)" stroke-width="1.2"/>' +
-              eyes +
+              '<circle cx="24" cy="31" r="3" fill="#7dd3fc"/><circle cx="40" cy="31" r="3" fill="#7dd3fc"/>' +
               '<path d="M27 42 Q32 45 37 42" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" fill="none"/>' +
               '<rect x="23" y="50" width="18" height="7" rx="3.5" fill="#162842" stroke="#38bdf8" stroke-width="1.6"/>' +
             '</svg>'
@@ -1841,11 +1866,6 @@
         }
 
         if (color === "purple") {
-          // 紫寶（回測）：雙天線波形＋實驗分析雙鏡片
-          const eyes = isSleep
-            ? '<line x1="20" y1="31" x2="27" y2="31" stroke="#c084fc" stroke-width="2.4" stroke-linecap="round"/><line x1="37" y1="31" x2="44" y2="31" stroke="#c084fc" stroke-width="2.4" stroke-linecap="round"/>'
-            : '<circle cx="24" cy="31" r="4.2" stroke="#d8b4fe" stroke-width="2" fill="#201136"/><circle cx="24" cy="31" r="1.8" fill="#e9d5ff"/>' +
-              '<circle cx="40" cy="31" r="4.2" stroke="#d8b4fe" stroke-width="2" fill="#201136"/><circle cx="40" cy="31" r="1.8" fill="#e9d5ff"/>';
           return (
             '<svg class="robot-svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">' +
               '<line x1="23" y1="10" x2="26" y2="18" stroke="#c084fc" stroke-width="2.2" stroke-linecap="round"/>' +
@@ -1854,32 +1874,46 @@
               '<circle class="bot-antenna-dot" cx="41" cy="10" r="3" fill="' + (isErr ? '#fb7185' : '#c084fc') + '"/>' +
               '<rect x="12" y="18" width="40" height="30" rx="12" fill="#1d1430" stroke="#c084fc" stroke-width="2"/>' +
               '<rect x="16" y="24" width="32" height="14" rx="7" fill="#0d0918" stroke="rgba(192,132,252,0.35)" stroke-width="1.2"/>' +
-              eyes +
+              '<circle cx="24" cy="31" r="4.2" stroke="#d8b4fe" stroke-width="2" fill="#201136"/><circle cx="24" cy="31" r="1.8" fill="#e9d5ff"/>' +
+              '<circle cx="40" cy="31" r="4.2" stroke="#d8b4fe" stroke-width="2" fill="#201136"/><circle cx="40" cy="31" r="1.8" fill="#e9d5ff"/>' +
               '<path d="M25 42 L29 42 L31 39.5 L33.5 44 L36 42 L39 42" stroke="#d8b4fe" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>' +
               '<rect x="23" y="50" width="18" height="7" rx="3.5" fill="#23173a" stroke="#c084fc" stroke-width="1.6"/>' +
             '</svg>'
           );
         }
 
-        // 綠寶（巡邏）：巡邏警示燈＋守衛微笑臉
-        const eyes = isSleep
-          ? '<path d="M21 31 Q24 33.5 27 31 M37 31 Q40 33.5 43 31" stroke="#34d399" stroke-width="2.4" stroke-linecap="round" fill="none"/>'
-          : '<rect x="21" y="28" width="5.5" height="6.5" rx="2.7" fill="#6ee7b7"/><rect x="37.5" y="28" width="5.5" height="6.5" rx="2.7" fill="#6ee7b7"/>';
+        if (color === "green") {
+          return (
+            '<svg class="robot-svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">' +
+              '<path d="M26 18 C26 11, 38 11, 38 18" fill="rgba(52,211,153,0.18)" stroke="#34d399" stroke-width="2"/>' +
+              '<circle class="bot-antenna-dot" cx="32" cy="14" r="3" fill="' + (isErr ? '#fb7185' : '#34d399') + '"/>' +
+              '<rect x="12" y="18" width="40" height="30" rx="11" fill="#0e2620" stroke="#34d399" stroke-width="2"/>' +
+              '<rect x="17" y="24" width="30" height="14" rx="7" fill="#061411" stroke="rgba(52,211,153,0.35)" stroke-width="1.2"/>' +
+              '<rect x="21" y="28" width="5.5" height="6.5" rx="2.7" fill="#6ee7b7"/><rect x="37.5" y="28" width="5.5" height="6.5" rx="2.7" fill="#6ee7b7"/>' +
+              '<path d="M27 42 Q32 45 37 42" stroke="#6ee7b7" stroke-width="2" stroke-linecap="round" fill="none"/>' +
+              '<path d="M26 50 L38 50 L36.5 56 L32 58 L27.5 56 Z" fill="#123229" stroke="#34d399" stroke-width="1.6" stroke-linejoin="round"/>' +
+            '</svg>'
+          );
+        }
+
+        // 琥珀金：Agent 4 🕵️ 稽核隊長（放大鏡防呆核心）
         return (
           '<svg class="robot-svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">' +
-            '<path d="M26 18 C26 11, 38 11, 38 18" fill="rgba(52,211,153,0.18)" stroke="#34d399" stroke-width="2"/>' +
-            '<circle class="bot-antenna-dot" cx="32" cy="14" r="3" fill="' + (isErr ? '#fb7185' : '#34d399') + '"/>' +
-            '<rect x="12" y="18" width="40" height="30" rx="11" fill="#0e2620" stroke="#34d399" stroke-width="2"/>' +
-            '<rect x="17" y="24" width="30" height="14" rx="7" fill="#061411" stroke="rgba(52,211,153,0.35)" stroke-width="1.2"/>' +
-            eyes +
-            '<path d="M27 42 Q32 45 37 42" stroke="#6ee7b7" stroke-width="2" stroke-linecap="round" fill="none"/>' +
-            '<path d="M26 50 L38 50 L36.5 56 L32 58 L27.5 56 Z" fill="#123229" stroke="#34d399" stroke-width="1.6" stroke-linejoin="round"/>' +
+            '<circle cx="32" cy="10" r="3.5" fill="#fbbf24" stroke="#fde68a" stroke-width="1"/>' +
+            '<line x1="32" y1="13.5" x2="32" y2="18" stroke="#fbbf24" stroke-width="2.2" stroke-linecap="round"/>' +
+            '<rect x="11" y="18" width="42" height="30" rx="11" fill="#261f0c" stroke="#fbbf24" stroke-width="2"/>' +
+            '<rect x="16" y="24" width="32" height="14" rx="7" fill="#0e0c05" stroke="rgba(251,191,36,0.38)" stroke-width="1.2"/>' +
+            '<circle cx="24" cy="31" r="4" stroke="#fde68a" stroke-width="1.8" fill="#3d300d"/>' +
+            '<line x1="27" y1="34" x2="30" y2="37" stroke="#fde68a" stroke-width="1.8" stroke-linecap="round"/>' +
+            '<path d="M35 28 L39 34 L37 34 L41 37" stroke="#fbbf24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>' +
+            '<path d="M26 42 Q32 46 38 42" stroke="#fde68a" stroke-width="2" stroke-linecap="round" fill="none"/>' +
+            '<rect x="22" y="50" width="20" height="7" rx="3.5" fill="#33290b" stroke="#fbbf24" stroke-width="1.6"/>' +
           '</svg>'
         );
       }
 
       /**
-       * 動態解析 ./data/agent_status.json，不截斷任何 agents / actions / queue 資料
+       * 動態解析 ./data/agent_status.json，支援 4 隻機器人
        */
       function normalizePayload(raw) {
         if (!raw || typeof raw !== "object") {
@@ -1905,7 +1939,7 @@
           const prof = getRobotProfile(color);
           const { start, end } = parseRelayWindow(a, color, idx);
           const rawName = String(a.name || a.Name || a.agent || a.Agent || "").trim();
-          const hasRobotNick = /藍寶|紫寶|綠寶/.test(rawName);
+          const hasRobotNick = /藍寶|紫寶|綠寶|稽核隊長/.test(rawName);
           const displayName = hasRobotNick ? rawName : prof.shortTitle;
           const status = normalizeAgentStatus(a.status || a.Status || a.state);
 
@@ -1991,7 +2025,6 @@
 
           const rawOwner = String(q.owner || q.Owner || q.agent || q.Agent || "").trim();
           const matchedColor = inferOwnerColorStrict(rawOwner, q.owner_color || q.color);
-          // Queue 研發排程若未指定 owner，預設歸屬「紫寶（回測）」夜間策略研發佇列
           const ownerColor = matchedColor || "purple";
           const ownerLabel = matchedColor
             ? getRobotProfile(matchedColor).fullLabel
@@ -2070,7 +2103,6 @@
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), timeoutMs);
         try {
-          // 以 query timestamp 避開瀏覽器快取
           const sep = url.includes("?") ? "&" : "?";
           const reqUrl = url.includes("_t=") ? url : (url + sep + "_t=" + Date.now());
           const resp = await fetch(reqUrl, {
@@ -2253,7 +2285,7 @@
         )).join("");
       }
 
-      /* 第 2 區：3 隻 SVG 機器人卡 */
+      /* 第 2 區：4 隻 SVG 機器人卡 */
       function renderRobotCards() {
         const agents = state.data ? state.data.agents : [];
         const actions = state.data ? state.data.actions : [];
@@ -2518,14 +2550,12 @@
         syncData();
       });
 
-      // Click robot card to filter inbox & R&D table
       el.robotsGrid.addEventListener("click", (ev) => {
         const card = ev.target.closest("[data-robot-color]");
         if (!card) return;
         toggleRobotFilter(card.dataset.robotColor);
       });
 
-      // Clicking a timeline segment also toggles that robot's filter
       el.timelineTrack.addEventListener("click", (ev) => {
         const seg = ev.target.closest("[data-robot-color]");
         if (!seg) return;
@@ -2540,7 +2570,6 @@
         toggleRobotFilter(seg.dataset.robotColor);
       });
 
-      // Clear robot filter chips
       [el.clearRobotFilterTop, el.inboxRobotFilterChip, el.queueRobotFilterChip].forEach((btn) => {
         btn.addEventListener("click", clearRobotFilter);
       });
