@@ -1,0 +1,187 @@
+{
+  "ok": true,
+  "source": "fallback_json",
+  "updated_at": "2026-12-29T10:45:00+08:00",
+  "timezone": "Asia/Taipei",
+  "agents": [
+    {
+      "id": "agent-blue",
+      "name": "Blue · 盤前情資官",
+      "role": "美股收盤摘要 / 盤前跳空與風險篩查",
+      "color": "blue",
+      "status": "idle",
+      "current_task": "已完成今日盤前候選池與波動濾網同步，待明日 00:00 接棒",
+      "last_heartbeat": "2026-12-29T08:02:14+08:00",
+      "relay_start": 0,
+      "relay_end": 8,
+      "metric": "掃描 1,842 檔 · 候選 14 檔"
+    },
+    {
+      "id": "agent-purple",
+      "name": "Purple · 雙軌研發官",
+      "role": "盤中訊號對齊 / 策略回測與參數驗證",
+      "color": "purple",
+      "status": "running",
+      "current_task": "執行 Track B v9.1 停利滑價敏感度壓測（Batch 4/6）",
+      "last_heartbeat": "2026-12-29T10:44:38+08:00",
+      "relay_start": 8,
+      "relay_end": 16,
+      "metric": "Calmar 1.04 · 壓測 68%"
+    },
+    {
+      "id": "agent-green",
+      "name": "Green · 盤後稽核官",
+      "role": "逐筆對帳 / 淨值稽核與拍板清單彙整",
+      "color": "green",
+      "status": "standby",
+      "current_task": "待 16:00 接棒執行收盤成交通報比對與每日稽核快照",
+      "last_heartbeat": "2026-12-29T10:30:00+08:00",
+      "relay_start": 16,
+      "relay_end": 24,
+      "metric": "昨日對帳 100% 吻合"
+    }
+  ],
+  "actions": [
+    {
+      "id": "ACT-2026-041",
+      "priority": "P0",
+      "title": "拍板是否將 H2 v9.0.3 零股滑價緩衝由 0.20% 上調至 0.25%",
+      "summary": "近 20 日實盤與回測成交價差中位數為 +0.23%；上調後 CAGR 影響 -0.41%，但實盤預估誤差可收斂至 0.04% 內。",
+      "owner": "Purple · 雙軌研發官",
+      "owner_color": "purple",
+      "status": "pending",
+      "created_at": "2026-12-29T09:40:00+08:00",
+      "options": [
+        "核准上調至 0.25%",
+        "維持 0.20% 續觀察 10 日"
+      ]
+    },
+    {
+      "id": "ACT-2026-042",
+      "priority": "P1",
+      "title": "開放 Track B「量縮回測 10MA 再起」候選因子進入模擬盤影子帳",
+      "summary": "2017–2026 樣本外測試勝率提升 +2.8%、剔除前三大獲利單後均值維持 +4.32%，待確認是否納入下週影子追蹤。",
+      "owner": "Purple · 雙軌研發官",
+      "owner_color": "purple",
+      "status": "pending",
+      "created_at": "2026-12-29T10:12:00+08:00",
+      "options": [
+        "納入影子帳追蹤",
+        "補做高波動年份壓力測試"
+      ]
+    },
+    {
+      "id": "ACT-2026-043",
+      "priority": "P2",
+      "title": "確認 GAS 每日稽核快照保留週期（90 天滾動歸檔）",
+      "summary": "目前試算表累積列數已達 68%，建議啟動自動月度歸檔以免影響 ?action=agent_status 回應延遲。",
+      "owner": "Green · 盤後稽核官",
+      "owner_color": "green",
+      "status": "pending",
+      "created_at": "2026-12-28T21:05:00+08:00",
+      "options": [
+        "啟用 90 天歸檔",
+        "改為 180 天歸檔"
+      ]
+    },
+    {
+      "id": "ACT-2026-039",
+      "priority": "P1",
+      "title": "早盤 08:45 斷線備援切換至靜態 JSON 降級顯示",
+      "summary": "已由人工確認採用 60 秒輪詢搭配本地 agent_status.json 備援機制。",
+      "owner": "Blue · 盤前情資官",
+      "owner_color": "blue",
+      "status": "approved",
+      "created_at": "2026-12-28T07:50:00+08:00",
+      "options": [
+        "已核准執行"
+      ]
+    }
+  ],
+  "queue": [
+    {
+      "id": "A-101",
+      "track": "Track A · 實盤維運",
+      "title": "GAS agent_status 端點與 60 秒前端輪詢對接",
+      "detail": "串接 e3a_agent_hub_db 三分頁輸出與斷線降級提示",
+      "owner": "Blue · 盤前情資官",
+      "owner_color": "blue",
+      "status": "done",
+      "progress": 100,
+      "output": "延遲 < 420ms · 備援驗證通過",
+      "updated_at": "2026-12-29T07:45:00+08:00"
+    },
+    {
+      "id": "A-102",
+      "track": "Track A · 實盤維運",
+      "title": "盤中零股委託價差監控與異常告警",
+      "detail": "比對券商回報成交價與 H2 模型基準價之滑價偏差",
+      "owner": "Green · 盤後稽核官",
+      "owner_color": "green",
+      "status": "running",
+      "progress": 75,
+      "output": "近 20 日誤差中位 +0.23%",
+      "updated_at": "2026-12-29T10:15:00+08:00"
+    },
+    {
+      "id": "A-103",
+      "track": "Track A · 實盤維運",
+      "title": "收盤自動快照與試算表 90 天滾動歸檔腳本",
+      "detail": "每日 16:30 備份歷史列並維持核心工作表輕量",
+      "owner": "Green · 盤後稽核官",
+      "owner_color": "green",
+      "status": "queued",
+      "progress": 20,
+      "output": "待拍板 ACT-2026-043",
+      "updated_at": "2026-12-28T21:10:00+08:00"
+    },
+    {
+      "id": "B-201",
+      "track": "Track B · 策略研發",
+      "title": "v9.1 停利滑價敏感度與尾端風險壓測",
+      "detail": "測試 0.15%–0.35% 滑價區間對 MDD 與 Calmar 影響",
+      "owner": "Purple · 雙軌研發官",
+      "owner_color": "purple",
+      "status": "running",
+      "progress": 68,
+      "output": "Batch 4/6 · Calmar 1.04",
+      "updated_at": "2026-12-29T10:42:00+08:00"
+    },
+    {
+      "id": "B-202",
+      "track": "Track B · 策略研發",
+      "title": "量縮回測 10MA 再起濾網（樣本外驗證）",
+      "detail": "2017–2026 嚴格無前視回測與 ex3 穩健性拆解",
+      "owner": "Purple · 雙軌研發官",
+      "owner_color": "purple",
+      "status": "review",
+      "progress": 90,
+      "output": "勝率 +2.8% · 待進影子帳",
+      "updated_at": "2026-12-29T10:08:00+08:00"
+    },
+    {
+      "id": "B-203",
+      "track": "Track B · 策略研發",
+      "title": "族群動能集中度與大盤濾網二次過濾",
+      "detail": "評估多頭擴散度偏低時之部位縮減係數",
+      "owner": "Blue · 盤前情資官",
+      "owner_color": "blue",
+      "status": "done",
+      "progress": 100,
+      "output": "MDD 改善 -3.1% · 報告歸檔",
+      "updated_at": "2026-12-29T06:20:00+08:00"
+    },
+    {
+      "id": "B-204",
+      "track": "Track B · 策略研發",
+      "title": "跨季財報空窗期跳空風險標記器",
+      "detail": "標記法說會與營收公告前後 2 日之高跳空機率標的",
+      "owner": "Blue · 盤前情資官",
+      "owner_color": "blue",
+      "status": "queued",
+      "progress": 15,
+      "output": "資料源欄位規格已定",
+      "updated_at": "2026-12-28T19:30:00+08:00"
+    }
+  ]
+}
