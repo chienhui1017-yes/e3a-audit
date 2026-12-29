@@ -28,6 +28,11 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Set up Node.js (for agent-hub.html JS validation)
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
       - name: Install Google Auth library
         run: python3 -m pip install --quiet --no-cache-dir google-auth requests
 
@@ -44,6 +49,7 @@ jobs:
           import json
           import os
           import re
+          import subprocess
           import sys
           import urllib.error
           import urllib.parse
@@ -54,6 +60,7 @@ jobs:
           from google.oauth2 import service_account
 
           STATUS_PATH = "data/agent_status.json"
+          HUB_HTML_PATH = "agent-hub.html"
           SPREADSHEET_ID = os.environ["SPREADSHEET_ID"].strip()
           TARGET_TABS = ["Agents", "Actions", "Queue", "Orders"]
           SHEETS_SCOPES = ["https://www.googleapis.com/auth/spreadsheets"]
@@ -196,7 +203,7 @@ jobs:
                   "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
                   "generationConfig": {
                       "temperature": temperature,
-                      "maxOutputTokens": 32768,
+                      "maxOutputTokens": 65536,
                       "responseMimeType": "application/json",
                       "responseSchema": response_schema,
                   },
@@ -212,7 +219,7 @@ jobs:
                   method="POST",
               )
               try:
-                  with urllib.request.urlopen(req, timeout=120) as resp:
+                  with urllib.request.urlopen(req, timeout=180) as resp:
                       raw_resp = json.loads(resp.read().decode("utf-8"))
               except urllib.error.HTTPError as e:
                   err_body = e.read().decode("utf-8", errors="replace")
@@ -230,7 +237,34 @@ jobs:
                   raw_text = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw_text, flags=re.S).strip()
               return json.loads(raw_text)
 
-          def process_new_order_with_audit(order: dict, order_key: str, state_doc: dict, api_key: str) -> tuple[dict, dict]:
+          def validate_hub_html(new_html: str, orig_html: str) -> list[str]:
+              errs = []
+              if not isinstance(new_html, str) or not new_html.strip():
+                  return ["agent-hub.html 內容為空"]
+              for token in ("<!DOCTYPE html>", "<head>", "</head>", "<body>", "</body>", "</html>"):
+                  if token not in new_html:
+                      errs.append(f"agent-hub.html 缺少必要標籤：{token}")
+              if orig_html and len(new_html) < int(len(orig_html) * 0.5):
+                  errs.append(f"agent-hub.html 長度異常縮水（原 {len(orig_html)} 字元，新 {len(new_html)} 字元），疑遭截斷壞檔")
+              if "script.google.com/macros" in new_html:
+                  errs.append("agent-hub.html 不可重新引入 GAS 網址")
+              if "data/agent_status.json" not in new_html:
+                  errs.append("agent-hub.html 必須保留讀取 ./data/agent_status.json")
+              if re.search(r"(AIza[0-9A-Za-z_-]{20,}|ghp_[0-9A-Za-z]{20,}|sk-[0-9A-Za-z]{20,}|\d+\s*張\s*台積電)", new_html):
+                  errs.append("agent-hub.html 含有疑似機密金鑰或個人持股張數")
+              script_match = re.search(r"<script>([\s\S]*?)</script>", new_html)
+              if not script_match:
+                  errs.append("agent-hub.html 缺少 <script> 區塊")
+              else:
+                  tmp_js = "/tmp/sync_sheet_hub_check.js"
+                  with open(tmp_js, "w", encoding="utf-8") as jf:
+                      jf.write(script_match.group(1))
+                  chk = subprocess.run(["node", "--check", tmp_js], capture_output=True, text=True)
+                  if chk.returncode != 0:
+                      errs.append(f"agent-hub.html 內嵌 JS 語法檢查失敗：{chk.stderr[:400]}")
+              return errs
+
+          def process_new_order_with_audit(order: dict, order_key: str, state_doc: dict, current_html: str, api_key: str) -> tuple[dict, str, dict]:
               title = sanitize_public_text(
                   pick_field(order, ["title", "order", "request", "交辦內容", "交辦", "標題", "內容", "任務"], f"試算表交辦 ({order_key})")
               )
@@ -241,7 +275,6 @@ jobs:
                   detail = ""
 
               if not api_key:
-                  # 無 GEMINI_API_KEY 時採保守本地隱私檢核並標記待稽核
                   has_secret = bool(re.search(r"(AIza[0-9A-Za-z_-]{20,}|ghp_[0-9A-Za-z]{20,}|sk-[0-9A-Za-z]{20,}|\d+\s*張)", title + " " + detail))
                   deliverable = {
                       "order_id": order_key,
@@ -253,7 +286,7 @@ jobs:
                       "audit_label": "隱私檢核未過" if has_secret else "待稽核隊長蓋章",
                       "updated_at": NOW_ISO,
                   }
-                  return state_doc, deliverable
+                  return state_doc, current_html, deliverable
 
               executor_schema = {
                   "type": "OBJECT",
@@ -261,8 +294,9 @@ jobs:
                       "title": {"type": "STRING"},
                       "summary": {"type": "STRING"},
                       "updated_state_json": {"type": "STRING"},
+                      "updated_hub_html": {"type": "STRING"},
                   },
-                  "required": ["title", "summary", "updated_state_json"],
+                  "required": ["title", "summary", "updated_state_json", "updated_hub_html"],
               }
               auditor_schema = {
                   "type": "OBJECT",
@@ -277,16 +311,18 @@ jobs:
               executor_sys = (
                   "你是階段 ①「執行員」，負責消化來自 Google 試算表 Orders 分頁的新交辦。\n"
                   "規則：\n"
-                  "1. 絕對不可 SKIP！依交辦內容更新 `agents`、`actions` 或 `queue`（若交辦屬狀態／決議／研究備註則如實反映，否則保留原陣列不誤刪）。\n"
-                  "2. `updated_state_json` 必須回傳完整合法 JSON 字串（包含 `agents`、`actions`、`queue` 三個陣列）。\n"
-                  "3. 【公開倉庫隱私規範】不可出現個人持股張數（改稱「核心持股」）、真實金額、帳號密碼、Email、Token 或 API Key。\n"
-                  "4. `title` 為精煉白話交辦標題，`summary` 為 1–2 句白話做法摘要。"
+                  "1. 絕對不可 SKIP！依交辦內容更新資料（`updated_state_json`）及／或版面（`updated_hub_html`）。\n"
+                  "2. `updated_state_json` 必須回傳完整合法 JSON 字串（包含 `agents`、`actions`、`queue` 三個陣列，不可誤刪既有項目）。\n"
+                  "3. 若交辦要求修改畫面、版面、配色、元件、文字、按鈕或顯示邏輯，請在 `updated_hub_html` 回傳【完整且不可截斷】的 `agent-hub.html` 原始碼（維持讀取 `./data/agent_status.json` 與 `🕵️ 成果驗收區`，不可重新加入 GAS）；若交辦不涉及版面修改，`updated_hub_html` 請回傳空字串 `\"\"`。\n"
+                  "4. 【公開倉庫隱私規範】不可出現個人持股張數（改稱「核心持股」）、真實金額、帳號密碼、Email、Token 或 API Key。\n"
+                  "5. `title` 為精煉白話交辦標題，`summary` 為 1–2 句白話做法摘要。"
               )
               auditor_sys = (
                   "你是階段 ②「獨立稽核隊長」，審查執行員處理試算表 Orders 交辦的結果。\n"
                   "審查重點：\n"
-                  "1. 正確性：是否落實交辦要求、有無誤刪既有 agents/actions/queue 資料？\n"
-                  "2. 隱私安全：是否出現個人持股張數（如「X 張」）、真實資產金額、個資、Email、API Key 或 Token？\n"
+                  "1. 正確性：是否確實落實交辦要求（含版面修改需求）？有無誤刪既有 agents/actions/queue 資料？\n"
+                  "2. 無壞檔：若修改了 `agent-hub.html`，結構、樣式與核心區塊（輪班時間軸、小幫手卡、待拍板、成果驗收區、雙軌表）是否完整無破損？\n"
+                  "3. 隱私安全：是否出現個人持股張數（如「X 張」）、真實資產金額、個資、Email、API Key 或 Token？\n"
                   "合格設 passed=true，不合格設 passed=false 並在 issues 列出具體修正要求。"
               )
 
@@ -301,7 +337,7 @@ jobs:
               for attempt in range(1, MAX_AUDIT_ATTEMPTS + 1):
                   retry_hint = ""
                   if feedback:
-                      retry_hint = "\n⚠️ 前次稽核未過，請修正以下問題後重做：\n" + "\n".join(f"- {x}" for x in feedback)
+                      retry_hint = "\n⚠️ 前次驗證或稽核未過，請修正以下問題後重做：\n" + "\n".join(f"- {x}" for x in feedback)
 
                   exec_prompt = (
                       f"## 新 Orders 交辦（{order_key}）\n"
@@ -310,7 +346,8 @@ jobs:
                       f"原始列資料：{json.dumps(order, ensure_ascii=False)}\n"
                       f"目前台北時間：{NOW_ISO}\n"
                       f"{retry_hint}\n\n"
-                      f"## 現有資料狀態\n```json\n{base_text}\n```\n"
+                      f"## 現有資料狀態（data/agent_status.json）\n```json\n{base_text}\n```\n\n"
+                      f"## 現有版面檔案（agent-hub.html）\n```html\n{current_html}\n```\n"
                   )
                   exec_res = call_gemini(api_key, executor_sys, exec_prompt, executor_schema, temperature=0.2)
                   cand_title = sanitize_public_text(str(exec_res.get("title") or title).strip())
@@ -325,28 +362,58 @@ jobs:
                       feedback = [f"updated_state_json 格式無效：{e}"]
                       continue
 
+                  raw_new_html = str(exec_res.get("updated_hub_html") or "")
+                  html_modified = False
+                  cand_html = current_html
+                  if raw_new_html.strip():
+                      normalized_html = raw_new_html if raw_new_html.endswith("\n") else (raw_new_html + "\n")
+                      if normalized_html != current_html:
+                          html_errs = validate_hub_html(normalized_html, current_html)
+                          if html_errs:
+                              feedback = html_errs
+                              print(f"[Order {order_key} Attempt {attempt}] HTML validation failed: {html_errs}", file=sys.stderr)
+                              continue
+                          cand_html = normalized_html
+                          html_modified = True
+
                   cand_text = json.dumps(
                       {"agents": cand_state["agents"], "actions": cand_state["actions"], "queue": cand_state["queue"]},
                       ensure_ascii=False,
                       indent=2,
                   )
-                  diff_str = "".join(
+                  state_diff = "".join(
                       difflib.unified_diff(
                           base_text.splitlines(keepends=True),
                           cand_text.splitlines(keepends=True),
-                          fromfile="a/state.json",
-                          tofile="b/state.json",
+                          fromfile="a/data/agent_status.json",
+                          tofile="b/data/agent_status.json",
                           n=2,
                       )
-                  )[:20000]
+                  )[:15000]
 
+                  html_diff = ""
+                  if html_modified:
+                      html_diff = "".join(
+                          difflib.unified_diff(
+                              current_html.splitlines(keepends=True),
+                              cand_html.splitlines(keepends=True),
+                              fromfile="a/agent-hub.html",
+                              tofile="b/agent-hub.html",
+                              n=3,
+                          )
+                      )[:25000]
+
+                  changed_files = [STATUS_PATH] + ([HUB_HTML_PATH] if html_modified else [])
                   audit_prompt = (
                       f"## 原始 Orders 交辦（{order_key}）\n"
                       f"標題：{title}\n說明：{detail or '（無）'}\n\n"
                       f"## 執行員產出（第 {attempt} 輪）\n"
+                      f"- 異動檔案：{', '.join(changed_files)}\n"
+                      f"- 本地完整度與 `node --check` 驗證：{'通過（無壞檔）' if html_modified else '未更動 HTML'}\n"
                       f"- 交辦標題：{cand_title}\n"
                       f"- 做法摘要：{cand_summary}\n\n"
-                      f"## 狀態差異 Diff\n```diff\n{diff_str or '(僅記錄交付成果，未變動原有三表)'}\n```\n"
+                      f"## data/agent_status.json Diff\n```diff\n{state_diff or '(僅記錄交付成果，未變動原有三表)'}\n```\n\n"
+                      f"## agent-hub.html Diff\n```diff\n{html_diff or '(未修改 agent-hub.html)'}\n```\n"
                   )
                   audit_res = call_gemini(api_key, auditor_sys, audit_prompt, auditor_schema, temperature=0.1)
                   if bool(audit_res.get("passed")):
@@ -359,16 +426,16 @@ jobs:
                           "issue_number": 0,
                           "title": cand_title,
                           "summary": cand_summary,
-                          "files_changed": [STATUS_PATH],
+                          "files_changed": sorted(set(changed_files)),
                           "audit_status": "PASSED",
                           "audit_label": round_tag,
                           "updated_at": NOW_ISO,
                       }
-                      return state_doc, deliverable
+                      return state_doc, cand_html, deliverable
 
-                  feedback = [str(x).strip() for x in (audit_res.get("issues") or []) if str(x).strip()] or ["稽核未通過，請重新確認正確性與隱私"]
+                  feedback = [str(x).strip() for x in (audit_res.get("issues") or []) if str(x).strip()] or ["稽核未通過，請重新確認正確性、無壞檔與隱私"]
 
-              # 2 輪皆未過關：保留原本三表不被污染，但在 deliverables 誠實記下未過原因
+              # 2 輪皆未過關：保留原本三表與 agent-hub.html 不被污染，但在 deliverables 誠實記下未過原因
               deliverable = {
                   "order_id": order_key,
                   "issue_number": 0,
@@ -379,7 +446,7 @@ jobs:
                   "audit_label": "稽核未過待重做",
                   "updated_at": NOW_ISO,
               }
-              return state_doc, deliverable
+              return state_doc, current_html, deliverable
 
           def col_index_to_letter(idx_zero_based: int) -> str:
               n = idx_zero_based + 1
@@ -415,6 +482,13 @@ jobs:
                   existing_doc = json.load(f)
           else:
               existing_doc = {"ok": True, "agents": [], "actions": [], "queue": [], "deliverables": []}
+
+          if os.path.exists(HUB_HTML_PATH):
+              with open(HUB_HTML_PATH, "r", encoding="utf-8") as f:
+                  orig_hub_html = f.read()
+          else:
+              orig_hub_html = ""
+          working_hub_html = orig_hub_html
 
           existing_deliverables = existing_doc.get("deliverables")
           if not isinstance(existing_deliverables, list):
@@ -465,7 +539,9 @@ jobs:
               if okey in known_order_keys:
                   continue
 
-              new_doc, deliverable = process_new_order_with_audit(order, okey, new_doc, gemini_key)
+              new_doc, working_hub_html, deliverable = process_new_order_with_audit(
+                  order, okey, new_doc, working_hub_html, gemini_key
+              )
               new_doc["deliverables"].insert(0, deliverable)
               known_order_keys.add(okey)
               processed_orders += 1
@@ -474,16 +550,22 @@ jobs:
                   wb_status = "DONE" if deliverable["audit_status"] == "PASSED" else deliverable["audit_status"]
                   try_mark_order_processed(access_token, orders_tab_actual, orders_headers, int(order["_row"]), wb_status)
 
-          # 僅在 4 陣列有實質變更時才更新 updated_at 並寫檔（避免每 10 分鐘無意義 commit）
+          # 僅在資料或版面有實質變更時才更新 updated_at 並寫檔（避免每 10 分鐘無意義 commit）
           compare_keys = ("agents", "actions", "queue", "deliverables")
           old_sig = {k: existing_doc.get(k, []) for k in compare_keys}
           new_sig = {k: new_doc.get(k, []) for k in compare_keys}
+          html_changed = working_hub_html != orig_hub_html
 
-          if old_sig == new_sig:
-              print("試算表與 data/agent_status.json 內容一致且無新 Orders，跳過寫入與 push。")
+          if old_sig == new_sig and not html_changed:
+              print("試算表與現有檔案內容一致且無新 Orders，跳過寫入與 push。")
               set_output("changed", "false")
               set_output("processed_orders", "0")
+              set_output("html_changed", "false")
               sys.exit(0)
+
+          if html_changed:
+              with open(HUB_HTML_PATH, "w", encoding="utf-8") as hf:
+                  hf.write(working_hub_html)
 
           new_doc["updated_at"] = NOW_ISO
           os.makedirs(os.path.dirname(STATUS_PATH), exist_ok=True)
@@ -494,26 +576,30 @@ jobs:
           print(
               f"同步完成：agents={len(new_doc['agents'])}, actions={len(new_doc['actions'])}, "
               f"queue={len(new_doc['queue'])}, deliverables={len(new_doc['deliverables'])}, "
-              f"new_orders={processed_orders}"
+              f"new_orders={processed_orders}, html_changed={html_changed}"
           )
           set_output("changed", "true")
           set_output("processed_orders", str(processed_orders))
+          set_output("html_changed", "true" if html_changed else "false")
           PYEOF
 
-      - name: Commit and push updated data/agent_status.json
+      - name: Commit and push updated files
         if: steps.sync_sheet.outputs.changed == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add -- data/agent_status.json
+          git add -- data/agent_status.json agent-hub.html
           if git diff --cached --quiet; then
             echo "No staged changes to commit."
             exit 0
           fi
 
           NEW_ORDERS="${{ steps.sync_sheet.outputs.processed_orders }}"
-          if [ "$NEW_ORDERS" -gt 0 ] 2>/dev/null; then
+          HTML_CHANGED="${{ steps.sync_sheet.outputs.html_changed }}"
+          if [ "$NEW_ORDERS" -gt 0 ] 2>/dev/null && [ "$HTML_CHANGED" = "true" ]; then
+            MSG="chore(sync): sync 4 sheets, update agent-hub.html and audit ${NEW_ORDERS} Order(s)"
+          elif [ "$NEW_ORDERS" -gt 0 ] 2>/dev/null; then
             MSG="chore(sync): sync 4 sheets and audit ${NEW_ORDERS} new Order(s) into deliverables"
           else
             MSG="chore(sync): sync data/agent_status.json from Google Sheet"

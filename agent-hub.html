@@ -1230,75 +1230,6 @@
       }
     }
 
-    .btn-dispatch {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 4px 10px;
-      border-radius: 8px;
-      font-size: 12px;
-      font-weight: 600;
-      text-decoration: none;
-      color: #fde68a;
-      background: rgba(251, 191, 36, 0.13);
-      border: 1px solid rgba(251, 191, 36, 0.34);
-      white-space: nowrap;
-      transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
-    }
-
-    .btn-dispatch:hover {
-      background: rgba(251, 191, 36, 0.24);
-      border-color: rgba(251, 191, 36, 0.58);
-      color: #fef3c7;
-      transform: translateY(-1px);
-    }
-
-    .btn-dispatch:active {
-      transform: translateY(0);
-    }
-
-    .output-foot {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-top: 6px;
-      flex-wrap: wrap;
-    }
-
-    .output-foot .output-time {
-      margin-top: 0;
-    }
-
-    /* 頂部主按鈕：💬 一句話交辦 */
-    .btn-primary-cta {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 8px 15px;
-      border-radius: 10px;
-      font-family: var(--font-sans);
-      font-size: 13px;
-      font-weight: 700;
-      text-decoration: none;
-      color: #06131c;
-      background: linear-gradient(135deg, #38bdf8 0%, #34d399 100%);
-      border: 1px solid rgba(125, 211, 252, 0.55);
-      box-shadow: 0 4px 16px rgba(56, 189, 248, 0.25);
-      white-space: nowrap;
-      transition: filter 0.16s ease, transform 0.12s ease, box-shadow 0.16s ease;
-    }
-
-    .btn-primary-cta:hover {
-      filter: brightness(1.08);
-      transform: translateY(-1px);
-      box-shadow: 0 6px 22px rgba(56, 189, 248, 0.36);
-    }
-
-    .btn-primary-cta:active {
-      transform: translateY(0);
-    }
-
     /* 🕵️ 成果驗收區（Deliverables） */
     .deliverables-list {
       display: flex;
@@ -1458,7 +1389,6 @@
       </div>
 
       <div class="telemetry-bar">
-        <a id="quickOrderBtn" class="btn-primary-cta" href="https://github.com/chienhui1017-yes/e3a-audit/issues/new?labels=ai-build" target="_blank" rel="noopener noreferrer">💬 一句話交辦</a>
         <div id="sourcePill" class="source-pill" data-mode="live" role="status" aria-live="polite">
           <span class="source-dot" aria-hidden="true"></span>
           <span id="sourceLabel">正在讀取資料…</span>
@@ -1609,12 +1539,9 @@
       "use strict";
 
       /**
-       * 固定讀取 ./data/agent_status.json（每 60 秒自動更新），
-       * 並於每筆待辦與回測項目提供「⚡批示」開啟預填 GitHub Issue（標籤 ai-build）。
+       * 固定讀取 ./data/agent_status.json（每 60 秒自動更新）。
        */
       const STATUS_JSON_URL = "./data/agent_status.json";
-      const GITHUB_ISSUE_BASE_URL = "https://github.com/chienhui1017-yes/e3a-audit/issues/new";
-      const GITHUB_ISSUE_LABEL = "ai-build";
       const POLL_INTERVAL_SEC = 60;
       const FETCH_TIMEOUT_MS = 10000;
 
@@ -1666,7 +1593,6 @@
       };
 
       const el = {
-        quickOrderBtn: document.getElementById("quickOrderBtn"),
         sourcePill: document.getElementById("sourcePill"),
         sourceLabel: document.getElementById("sourceLabel"),
         updatedChip: document.getElementById("updatedChip"),
@@ -1701,56 +1627,6 @@
           .replace(/>/g, "&gt;")
           .replace(/"/g, "&quot;")
           .replace(/'/g, "&#39;");
-      }
-
-      function buildQuickOrderIssueUrl() {
-        const params = new URLSearchParams();
-        params.set("labels", GITHUB_ISSUE_LABEL);
-        params.set("title", "[一句話交辦] ");
-        params.set("body", [
-          "### 💬 一句話交辦",
-          "（請用一句白話寫下你要 AI 小幫手修改畫面、調整回測佇列，或記錄的新決議）",
-          "",
-          "---",
-          "- 送出後將自動觸發：執行員修改並寫入 `deliverables` → 獨立稽核隊長查核正確性與隱私 → 過關自動開立審核 PR 並附上 3 行白話報告。"
-        ].join("\n"));
-        return GITHUB_ISSUE_BASE_URL + "?" + params.toString();
-      }
-
-      function buildGithubIssueUrl(kind, item) {
-        const isAction = kind === "action";
-        const issueTitle = "[批示][" + item.id + "] " + item.title;
-        const lines = isAction
-          ? [
-              "### 項目來源：待拍板待辦",
-              "- 編號：`" + item.id + "`",
-              "- 急迫度：" + priorityLabel(item.priority).text + "（" + item.priority + "）",
-              "- 提報幫手：" + item.owner,
-              "- 目前狀態：" + (item.status === "pending" ? "等你拍板" : item.status === "approved" ? "已通過" : "先不採用"),
-              "- 說明：" + (item.summary || "—"),
-              "- 更新時間：" + (item.created_at || "--"),
-              "",
-              "### 批示內容",
-              "（請在此填寫決議或給 AI 的執行指令）"
-            ]
-          : [
-              "### 項目來源：雙軌研發／回測佇列",
-              "- 編號：`" + item.id + "`",
-              "- 軌道：" + item.track,
-              "- 負責幫手：" + item.owner,
-              "- 目前狀態：" + item.status_label,
-              "- 現有結論／備註：" + (item.output || "—"),
-              "- 更新時間：" + (item.updated_at || "--"),
-              "",
-              "### 批示內容",
-              "（請在此填寫回測調整方向、優先順序或執行指令）"
-            ];
-
-        const params = new URLSearchParams();
-        params.set("labels", GITHUB_ISSUE_LABEL);
-        params.set("title", issueTitle);
-        params.set("body", lines.join("\n"));
-        return GITHUB_ISSUE_BASE_URL + "?" + params.toString();
       }
 
       function matchRobotColor(raw) {
@@ -2476,8 +2352,6 @@
               '</div>'
             : "";
 
-          const issueUrl = buildGithubIssueUrl("action", act);
-
           return (
             '<div class="inbox-item">' +
               '<span class="urgency-tag ' + pri.cls + '">' + escapeHtml(pri.text) + '</span>' +
@@ -2496,7 +2370,6 @@
                   escapeHtml(act.owner) +
                 '</span>' +
                 '<span class="inbox-time">提報 ' + escapeHtml(formatTaipeiTime(act.created_at)) + '</span>' +
-                '<a class="btn-dispatch" href="' + escapeHtml(issueUrl) + '" target="_blank" rel="noopener noreferrer">⚡批示</a>' +
               '</div>' +
             '</div>'
           );
@@ -2548,7 +2421,6 @@
             ? (q.progress + "%")
             : (q.status === "reject" ? "已結案" : q.status === "done" ? "100%" : "待執行");
           const barFillCls = q.status === "reject" ? "progress-fill is-reject" : "progress-fill";
-          const issueUrl = buildGithubIssueUrl("queue", q);
 
           return (
             '<tr>' +
@@ -2579,10 +2451,7 @@
               '</td>' +
               '<td>' +
                 '<div class="output-main">' + escapeHtml(q.output) + '</div>' +
-                '<div class="output-foot">' +
-                  '<span class="output-time">' + escapeHtml(formatTaipeiTime(q.updated_at)) + '</span>' +
-                  '<a class="btn-dispatch" href="' + escapeHtml(issueUrl) + '" target="_blank" rel="noopener noreferrer">⚡批示</a>' +
-                '</div>' +
+                '<div class="output-time">' + escapeHtml(formatTaipeiTime(q.updated_at)) + '</div>' +
               '</td>' +
             '</tr>'
           );
@@ -2598,7 +2467,7 @@
         if (!el.deliverablesList) return;
 
         if (!list.length) {
-          el.deliverablesList.innerHTML = '<div class="empty-state">目前還沒有完成驗收的交辦成果；點右上角「💬 一句話交辦」即可開始第一筆任務。</div>';
+          el.deliverablesList.innerHTML = '<div class="empty-state">目前還沒有完成驗收的交辦成果。</div>';
           return;
         }
 
@@ -2607,7 +2476,7 @@
           const stampCls = "is-" + item.audit_state;
           const issueBadge = item.issue_number > 0
             ? '<a class="deliverable-issue-link" href="https://github.com/chienhui1017-yes/e3a-audit/issues/' + escapeHtml(item.issue_number) + '" target="_blank" rel="noopener noreferrer">Issue #' + escapeHtml(item.issue_number) + '</a>'
-            : '<span class="deliverable-issue-link">系統初始化</span>';
+            : '<span class="deliverable-issue-link">交辦紀錄</span>';
           const filesHtml = item.files_changed.length
             ? '<div class="deliverable-files">' +
                 item.files_changed.map((f) => '<span class="file-chip">' + escapeHtml(f) + '</span>').join("") +
@@ -2645,10 +2514,6 @@
       }
 
       // Event Bindings
-      if (el.quickOrderBtn) {
-        el.quickOrderBtn.href = buildQuickOrderIssueUrl();
-      }
-
       el.refreshBtn.addEventListener("click", () => {
         syncData();
       });
