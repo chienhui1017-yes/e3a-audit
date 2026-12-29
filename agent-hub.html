@@ -1269,6 +1269,180 @@
     .output-foot .output-time {
       margin-top: 0;
     }
+
+    /* 頂部主按鈕：💬 一句話交辦 */
+    .btn-primary-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 15px;
+      border-radius: 10px;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+      color: #06131c;
+      background: linear-gradient(135deg, #38bdf8 0%, #34d399 100%);
+      border: 1px solid rgba(125, 211, 252, 0.55);
+      box-shadow: 0 4px 16px rgba(56, 189, 248, 0.25);
+      white-space: nowrap;
+      transition: filter 0.16s ease, transform 0.12s ease, box-shadow 0.16s ease;
+    }
+
+    .btn-primary-cta:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 22px rgba(56, 189, 248, 0.36);
+    }
+
+    .btn-primary-cta:active {
+      transform: translateY(0);
+    }
+
+    /* 🕵️ 成果驗收區（Deliverables） */
+    .deliverables-list {
+      display: flex;
+      flex-direction: column;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .deliverable-item {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 16px;
+      align-items: start;
+      padding: 16px 6px;
+      border-bottom: 1px solid var(--border-subtle);
+      transition: background 0.14s ease;
+    }
+
+    .deliverable-item:last-child {
+      border-bottom: none;
+      padding-bottom: 4px;
+    }
+
+    .deliverable-item:hover {
+      background: rgba(255, 255, 255, 0.018);
+    }
+
+    .deliverable-main {
+      min-width: 0;
+    }
+
+    .deliverable-title-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .deliverable-issue-link {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #7dd3fc;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      padding: 2px 8px;
+      border-radius: 6px;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .deliverable-issue-link:hover {
+      background: rgba(56, 189, 248, 0.22);
+    }
+
+    .deliverable-title {
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .deliverable-summary {
+      margin: 6px 0 9px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    .deliverable-files {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .file-chip {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #cbd5e1;
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border-subtle);
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    .deliverable-aside {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+      min-width: 158px;
+    }
+
+    .audit-stamp {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 11px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+    }
+
+    .audit-stamp.is-passed {
+      color: #6ee7b7;
+      background: rgba(52, 211, 153, 0.12);
+      border: 1.5px solid rgba(52, 211, 153, 0.48);
+      box-shadow: inset 0 0 0 1px rgba(52, 211, 153, 0.14);
+    }
+
+    .audit-stamp.is-pending {
+      color: #fcd34d;
+      background: rgba(251, 191, 36, 0.12);
+      border: 1.5px dashed rgba(251, 191, 36, 0.45);
+    }
+
+    .audit-stamp.is-failed {
+      color: #fda4af;
+      background: rgba(251, 113, 133, 0.13);
+      border: 1.5px solid rgba(251, 113, 133, 0.48);
+    }
+
+    .deliverable-time {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    @media (max-width: 720px) {
+      .deliverable-item {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+      .deliverable-aside {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        min-width: 0;
+        width: 100%;
+      }
+    }
   </style>
 </head>
 <body>
@@ -1284,6 +1458,7 @@
       </div>
 
       <div class="telemetry-bar">
+        <a id="quickOrderBtn" class="btn-primary-cta" href="https://github.com/chienhui1017-yes/e3a-audit/issues/new?labels=ai-build" target="_blank" rel="noopener noreferrer">💬 一句話交辦</a>
         <div id="sourcePill" class="source-pill" data-mode="live" role="status" aria-live="polite">
           <span class="source-dot" aria-hidden="true"></span>
           <span id="sourceLabel">正在讀取資料…</span>
@@ -1361,6 +1536,22 @@
         </div>
 
         <div id="inboxList" class="inbox-list"></div>
+      </section>
+
+      <!-- 🕵️ 成果驗收區（Deliverables） -->
+      <section class="bento-card" aria-label="成果驗收區">
+        <div class="card-head">
+          <div class="card-title-group">
+            <h2>
+              <span class="section-num">🕵️</span>
+              成果驗收區
+              <span id="deliverablesCountBadge" class="count-badge is-neutral">共 0 筆成果</span>
+            </h2>
+            <div class="card-sub">每筆交辦完成後，都會由獨立稽核隊長確認正確性與隱私並蓋章紀錄在這裡</div>
+          </div>
+        </div>
+
+        <div id="deliverablesList" class="deliverables-list"></div>
       </section>
 
       <!-- 第 4 區：全寬 5 欄雙軌研發表 -->
@@ -1475,6 +1666,7 @@
       };
 
       const el = {
+        quickOrderBtn: document.getElementById("quickOrderBtn"),
         sourcePill: document.getElementById("sourcePill"),
         sourceLabel: document.getElementById("sourceLabel"),
         updatedChip: document.getElementById("updatedChip"),
@@ -1492,6 +1684,8 @@
         pendingCountBadge: document.getElementById("pendingCountBadge"),
         inboxRobotFilterChip: document.getElementById("inboxRobotFilterChip"),
         inboxList: document.getElementById("inboxList"),
+        deliverablesCountBadge: document.getElementById("deliverablesCountBadge"),
+        deliverablesList: document.getElementById("deliverablesList"),
         queueCountBadge: document.getElementById("queueCountBadge"),
         queueRobotFilterChip: document.getElementById("queueRobotFilterChip"),
         trackFilterGroup: document.getElementById("trackFilterGroup"),
@@ -1507,6 +1701,20 @@
           .replace(/>/g, "&gt;")
           .replace(/"/g, "&quot;")
           .replace(/'/g, "&#39;");
+      }
+
+      function buildQuickOrderIssueUrl() {
+        const params = new URLSearchParams();
+        params.set("labels", GITHUB_ISSUE_LABEL);
+        params.set("title", "[一句話交辦] ");
+        params.set("body", [
+          "### 💬 一句話交辦",
+          "（請用一句白話寫下你要 AI 小幫手修改畫面、調整回測佇列，或記錄的新決議）",
+          "",
+          "---",
+          "- 送出後將自動觸發：執行員修改並寫入 `deliverables` → 獨立稽核隊長查核正確性與隱私 → 過關自動開立審核 PR 並附上 3 行白話報告。"
+        ].join("\n"));
+        return GITHUB_ISSUE_BASE_URL + "?" + params.toString();
       }
 
       function buildGithubIssueUrl(kind, item) {
@@ -1936,11 +2144,49 @@
           };
         });
 
+        const rawDeliverables = root.deliverables || root.Deliverables || [];
+        const deliverables = (Array.isArray(rawDeliverables) ? rawDeliverables : []).map((d, idx) => {
+          const rawIssue = d.issue_number ?? d.issue ?? d.issueNumber;
+          const issueNum = Number(String(rawIssue == null ? "" : rawIssue).replace(/^#/, ""));
+          const rawAudit = String(d.audit_status || d.auditStatus || d.status || "PASSED").trim().toUpperCase();
+          const auditState = ["FAILED", "REJECT", "REJECTED", "ERROR", "未過", "未通過"].includes(rawAudit)
+            ? "failed"
+            : ["PENDING", "WAITING", "REVIEW", "待稽核", "審核中"].includes(rawAudit)
+              ? "pending"
+              : "passed";
+          const defaultAuditLabel = auditState === "passed"
+            ? "稽核隊長已蓋章"
+            : auditState === "pending"
+              ? "等待稽核蓋章"
+              : "稽核未過待重做";
+          const rawFiles = d.files_changed || d.files || [];
+          const filesChanged = Array.isArray(rawFiles)
+            ? rawFiles.map(String).filter(Boolean)
+            : (typeof rawFiles === "string" && rawFiles.trim() ? rawFiles.split(/[,，、\s]+/).filter(Boolean) : []);
+
+          return {
+            issue_number: Number.isFinite(issueNum) && issueNum > 0 ? Math.floor(issueNum) : 0,
+            title: String(d.title || d.Title || d.request || d.order || ("交辦成果 #" + (idx + 1))).trim(),
+            summary: String(d.summary || d.Summary || d.approach || d.detail || d.note || "").trim(),
+            files_changed: filesChanged,
+            audit_state: auditState,
+            audit_label: String(d.audit_label || d.auditLabel || "").trim() || defaultAuditLabel,
+            updated_at: d.updated_at || d.UpdatedAt || d.completed_at || d.created_at || ""
+          };
+        });
+
+        deliverables.sort((a, b) => {
+          const ta = Date.parse(a.updated_at || "") || 0;
+          const tb = Date.parse(b.updated_at || "") || 0;
+          return tb - ta;
+        });
+
         return {
           updated_at: root.updated_at || root.UpdatedAt || raw.updated_at || new Date().toISOString(),
           agents,
           actions,
-          queue
+          queue,
+          deliverables
         };
       }
 
@@ -2343,17 +2589,66 @@
         }).join("");
       }
 
+      /* 🕵️ 成果驗收區：讀取 deliverables 陣列 */
+      function renderDeliverables() {
+        const list = state.data && Array.isArray(state.data.deliverables) ? state.data.deliverables : [];
+        if (el.deliverablesCountBadge) {
+          el.deliverablesCountBadge.textContent = "共 " + list.length + " 筆成果";
+        }
+        if (!el.deliverablesList) return;
+
+        if (!list.length) {
+          el.deliverablesList.innerHTML = '<div class="empty-state">目前還沒有完成驗收的交辦成果；點右上角「💬 一句話交辦」即可開始第一筆任務。</div>';
+          return;
+        }
+
+        el.deliverablesList.innerHTML = list.map((item) => {
+          const stampIcon = item.audit_state === "passed" ? "✅" : item.audit_state === "pending" ? "⏳" : "❌";
+          const stampCls = "is-" + item.audit_state;
+          const issueBadge = item.issue_number > 0
+            ? '<a class="deliverable-issue-link" href="https://github.com/chienhui1017-yes/e3a-audit/issues/' + escapeHtml(item.issue_number) + '" target="_blank" rel="noopener noreferrer">Issue #' + escapeHtml(item.issue_number) + '</a>'
+            : '<span class="deliverable-issue-link">系統初始化</span>';
+          const filesHtml = item.files_changed.length
+            ? '<div class="deliverable-files">' +
+                item.files_changed.map((f) => '<span class="file-chip">' + escapeHtml(f) + '</span>').join("") +
+              '</div>'
+            : "";
+
+          return (
+            '<div class="deliverable-item">' +
+              '<div class="deliverable-main">' +
+                '<div class="deliverable-title-row">' +
+                  issueBadge +
+                  '<span class="deliverable-title">' + escapeHtml(item.title) + '</span>' +
+                '</div>' +
+                '<div class="deliverable-summary">' + escapeHtml(item.summary || "已完成交辦調整並寫入紀錄。") + '</div>' +
+                filesHtml +
+              '</div>' +
+              '<div class="deliverable-aside">' +
+                '<span class="audit-stamp ' + stampCls + '">' + stampIcon + ' ' + escapeHtml(item.audit_label) + '</span>' +
+                '<span class="deliverable-time">驗收 ' + escapeHtml(formatTaipeiTime(item.updated_at)) + '</span>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join("");
+      }
+
       function renderAll() {
         renderTelemetry();
         renderFilterChips();
         renderTimeline();
         renderRobotCards();
         renderInbox();
+        renderDeliverables();
         renderTrackFilters();
         renderQueueTable();
       }
 
       // Event Bindings
+      if (el.quickOrderBtn) {
+        el.quickOrderBtn.href = buildQuickOrderIssueUrl();
+      }
+
       el.refreshBtn.addEventListener("click", () => {
         syncData();
       });
