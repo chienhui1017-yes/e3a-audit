@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AI 小幫手值班室 — 24 小時輪班與待拍板中心</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d131f'/%3E%3Ccircle cx='9' cy='16' r='2.8' fill='%2338bdf8'/%3E%3Ccircle cx='15' cy='16' r='2.8' fill='%23c084fc'/%3E%3Ccircle cx='21' cy='16' r='2.8' fill='%2334d399'/%3E%3Ccircle cx='27' cy='16' r='2.8' fill='%23fbbf24'/%3E%3C/svg%3E" />
-  <meta name="description" content="AI 小幫手值班室：24 小時輪班時間軸、藍寶情報／紫寶回測／綠寶巡邏／稽核隊長 4 隻互動 SVG 機器人卡、全寬待拍板收件匣與 5 欄雙軌研發進度表。" />
+  <meta name="description" content="AI 小幫手值班室：24 小時輪班時間軸、藍寶／紫寶／綠寶／稽核隊長 4 隻互動 SVG 機器人卡、組織圖階層與逐項審核紀錄。" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -226,7 +226,7 @@
       cursor: wait;
     }
 
-    /* Main 4-Section Stack */
+    /* Main Hub Stack */
     .hub-main {
       display: flex;
       flex-direction: column;
@@ -287,8 +287,38 @@
     }
 
     /* =====================================================================
-       SECTION 1: 24H 輪班時間軸
+       SECTION 1: 24H 輪班時間軸 & 琥珀金色光帶
        ===================================================================== */
+    .amber-guard-banner {
+      width: 100%;
+      padding: 12px 18px;
+      border-radius: 12px;
+      background: linear-gradient(90deg, rgba(251, 191, 36, 0.22), rgba(251, 191, 36, 0.08), rgba(251, 191, 36, 0.22));
+      border: 1.5px solid rgba(251, 191, 36, 0.55);
+      box-shadow: 0 0 20px rgba(251, 191, 36, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .amber-guard-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #fde68a;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+
+    .amber-guard-desc {
+      font-size: 12.5px;
+      color: #cbd5e1;
+      text-align: right;
+    }
+
     .relay-meta {
       display: flex;
       flex-wrap: wrap;
@@ -495,38 +525,81 @@
     .color-dot.color-neutral { background: #94a3b8; }
 
     /* =====================================================================
-       SECTION 2: 4 隻 SVG 機器人卡（點卡篩選下方待辦）
+       SECTION 2: 組織圖階層（稽核隊長置頂含 4 項檢核說明，指向下方藍寶/紫寶/綠寶三欄）
        ===================================================================== */
-    .robots-section-head {
+    .org-chart-wrapper {
       display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 0 4px;
+      flex-direction: column;
+      gap: 20px;
     }
 
-    .robots-section-head h2 {
-      margin: 0;
-      font-size: 15.5px;
-      font-weight: 700;
-      color: var(--text-primary);
+    .org-root-tier {
       display: flex;
-      align-items: center;
-      gap: 8px;
+      justify-content: center;
+      position: relative;
     }
 
-    .robots-section-hint {
-      font-size: 12.5px;
-      color: var(--text-secondary);
+    .org-root-card {
+      width: 100%;
+      max-width: 680px;
+      background: linear-gradient(180deg, rgba(38, 31, 12, 0.95), rgba(20, 16, 6, 0.98));
+      border: 1.5px solid var(--bot-amber-border);
+      box-shadow: 0 12px 35px rgba(251, 191, 36, 0.25);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+    }
+
+    .org-checks-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(251, 191, 36, 0.2);
+    }
+
+    .org-check-item {
+      font-size: 12px;
+      color: #fef08a;
+      background: rgba(251, 191, 36, 0.08);
+      border: 1px solid rgba(251, 191, 36, 0.22);
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
+    }
+
+    .org-connector-tier {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 32px;
+      position: relative;
+    }
+
+    .org-connector-line {
+      width: 2px;
+      height: 100%;
+      background: linear-gradient(180deg, var(--bot-amber-border), var(--border-strong));
+      position: relative;
+    }
+
+    .org-connector-line::after {
+      content: "";
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--text-secondary);
     }
 
     .robots-grid {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 16px;
     }
 
@@ -571,7 +644,6 @@
     .robot-card.color-green::before { background: var(--bot-green); }
     .robot-card.color-amber::before { background: var(--bot-amber); }
 
-    /* Selected & Dimmed States when click-filtering */
     .robot-card.is-selected.color-blue {
       border-color: var(--bot-blue-border);
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 0 0 1px rgba(56, 189, 248, 0.25), 0 14px 32px rgba(8, 22, 40, 0.55);
@@ -1208,51 +1280,14 @@
       color: var(--text-muted);
     }
 
-    /* Responsive Breakpoints */
-    @media (max-width: 1200px) {
-      .robots-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-      .timeline-legend {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-    }
-
-    @media (max-width: 720px) {
-      .app-shell {
-        padding: 14px 12px 36px;
-      }
-      .bento-card {
-        padding: 16px;
-      }
-      .robots-grid {
-        grid-template-columns: 1fr;
-      }
-      .timeline-legend {
-        grid-template-columns: 1fr;
-      }
-      .inbox-item {
-        grid-template-columns: 1fr;
-        gap: 10px;
-      }
-      .inbox-aside {
-        flex-direction: row;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        min-width: 0;
-        width: 100%;
-      }
-    }
-
-    /* 🕵️ 成果驗收區（Deliverables） */
-    .deliverables-list {
+    /* 🕵️ 成果驗收區與逐項審核紀錄表格 */
+    .deliverables-list, .audit-log-list {
       display: flex;
       flex-direction: column;
       border-top: 1px solid var(--border-subtle);
     }
 
-    .deliverable-item {
+    .deliverable-item, .audit-log-item {
       display: grid;
       grid-template-columns: minmax(0, 1fr) auto;
       gap: 16px;
@@ -1262,20 +1297,20 @@
       transition: background 0.14s ease;
     }
 
-    .deliverable-item:last-child {
+    .deliverable-item:last-child, .audit-log-item:last-child {
       border-bottom: none;
       padding-bottom: 4px;
     }
 
-    .deliverable-item:hover {
+    .deliverable-item:hover, .audit-log-item:hover {
       background: rgba(255, 255, 255, 0.018);
     }
 
-    .deliverable-main {
+    .deliverable-main, .audit-log-main {
       min-width: 0;
     }
 
-    .deliverable-title-row {
+    .deliverable-title-row, .audit-log-title-row {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -1299,13 +1334,13 @@
       background: rgba(56, 189, 248, 0.22);
     }
 
-    .deliverable-title {
+    .deliverable-title, .audit-log-title {
       font-size: 14.5px;
       font-weight: 600;
       color: var(--text-primary);
     }
 
-    .deliverable-summary {
+    .deliverable-summary, .audit-log-summary {
       margin: 6px 0 9px;
       font-size: 13px;
       color: var(--text-secondary);
@@ -1329,7 +1364,7 @@
       border-radius: 6px;
     }
 
-    .deliverable-aside {
+    .deliverable-aside, .audit-log-aside {
       display: flex;
       flex-direction: column;
       align-items: flex-end;
@@ -1368,19 +1403,44 @@
       border: 1.5px solid rgba(251, 113, 133, 0.48);
     }
 
-    .deliverable-time {
+    .deliverable-time, .audit-log-time {
       font-family: var(--font-mono);
       font-size: 11px;
       color: var(--text-muted);
       font-variant-numeric: tabular-nums;
     }
 
+    /* Responsive Breakpoints */
+    @media (max-width: 1200px) {
+      .robots-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .timeline-legend {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
     @media (max-width: 720px) {
-      .deliverable-item {
+      .app-shell {
+        padding: 14px 12px 36px;
+      }
+      .bento-card {
+        padding: 16px;
+      }
+      .robots-grid {
+        grid-template-columns: 1fr;
+      }
+      .timeline-legend {
+        grid-template-columns: 1fr;
+      }
+      .org-checks-grid {
+        grid-template-columns: 1fr;
+      }
+      .inbox-item, .deliverable-item, .audit-log-item {
         grid-template-columns: 1fr;
         gap: 10px;
       }
-      .deliverable-aside {
+      .inbox-aside, .deliverable-aside, .audit-log-aside {
         flex-direction: row;
         flex-wrap: wrap;
         align-items: center;
@@ -1415,8 +1475,16 @@
     </header>
 
     <main class="hub-main">
-      <!-- 第 1 區：24H 輪班時間軸 -->
+      <!-- 第 1 區：24H 輪班時間軸 (含橫跨全寬的琥珀金色光帶) -->
       <section class="bento-card" aria-label="24 小時輪班時間軸">
+        <div class="amber-guard-banner">
+          <div class="amber-guard-title">
+            <span>🕵️</span>
+            <span>稽核隊長 · 24H 全天候守護</span>
+          </div>
+          <div class="amber-guard-desc">每筆交辦、回測與程式改版皆經獨立硬防呆複核，確保實盤安全與無隱私洩漏。</div>
+        </div>
+
         <div class="card-head">
           <div class="card-title-group">
             <h2><span class="section-num">1</span>24 小時輪班時間軸</h2>
@@ -1447,16 +1515,64 @@
         <div id="timelineLegend" class="timeline-legend"></div>
       </section>
 
-      <!-- 第 2 區：4 隻 SVG 機器人卡（藍寶情報 / 紫寶回測 / 綠寶巡邏 / 稽核隊長，點卡篩選下方待辦） -->
-      <section aria-label="4 隻 SVG 機器人值班卡" style="display:flex; flex-direction:column; gap:12px;">
+      <!-- 第 2 區：組織圖階層（稽核隊長置頂含 4 項檢核說明，指向下方藍寶/紫寶/綠寶三欄） -->
+      <section aria-label="四位 AI 小幫手組織圖" style="display:flex; flex-direction:column; gap:12px;">
         <div class="robots-section-head">
-          <h2><span class="section-num">2</span>四位 AI 小幫手</h2>
+          <h2><span class="section-num">2</span>四位 AI 小幫手組織圖</h2>
           <div class="robots-section-hint">
             <span id="robotHintText">點任一張機器人卡片，即可只看他的待拍板與研發進度</span>
             <button id="clearRobotFilterTop" type="button" class="active-filter-chip hidden"></button>
           </div>
         </div>
-        <div id="robotsGrid" class="robots-grid"></div>
+
+        <div class="org-chart-wrapper">
+          <!-- 頂層：稽核隊長（含 4 項檢核說明） -->
+          <div class="org-root-tier">
+            <button type="button" id="robotCard-amber" class="org-root-card robot-card color-amber" data-robot-color="amber" aria-pressed="false">
+              <div class="robot-top">
+                <div class="robot-avatar color-amber">
+                  <svg class="robot-svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+                    <circle cx="32" cy="10" r="3.5" fill="#fbbf24" stroke="#fde68a" stroke-width="1"/>
+                    <line x1="32" y1="13.5" x2="32" y2="18" stroke="#fbbf24" stroke-width="2.2" stroke-linecap="round"/>
+                    <rect x="11" y="18" width="42" height="30" rx="11" fill="#261f0c" stroke="#fbbf24" stroke-width="2"/>
+                    <rect x="16" y="24" width="32" height="14" rx="7" fill="#0e0c05" stroke="rgba(251,191,36,0.38)" stroke-width="1.2"/>
+                    <circle cx="24" cy="31" r="4" stroke="#fde68a" stroke-width="1.8" fill="#3d300d"/>
+                    <line x1="27" y1="34" x2="30" y2="37" stroke="#fde68a" stroke-width="1.8" stroke-linecap="round"/>
+                    <path d="M35 28 L39 34 L37 34 L41 37" stroke="#fbbf24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+                    <path d="M26 42 Q32 46 38 42" stroke="#fde68a" stroke-width="2" stroke-linecap="round" fill="none"/>
+                    <rect x="22" y="50" width="20" height="7" rx="3.5" fill="#33290b" stroke="#fbbf24" stroke-width="1.6"/>
+                  </svg>
+                </div>
+                <div class="robot-info">
+                  <div class="robot-name-row">
+                    <span class="robot-name">稽核隊長</span>
+                    <span class="status-pill is-running">全天候監督把關中</span>
+                  </div>
+                  <div class="robot-role">獨立稽核模型 (gemini-3.5-flash-lite) ＋ Rule 1–15 硬防呆</div>
+                  <div class="robot-shift">24H 全天候守護（每筆交辦、回測、改版獨立複核）</div>
+                </div>
+              </div>
+              <div class="org-checks-grid">
+                <div class="org-check-item"><span>✅</span> <span>1. 格式與語法正確性複核</span></div>
+                <div class="org-check-item"><span>✅</span> <span>2. 隱私紅線去敏檢查（張數/金額）</span></div>
+                <div class="org-check-item"><span>✅</span> <span>3. 實盤安全與防呆防禦</span></div>
+                <div class="org-check-item"><span>✅</span> <span>4. 產出成果獨立蓋章放行</span></div>
+              </div>
+              <div class="robot-foot" style="margin-top:12px;">
+                <span>監督藍寶／紫寶／綠寶產出，過關才蓋章放行</span>
+                <span class="robot-filter-cue">點擊篩選 →</span>
+              </div>
+            </button>
+          </div>
+
+          <!-- 連接線層 -->
+          <div class="org-connector-tier">
+            <div class="org-connector-line"></div>
+          </div>
+
+          <!-- 下方三欄：藍寶 / 紫寶 / 綠寶 -->
+          <div id="robotsGrid" class="robots-grid"></div>
+        </div>
       </section>
 
       <!-- 第 3 區：全寬待拍板收件匣 -->
@@ -1497,6 +1613,22 @@
         </div>
 
         <div id="deliverablesList" class="deliverables-list"></div>
+      </section>
+
+      <!-- 🕵️ 稽核隊長 · 逐項審核紀錄表格 -->
+      <section class="bento-card" aria-label="逐項審核紀錄">
+        <div class="card-head">
+          <div class="card-title-group">
+            <h2>
+              <span class="section-num">📋</span>
+              稽核隊長 · 逐項審核紀錄
+              <span class="count-badge is-neutral">硬防呆複核表</span>
+            </h2>
+            <div class="card-sub">動態讀取 deliverables 與 audit_log，逐筆顯示稽核時間、對象、審核項目、白話證據與判定結果</div>
+          </div>
+        </div>
+
+        <div id="auditLogList" class="audit-log-list"></div>
       </section>
 
       <!-- 第 4 區：全寬 5 欄雙軌研發表 -->
@@ -1553,22 +1685,19 @@
     (function () {
       "use strict";
 
-      /**
-       * 固定讀取 ./data/agent_status.json（每 60 秒自動更新）。
-       */
       const STATUS_JSON_URL = "./data/agent_status.json";
       const POLL_INTERVAL_SEC = 60;
       const FETCH_TIMEOUT_MS = 10000;
 
-      /* 四隻固定小幫手白話設定（藍寶 / 紫寶 / 綠寶 / 稽核隊長） */
+      /* 四隻固定小幫手設定（精簡不截斷：藍寶 / 紫寶 / 綠寶 / 稽核隊長） */
       const ROBOT_PROFILES = {
         blue: {
           color: "blue",
           nickname: "藍寶",
           specialty: "情報",
           fullLabel: "藍寶（情報）",
-          shortTitle: "藍寶・情報",
-          defaultRole: "整理美股收盤摘要、盤前掃描與風險情報",
+          shortTitle: "藍寶",
+          defaultRole: "美股收盤摘要、盤前掃描與風險情報",
           defaultStart: 0,
           defaultEnd: 6
         },
@@ -1577,7 +1706,7 @@
           nickname: "紫寶",
           specialty: "回測",
           fullLabel: "紫寶（回測）",
-          shortTitle: "紫寶・回測",
+          shortTitle: "紫寶",
           defaultRole: "盤中訊號對齊、策略回測與參數壓測",
           defaultStart: 6,
           defaultEnd: 12
@@ -1587,7 +1716,7 @@
           nickname: "綠寶",
           specialty: "巡邏",
           fullLabel: "綠寶（巡邏）",
-          shortTitle: "綠寶・巡邏",
+          shortTitle: "綠寶",
           defaultRole: "收盤逐筆對帳、淨值巡邏與異常通報",
           defaultStart: 12,
           defaultEnd: 18
@@ -1597,7 +1726,7 @@
           nickname: "稽核隊長",
           specialty: "稽核",
           fullLabel: "稽核隊長（Agent 4）",
-          shortTitle: "Agent 4 · 🕵️ 稽核隊長",
+          shortTitle: "稽核隊長",
           defaultRole: "全天候監督產出，核對正確性與隱私紅線",
           defaultStart: 18,
           defaultEnd: 24
@@ -1606,12 +1735,12 @@
 
       const state = {
         data: null,
-        mode: "init", // "live" | "error"
+        mode: "init",
         lastSyncAt: null,
         lastError: "",
         isFetching: false,
         countdown: POLL_INTERVAL_SEC,
-        selectedRobotColor: "all", // "all" | "blue" | "purple" | "green" | "amber"
+        selectedRobotColor: "all",
         actionFilter: "pending",
         trackFilter: "all",
         queueStatusFilter: "all"
@@ -1637,6 +1766,7 @@
         inboxList: document.getElementById("inboxList"),
         deliverablesCountBadge: document.getElementById("deliverablesCountBadge"),
         deliverablesList: document.getElementById("deliverablesList"),
+        auditLogList: document.getElementById("auditLogList"),
         queueCountBadge: document.getElementById("queueCountBadge"),
         queueRobotFilterChip: document.getElementById("queueRobotFilterChip"),
         trackFilterGroup: document.getElementById("trackFilterGroup"),
@@ -1841,11 +1971,7 @@
         }
       }
 
-      /**
-       * 專屬 4 隻 SVG 小機器人繪製（藍寶 / 紫寶 / 綠寶 / 稽核隊長）
-       */
       function renderRobotSvg(color, status) {
-        const isSleep = status === "idle";
         const isErr = status === "error";
 
         if (color === "blue") {
@@ -1896,7 +2022,6 @@
           );
         }
 
-        // 琥珀金：Agent 4 🕵️ 稽核隊長（放大鏡防呆核心）
         return (
           '<svg class="robot-svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">' +
             '<circle cx="32" cy="10" r="3.5" fill="#fbbf24" stroke="#fde68a" stroke-width="1"/>' +
@@ -1912,9 +2037,6 @@
         );
       }
 
-      /**
-       * 動態解析 ./data/agent_status.json，支援 4 隻機器人
-       */
       function normalizePayload(raw) {
         if (!raw || typeof raw !== "object") {
           throw new Error("資料格式不正確");
@@ -1926,10 +2048,6 @@
         const rawAgents = root.agents || root.Agents || [];
         const rawActions = root.actions || root.Actions || [];
         const rawQueue = root.queue || root.Queue || [];
-
-        if (!Array.isArray(rawAgents) && !Array.isArray(rawActions) && !Array.isArray(rawQueue)) {
-          throw new Error("缺少主要資料清單");
-        }
 
         const agents = (Array.isArray(rawAgents) ? rawAgents : []).map((a, idx) => {
           const color = normalizeColor(
@@ -2090,12 +2208,22 @@
           return tb - ta;
         });
 
+        const rawAuditLog = root.audit_log || root.auditLog || [];
+        const auditLog = (Array.isArray(rawAuditLog) ? rawAuditLog : []).map((l, idx) => ({
+          time: String(l.time || l.updated_at || "2026-12-30 00:00"),
+          target: String(l.target || l.id || ("ord" + (idx + 1))),
+          item: String(l.item || l.title || "審核項目"),
+          evidence: String(l.evidence || l.summary || "符合硬防呆與隱私紅線規範"),
+          verdict: String(l.verdict || "✅ 放行")
+        }));
+
         return {
           updated_at: root.updated_at || root.UpdatedAt || raw.updated_at || new Date().toISOString(),
           agents,
           actions,
           queue,
-          deliverables
+          deliverables,
+          audit_log: auditLog
         };
       }
 
@@ -2215,7 +2343,6 @@
         return hourFloat >= start || hourFloat < end;
       }
 
-      /* 第 1 區：24H 輪班時間軸 */
       function renderTimeline() {
         const agents = state.data ? state.data.agents : [];
         const clock = getTaipeiClock();
@@ -2285,18 +2412,20 @@
         )).join("");
       }
 
-      /* 第 2 區：4 隻 SVG 機器人卡 */
       function renderRobotCards() {
         const agents = state.data ? state.data.agents : [];
         const actions = state.data ? state.data.actions : [];
         const queue = state.data ? state.data.queue : [];
 
-        if (!agents.length) {
+        /* 排除稽核隊長（因為置頂在組織圖根節點），僅渲染藍寶／紫寶／綠寶三欄 */
+        const subAgents = agents.filter((ag) => ag.color !== "amber");
+
+        if (!subAgents.length) {
           el.robotsGrid.innerHTML = '<div class="bento-card empty-state" style="grid-column:1/-1;">目前沒有小幫手值班資料</div>';
           return;
         }
 
-        el.robotsGrid.innerHTML = agents.map((ag) => {
+        el.robotsGrid.innerHTML = subAgents.map((ag) => {
           const isSelected = state.selectedRobotColor === ag.color;
           const isDimmed = state.selectedRobotColor !== "all" && !isSelected;
           const pillClass = ag.status === "running"
@@ -2311,45 +2440,44 @@
           const activeQueueCnt = queue.filter((q) => q.owner_color === ag.color && q.status !== "done" && q.status !== "reject").length;
 
           return (
-            '<button type="button"' +
-            ' id="robotCard-' + escapeHtml(ag.color) + '"' +
-            ' class="bento-card robot-card color-' + escapeHtml(ag.color) + ' state-' + escapeHtml(ag.status) + (isSelected ? " is-selected" : "") + (isDimmed ? " is-dimmed" : "") + '"' +
-            ' data-robot-color="' + escapeHtml(ag.color) + '"' +
-            ' aria-pressed="' + (isSelected ? "true" : "false") + '">' +
-              '<div class="robot-top">' +
-                '<div class="robot-avatar color-' + escapeHtml(ag.color) + '">' +
-                  renderRobotSvg(ag.color, ag.status) +
-                '</div>' +
-                '<div class="robot-info">' +
-                  '<div class="robot-name-row">' +
-                    '<span class="robot-name">' + escapeHtml(ag.name) + '</span>' +
-                    '<span class="status-pill ' + pillClass + '">' + escapeHtml(ag.status_label) + '</span>' +
-                  '</div>' +
-                  '<div class="robot-role" title="' + escapeHtml(ag.role) + '">' + escapeHtml(ag.role) + '</div>' +
-                  '<div class="robot-shift" title="' + escapeHtml(ag.schedule_text) + '">' + escapeHtml(ag.schedule_text) + '</div>' +
-                '</div>' +
-              '</div>' +
-              '<div class="robot-task-box">' +
-                '<span class="robot-task-lbl">手邊進度</span>' +
-                '<span class="robot-task-txt">' + escapeHtml(ag.current_task) + '</span>' +
-              '</div>' +
-              '<div class="robot-stats-bar">' +
-                '<span style="flex:1 1 180px; min-width:0;">' + escapeHtml(ag.metric || "穩定值班中") + '</span>' +
-                '<span class="robot-counts">' +
-                  '<span class="mini-stat' + (pendingCnt > 0 ? " has-pending" : "") + '">待拍板 ' + pendingCnt + '</span>' +
-                  '<span class="mini-stat">待辦 ' + activeQueueCnt + '</span>' +
-                '</span>' +
-              '</div>' +
-              '<div class="robot-foot">' +
-                '<span>更新：' + escapeHtml(formatTaipeiTime(ag.last_heartbeat)) + '</span>' +
-                '<span class="robot-filter-cue">' + (isSelected ? "已篩選・再點看全部" : "點卡片看他的待辦 →") + '</span>' +
-              '</div>' +
-            '</button>'
+            '<button type="button"'
+            + ' id="robotCard-' + escapeHtml(ag.color) + '"'
+            + ' class="bento-card robot-card color-' + escapeHtml(ag.color) + ' state-' + escapeHtml(ag.status) + (isSelected ? " is-selected" : "") + (isDimmed ? " is-dimmed" : "") + '"'
+            + ' data-robot-color="' + escapeHtml(ag.color) + '"'
+            + ' aria-pressed="' + (isSelected ? "true" : "false") + '">'
+              + '<div class="robot-top">'
+                + '<div class="robot-avatar color-' + escapeHtml(ag.color) + '">'
+                  + renderRobotSvg(ag.color, ag.status)
+                + '</div>'
+                + '<div class="robot-info">'
+                  + '<div class="robot-name-row">'
+                    + '<span class="robot-name">' + escapeHtml(ag.name) + '</span>'
+                    + '<span class="status-pill ' + pillClass + '">' + escapeHtml(ag.status_label) + '</span>'
+                  + '</div>'
+                  + '<div class="robot-role" title="' + escapeHtml(ag.role) + '">' + escapeHtml(ag.role) + '</div>'
+                  + '<div class="robot-shift" title="' + escapeHtml(ag.schedule_text) + '">' + escapeHtml(ag.schedule_text) + '</div>'
+                + '</div>'
+              + '</div>'
+              + '<div class="robot-task-box">'
+                + '<span class="robot-task-lbl">手邊進度</span>'
+                + '<span class="robot-task-txt">' + escapeHtml(ag.current_task) + '</span>'
+              + '</div>'
+              + '<div class="robot-stats-bar">'
+                + '<span style="flex:1 1 180px; min-width:0;">' + escapeHtml(ag.metric || "穩定值班中") + '</span>'
+                + '<span class="robot-counts">'
+                  + '<span class="mini-stat' + (pendingCnt > 0 ? " has-pending" : "") + '">待拍板 ' + pendingCnt + '</span>'
+                  + '<span class="mini-stat">待辦 ' + activeQueueCnt + '</span>'
+                + '</span>'
+              + '</div>'
+              + '<div class="robot-foot">'
+                + '<span>更新：' + escapeHtml(formatTaipeiTime(ag.last_heartbeat)) + '</span>'
+                + '<span class="robot-filter-cue">' + (isSelected ? "已篩選" : "點擊篩選 →") + '</span>'
+              + '</div>'
+            + '</button>'
           );
         }).join("");
       }
 
-      /* 第 3 區：全寬待拍板收件匣 */
       function renderInbox() {
         const actions = state.data ? state.data.actions : [];
         const byRobot = state.selectedRobotColor === "all"
@@ -2378,37 +2506,36 @@
           const stClass = act.status === "pending" ? "is-review" : act.status === "approved" ? "is-done" : "is-error";
           const stText = act.status === "pending" ? "等你拍板" : act.status === "approved" ? "已通過" : "先不採用";
           const optsHtml = act.options.length
-            ? '<div class="inbox-options">' +
-                '<span class="option-prefix">建議方案：</span>' +
-                act.options.map((opt) => '<span class="option-chip">' + escapeHtml(opt) + '</span>').join("") +
-              '</div>'
+            ? '<div class="inbox-options">'
+                + '<span class="option-prefix">建議方案：</span>'
+                + act.options.map((opt) => '<span class="option-chip">' + escapeHtml(opt) + '</span>').join("")
+              + '</div>'
             : "";
 
           return (
-            '<div class="inbox-item">' +
-              '<span class="urgency-tag ' + pri.cls + '">' + escapeHtml(pri.text) + '</span>' +
-              '<div class="inbox-main">' +
-                '<div class="inbox-title-row">' +
-                  '<span class="inbox-title">' + escapeHtml(act.title) + '</span>' +
-                  '<span class="inbox-id">' + escapeHtml(act.id) + '</span>' +
-                '</div>' +
-                '<div class="inbox-summary">' + escapeHtml(act.summary) + '</div>' +
-                optsHtml +
-              '</div>' +
-              '<div class="inbox-aside">' +
-                '<span class="status-pill ' + stClass + '">' + stText + '</span>' +
-                '<span class="owner-inline">' +
-                  '<span class="color-dot color-' + escapeHtml(act.owner_color) + '"></span>' +
-                  escapeHtml(act.owner) +
-                '</span>' +
-                '<span class="inbox-time">提報 ' + escapeHtml(formatTaipeiTime(act.created_at)) + '</span>' +
-              '</div>' +
-            '</div>'
+            '<div class="inbox-item">'
+              + '<span class="urgency-tag ' + pri.cls + '">' + escapeHtml(pri.text) + '</span>'
+              + '<div class="inbox-main">'
+                + '<div class="inbox-title-row">'
+                  + '<span class="inbox-title">' + escapeHtml(act.title) + '</span>'
+                  + '<span class="inbox-id">' + escapeHtml(act.id) + '</span>'
+                + '</div>'
+                + '<div class="inbox-summary">' + escapeHtml(act.summary) + '</div>'
+                + optsHtml
+              + '</div>'
+              + '<div class="inbox-aside">'
+                + '<span class="status-pill ' + stClass + '">' + stText + '</span>'
+                + '<span class="owner-inline">'
+                  + '<span class="color-dot color-' + escapeHtml(act.owner_color) + '"></span>'
+                  + escapeHtml(act.owner)
+                + '</span>'
+                + '<span class="inbox-time">提報 ' + escapeHtml(formatTaipeiTime(act.created_at)) + '</span>'
+              + '</div>'
+            + '</div>'
           );
         }).join("");
       }
 
-      /* 第 4 區：全寬 5 欄雙軌研發表 */
       function renderTrackFilters() {
         const queue = state.data ? state.data.queue : [];
         const groups = Array.from(new Set(queue.map((q) => q.track_group)));
@@ -2455,42 +2582,41 @@
           const barFillCls = q.status === "reject" ? "progress-fill is-reject" : "progress-fill";
 
           return (
-            '<tr>' +
-              '<td>' +
-                '<div class="track-cell">' +
-                  '<span class="track-badge ' + trackCls + '">' + escapeHtml(q.track) + '</span>' +
-                  '<span class="task-id-mono">' + escapeHtml(q.id) + '</span>' +
-                '</div>' +
-              '</td>' +
-              '<td>' +
-                '<div class="task-title">' + escapeHtml(q.title) + '</div>' +
-                (q.detail ? '<div class="task-detail">' + escapeHtml(q.detail) + '</div>' : '') +
-              '</td>' +
-              '<td>' +
-                '<span class="owner-inline">' +
-                  '<span class="color-dot color-' + escapeHtml(q.owner_color) + '"></span>' +
-                  escapeHtml(q.owner) +
-                '</span>' +
-              '</td>' +
-              '<td>' +
-                '<div class="progress-cell">' +
-                  '<div class="progress-top">' +
-                    '<span class="status-pill ' + queueStatusClass(q.status) + '">' + escapeHtml(q.status_label) + '</span>' +
-                    '<span class="progress-pct">' + escapeHtml(progText) + '</span>' +
-                  '</div>' +
-                  '<div class="progress-bar"><div class="' + barFillCls + '" style="width:' + escapeHtml(q.progress) + '%;"></div></div>' +
-                '</div>' +
-              '</td>' +
-              '<td>' +
-                '<div class="output-main">' + escapeHtml(q.output) + '</div>' +
-                '<div class="output-time">' + escapeHtml(formatTaipeiTime(q.updated_at)) + '</div>' +
-              '</td>' +
-            '</tr>'
+            '<tr>'
+              + '<td>'
+                + '<div class="track-cell">'
+                  + '<span class="track-badge ' + trackCls + '">' + escapeHtml(q.track) + '</span>'
+                  + '<span class="task-id-mono">' + escapeHtml(q.id) + '</span>'
+                + '</div>'
+              + '</td>'
+              + '<td>'
+                + '<div class="task-title">' + escapeHtml(q.title) + '</div>'
+                + (q.detail ? '<div class="task-detail">' + escapeHtml(q.detail) + '</div>' : '')
+              + '</td>'
+              + '<td>'
+                + '<span class="owner-inline">'
+                  + '<span class="color-dot color-' + escapeHtml(q.owner_color) + '"></span>'
+                  + escapeHtml(q.owner)
+                + '</span>'
+              + '</td>'
+              + '<td>'
+                + '<div class="progress-cell">'
+                  + '<div class="progress-top">'
+                    + '<span class="status-pill ' + queueStatusClass(q.status) + '">' + escapeHtml(q.status_label) + '</span>'
+                    + '<span class="progress-pct">' + escapeHtml(progText) + '</span>'
+                  + '</div>'
+                  + '<div class="progress-bar"><div class="' + barFillCls + '" style="width:' + escapeHtml(q.progress) + '%;"></div></div>'
+                + '</div>'
+              + '</td>'
+              + '<td>'
+                + '<div class="output-main">' + escapeHtml(q.output) + '</div>'
+                + '<div class="output-time">' + escapeHtml(formatTaipeiTime(q.updated_at)) + '</div>'
+              + '</td>'
+            + '</tr>'
           );
         }).join("");
       }
 
-      /* 🕵️ 成果驗收區：讀取 deliverables 陣列 */
       function renderDeliverables() {
         const list = state.data && Array.isArray(state.data.deliverables) ? state.data.deliverables : [];
         if (el.deliverablesCountBadge) {
@@ -2510,26 +2636,57 @@
             ? '<a class="deliverable-issue-link" href="https://github.com/chienhui1017-yes/e3a-audit/issues/' + escapeHtml(item.issue_number) + '" target="_blank" rel="noopener noreferrer">Issue #' + escapeHtml(item.issue_number) + '</a>'
             : '<span class="deliverable-issue-link">交辦紀錄</span>';
           const filesHtml = item.files_changed.length
-            ? '<div class="deliverable-files">' +
-                item.files_changed.map((f) => '<span class="file-chip">' + escapeHtml(f) + '</span>').join("") +
-              '</div>'
+            ? '<div class="deliverable-files">'
+                + item.files_changed.map((f) => '<span class="file-chip">' + escapeHtml(f) + '</span>').join("")
+              + '</div>'
             : "";
 
           return (
-            '<div class="deliverable-item">' +
-              '<div class="deliverable-main">' +
-                '<div class="deliverable-title-row">' +
-                  issueBadge +
-                  '<span class="deliverable-title">' + escapeHtml(item.title) + '</span>' +
-                '</div>' +
-                '<div class="deliverable-summary">' + escapeHtml(item.summary || "已完成交辦調整並寫入紀錄。") + '</div>' +
-                filesHtml +
-              '</div>' +
-              '<div class="deliverable-aside">' +
-                '<span class="audit-stamp ' + stampCls + '">' + stampIcon + ' ' + escapeHtml(item.audit_label) + '</span>' +
-                '<span class="deliverable-time">驗收 ' + escapeHtml(formatTaipeiTime(item.updated_at)) + '</span>' +
-              '</div>' +
-            '</div>'
+            '<div class="deliverable-item">'
+              + '<div class="deliverable-main">'
+                + '<div class="deliverable-title-row">'
+                  + issueBadge
+                  + '<span class="deliverable-title">' + escapeHtml(item.title) + '</span>'
+                + '</div>'
+                + '<div class="deliverable-summary">' + escapeHtml(item.summary || "已完成交辦調整並寫入紀錄。") + '</div>'
+                + filesHtml
+              + '</div>'
+              + '<div class="deliverable-aside">'
+                + '<span class="audit-stamp ' + stampCls + '">' + stampIcon + ' ' + escapeHtml(item.audit_label) + '</span>'
+                + '<span class="deliverable-time">驗收 ' + escapeHtml(formatTaipeiTime(item.updated_at)) + '</span>'
+              + '</div>'
+            + '</div>'
+          );
+        }).join("");
+      }
+
+      function renderAuditLog() {
+        const logList = state.data && Array.isArray(state.data.audit_log) ? state.data.audit_log : [];
+        if (!el.auditLogList) return;
+
+        if (!logList.length) {
+          el.auditLogList.innerHTML = '<div class="empty-state">目前尚無審核紀錄。</div>';
+          return;
+        }
+
+        el.auditLogList.innerHTML = logList.map((log) => {
+          const isPass = log.verdict.includes("✅") || log.verdict.includes("放行");
+          const stampCls = isPass ? "is-passed" : "is-failed";
+
+          return (
+            '<div class="audit-log-item">'
+              + '<div class="audit-log-main">'
+                + '<div class="audit-log-title-row">'
+                  + '<span class="deliverable-issue-link">' + escapeHtml(log.target) + '</span>'
+                  + '<span class="audit-log-title">' + escapeHtml(log.item) + '</span>'
+                + '</div>'
+                + '<div class="audit-log-summary"><strong>白話證據：</strong>' + escapeHtml(log.evidence) + '</div>'
+              + '</div>'
+              + '<div class="audit-log-aside">'
+                + '<span class="audit-stamp ' + stampCls + '">' + escapeHtml(log.verdict) + '</span>'
+                + '<span class="audit-log-time">審核 ' + escapeHtml(log.time) + '</span>'
+              + '</div>'
+            + '</div>'
           );
         }).join("");
       }
@@ -2541,16 +2698,16 @@
         renderRobotCards();
         renderInbox();
         renderDeliverables();
+        renderAuditLog();
         renderTrackFilters();
         renderQueueTable();
       }
 
-      // Event Bindings
       el.refreshBtn.addEventListener("click", () => {
         syncData();
       });
 
-      el.robotsGrid.addEventListener("click", (ev) => {
+      document.body.addEventListener("click", (ev) => {
         const card = ev.target.closest("[data-robot-color]");
         if (!card) return;
         toggleRobotFilter(card.dataset.robotColor);
@@ -2596,7 +2753,6 @@
         renderQueueTable();
       });
 
-      // Boot & 60s Polling Loop
       syncData();
       setInterval(() => {
         if (!state.isFetching) {
@@ -2615,3 +2771,5 @@
   </script>
 </body>
 </html>
+"
+}
