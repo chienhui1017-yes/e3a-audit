@@ -55,7 +55,7 @@ jobs:
           from datetime import datetime, timezone, timedelta
 
           ALLOWED_FILES = {"agent-hub.html", "data/agent_status.json"}
-          MODEL = "gemini-2.5-flash"
+          MODEL = "gemini-3.5-flash-lite"
           MAX_ATTEMPTS = 2  # 初次執行 + 稽核不過最多重做 1 次
           REPORT_PATH = "/tmp/ai_auto_dev_report.md"
           THREE_LINE_PATH = "/tmp/ai_auto_dev_3lines.txt"

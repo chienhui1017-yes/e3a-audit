@@ -57,7 +57,7 @@ jobs:
           SPREADSHEET_ID = os.environ["SPREADSHEET_ID"].strip()
           TARGET_TABS = ["Agents", "Actions", "Queue", "Orders"]
           SHEETS_SCOPES = ["https://www.googleapis.com/auth/spreadsheets"]
-          GEMINI_MODEL = "gemini-2.5-flash"
+          GEMINI_MODEL = "gemini-3.5-flash-lite"
           MAX_AUDIT_ATTEMPTS = 2
 
           TZ_TW = timezone(timedelta(hours=8))
@@ -201,7 +201,7 @@ jobs:
                       "responseSchema": response_schema,
                   },
               }
-              base_url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
+              base_url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"
               req = urllib.request.Request(
                   f"{base_url}?key={urllib.parse.quote(key, safe='')}",
                   data=json.dumps(payload).encode("utf-8"),
