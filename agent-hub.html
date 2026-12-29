@@ -530,6 +530,7 @@
     .color-dot.color-blue { background: var(--bot-blue); box-shadow: 0 0 7px var(--bot-blue-glow); }
     .color-dot.color-purple { background: var(--bot-purple); box-shadow: 0 0 7px var(--bot-purple-glow); }
     .color-dot.color-green { background: var(--bot-green); box-shadow: 0 0 7px var(--bot-green-glow); }
+    .color-dot.color-neutral { background: #94a3b8; }
 
     /* =====================================================================
        SECTION 2: 3 隻 SVG 機器人卡（點卡篩選下方待辦）
@@ -1198,6 +1199,16 @@
       transition: width 0.5s ease;
     }
 
+    .progress-fill.is-reject {
+      background: rgba(251, 113, 133, 0.7);
+    }
+
+    .count-badge.is-neutral {
+      background: rgba(148, 163, 184, 0.12);
+      color: #cbd5e1;
+      border-color: rgba(148, 163, 184, 0.24);
+    }
+
     .output-main {
       font-size: 12.5px;
       color: var(--text-secondary);
@@ -1370,7 +1381,11 @@
       <section class="bento-card" aria-label="5 欄雙軌研發進度表">
         <div class="card-head">
           <div class="card-title-group">
-            <h2><span class="section-num">4</span>雙軌研發進度表</h2>
+            <h2>
+              <span class="section-num">4</span>
+              雙軌研發進度表
+              <span id="queueCountBadge" class="count-badge is-neutral">共 0 筆</span>
+            </h2>
             <div class="card-sub">雙線並行：一邊穩定顧好現有實盤，一邊持續打磨新版本策略</div>
           </div>
           <div class="filter-bar">
@@ -1380,10 +1395,11 @@
             </div>
             <select id="queueStatusSelect" class="filter-select" aria-label="進度篩選">
               <option value="all">全部狀態</option>
+              <option value="queued">排隊中</option>
               <option value="running">進行中</option>
               <option value="review">等你驗收</option>
-              <option value="queued">排隊中</option>
               <option value="done">已完成</option>
+              <option value="reject">已淘汰（REJECT）</option>
             </select>
           </div>
         </div>
@@ -1406,7 +1422,7 @@
     </main>
 
     <footer class="footer-note">
-      <span id="endpointSummary">目前顯示離線備份資料（agent_status.json）</span>
+      <span id="endpointSummary">正在連線雲端資料…</span>
       <span>每 60 秒自動同步一次・台北時間（UTC+8）</span>
     </footer>
   </div>
@@ -1419,7 +1435,7 @@
        * 完整保留 GAS ?action=agent_status 60 秒同步與 ./agent_status.json 備援機制。
        * 可直接填入正式 GAS Web App 網址，或透過網址列 ?gas=<URL>／右上角「設定資料網址」動態覆寫。
        */
-      const DEFAULT_GAS_URL = "";
+      const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbyIkFz-B7y2Z4us3zTnh3q18nyurZi6g4S4e1zntwpmn5rMUfnBokPR5MsY3K-HPgg0/exec";
       const FALLBACK_JSON_URL = "./agent_status.json";
       const STORAGE_GAS_KEY = "e3a_agent_hub_gas_url";
       const POLL_INTERVAL_SEC = 60;
@@ -1495,6 +1511,7 @@
         pendingCountBadge: document.getElementById("pendingCountBadge"),
         inboxRobotFilterChip: document.getElementById("inboxRobotFilterChip"),
         inboxList: document.getElementById("inboxList"),
+        queueCountBadge: document.getElementById("queueCountBadge"),
         queueRobotFilterChip: document.getElementById("queueRobotFilterChip"),
         trackFilterGroup: document.getElementById("trackFilterGroup"),
         queueStatusSelect: document.getElementById("queueStatusSelect"),
@@ -1536,11 +1553,30 @@
         }
       }
 
+      function matchRobotColor(raw) {
+        const s = String(raw || "").trim().toLowerCase();
+        if (!s) return "";
+        if (
+          s.includes("blue") || s.includes("sky") ||
+          s.includes("藍") || s.includes("情報") || s.includes("情資") ||
+          /\b(agent\s*1|agent1|a1)\b/.test(s)
+        ) return "blue";
+        if (
+          s.includes("purple") || s.includes("violet") ||
+          s.includes("紫") || s.includes("回測") || s.includes("研發") ||
+          /\b(agent\s*2|agent2|a2)\b/.test(s)
+        ) return "purple";
+        if (
+          s.includes("green") || s.includes("emerald") ||
+          s.includes("綠") || s.includes("巡邏") || s.includes("稽核") || s.includes("維運") ||
+          /\b(agent\s*3|agent3|a3)\b/.test(s)
+        ) return "green";
+        return "";
+      }
+
       function normalizeColor(raw, idx) {
-        const s = String(raw || "").toLowerCase();
-        if (s.includes("blue") || s.includes("藍") || s.includes("情報") || s.includes("情資")) return "blue";
-        if (s.includes("purple") || s.includes("violet") || s.includes("紫") || s.includes("回測") || s.includes("研發")) return "purple";
-        if (s.includes("green") || s.includes("emerald") || s.includes("綠") || s.includes("巡邏") || s.includes("稽核")) return "green";
+        const matched = matchRobotColor(raw);
+        if (matched) return matched;
         const fallbackOrder = ["blue", "purple", "green"];
         return fallbackOrder[idx % 3];
       }
@@ -1550,9 +1586,9 @@
       }
 
       function normalizeAgentStatus(raw) {
-        const s = String(raw || "").toLowerCase();
-        if (["running", "active", "working", "busy", "online", "運作中", "執行中", "正在忙"].includes(s)) return "running";
-        if (["standby", "ready", "waiting", "待命", "準備接班"].includes(s)) return "standby";
+        const s = String(raw || "").trim().toLowerCase();
+        if (["running", "active", "working", "busy", "online", "運作中", "執行中", "正在忙", "自動巡邏中"].includes(s)) return "running";
+        if (["standby", "ready", "waiting", "pending_setup", "pending", "待命", "準備接班", "待設定", "待啟動"].includes(s)) return "standby";
         if (["error", "failed", "blocked", "offline", "異常", "中斷", "遇到狀況"].includes(s)) return "error";
         return "idle";
       }
@@ -1567,8 +1603,9 @@
       }
 
       function normalizeQueueStatus(raw) {
-        const s = String(raw || "").toLowerCase();
-        if (["done", "completed", "finished", "已完成", "完成"].includes(s)) return "done";
+        const s = String(raw || "").trim().toLowerCase();
+        if (["done", "completed", "finished", "pass", "passed", "adopted", "已完成", "完成", "通過"].includes(s)) return "done";
+        if (["reject", "rejected", "failed", "drop", "dropped", "淘汰", "已淘汰"].includes(s)) return "reject";
         if (["running", "in_progress", "active", "進行中", "執行中"].includes(s)) return "running";
         if (["review", "pending_review", "verify", "待審閱", "審閱中", "等你驗收"].includes(s)) return "review";
         if (["blocked", "error", "受阻", "異常", "卡住"].includes(s)) return "error";
@@ -1578,6 +1615,7 @@
       function queueStatusLabel(status) {
         switch (status) {
           case "done": return "已完成";
+          case "reject": return "已淘汰";
           case "running": return "進行中";
           case "review": return "等你驗收";
           case "error": return "暫時卡住";
@@ -1588,6 +1626,7 @@
       function queueStatusClass(status) {
         switch (status) {
           case "done": return "is-done";
+          case "reject": return "is-error";
           case "running": return "is-running";
           case "review": return "is-review";
           case "error": return "is-error";
@@ -1595,17 +1634,25 @@
         }
       }
 
-      function normalizeActionStatus(raw) {
-        const s = String(raw || "").toLowerCase();
-        if (["approved", "done", "accepted", "已核准", "已拍板", "已通過"].includes(s)) return "approved";
+      function normalizeActionStatus(act) {
+        if (act && typeof act === "object") {
+          if (act.done === true || String(act.done).toLowerCase() === "true") return "approved";
+          if (act.done === false || String(act.done).toLowerCase() === "false") {
+            if (!act.status && !act.Status) return "pending";
+          }
+        }
+        const raw = (act && typeof act === "object") ? (act.status || act.Status) : act;
+        const s = String(raw || "").trim().toLowerCase();
+        if (["approved", "done", "accepted", "已核准", "已拍板", "已通過", "完成"].includes(s)) return "approved";
         if (["rejected", "declined", "cancelled", "已駁回", "已取消", "先不採用"].includes(s)) return "rejected";
         return "pending";
       }
 
       function priorityLabel(priority) {
-        const p = String(priority || "P1").toUpperCase();
-        if (p === "P0" || p === "URGENT" || p === "急件") return { text: "急件", cls: "p0" };
-        if (p === "P2" || p === "LOW" || p === "一般") return { text: "一般", cls: "p2" };
+        const raw = String(priority || "P1").trim();
+        const p = raw.toUpperCase();
+        if (p === "P0" || p === "URGENT" || p === "HIGH" || raw === "高" || raw === "急件") return { text: "急件", cls: "p0" };
+        if (p === "P2" || p === "LOW" || raw === "低" || raw === "一般") return { text: "一般", cls: "p2" };
         return { text: "重要", cls: "p1" };
       }
 
@@ -1615,7 +1662,7 @@
         let end = Number(item.relay_end ?? item.end_hour ?? item.shift_end);
 
         if (!Number.isFinite(start) || !Number.isFinite(end)) {
-          const str = String(item.shift || item.relay || item.window || item.schedule || "");
+          const str = String(item.shift || item.relay || item.window || "");
           const m = str.match(/(\d{1,2})(?::\d{2})?\s*[-~–—]\s*(\d{1,2})(?::\d{2})?/);
           if (m) {
             start = Number(m[1]);
@@ -1756,11 +1803,14 @@
       }
 
       /**
-       * 相容既有 GAS / agent_status.json 資料結構，並對齊 藍寶情報 / 紫寶回測 / 綠寶巡邏 稱呼
+       * 動態解析 GAS ?action=agent_status 或本地備援 JSON，不截斷任何 agents / actions / queue 資料
        */
       function normalizePayload(raw) {
         if (!raw || typeof raw !== "object") {
           throw new Error("資料格式不正確");
+        }
+        if (raw.ok === false) {
+          throw new Error(raw.error || "雲端端點回傳錯誤");
         }
         const root = raw.data && typeof raw.data === "object" && !Array.isArray(raw.data) ? raw.data : raw;
         const rawAgents = root.agents || root.Agents || [];
@@ -1772,53 +1822,69 @@
         }
 
         const agents = (Array.isArray(rawAgents) ? rawAgents : []).map((a, idx) => {
-          const color = normalizeColor(a.color || a.Color || a.led || a.LED || a.name || a.Name, idx);
+          const color = normalizeColor(
+            a.accent || a.color || a.Color || a.led || a.LED || a.id || a.short || a.name || a.Name,
+            idx
+          );
           const prof = getRobotProfile(color);
           const { start, end } = parseRelayWindow(a, color, idx);
           const rawName = String(a.name || a.Name || a.agent || a.Agent || "").trim();
           const hasRobotNick = /藍寶|紫寶|綠寶/.test(rawName);
           const displayName = hasRobotNick ? rawName : prof.shortTitle;
+          const status = normalizeAgentStatus(a.status || a.Status || a.state);
 
           return {
             id: String(a.id || a.ID || a.agent_id || ("agent-" + color)),
+            short: String(a.short || ""),
             raw_name: rawName || prof.shortTitle,
             name: displayName,
             nickname: prof.nickname,
             specialty: prof.specialty,
             full_label: prof.fullLabel,
-            role: String(a.role || a.Role || a.desc || a.description || prof.defaultRole),
+            role: String(a.engine || a.role || a.Role || a.desc || a.description || prof.defaultRole),
+            schedule_text: String(a.schedule || (formatHour(start) + "–" + formatHour(end))),
             color,
-            status: normalizeAgentStatus(a.status || a.Status || a.state),
+            status,
+            status_label: String(a.status_label || "").trim() || agentStatusLabel(status),
             current_task: String(a.current_task || a.task || a.Task || a.message || "目前待機中，等待下一次排程"),
             last_heartbeat: a.last_heartbeat || a.heartbeat || a.updated_at || a.UpdatedAt || "",
+            last_run: String(a.last_run || "").trim(),
             relay_start: start,
             relay_end: end,
-            metric: String(a.metric || a.Metric || a.summary || a.Summary || "")
+            metric: String(a.last_output || a.metric || a.Metric || a.summary || a.Summary || "")
           };
         });
 
         const agentColorLookup = new Map();
         agents.forEach((ag) => {
           agentColorLookup.set(ag.id.toLowerCase(), ag.color);
+          if (ag.short) agentColorLookup.set(ag.short.toLowerCase(), ag.color);
           agentColorLookup.set(ag.raw_name.toLowerCase(), ag.color);
           agentColorLookup.set(ag.name.toLowerCase(), ag.color);
           agentColorLookup.set(ag.nickname.toLowerCase(), ag.color);
         });
 
-        function inferOwnerColor(owner, explicitColor, idx) {
-          if (explicitColor) return normalizeColor(explicitColor, idx);
-          const key = String(owner || "").toLowerCase();
+        function inferOwnerColorStrict(owner, explicitColor) {
+          if (explicitColor) {
+            const m = matchRobotColor(explicitColor);
+            if (m) return m;
+          }
+          const direct = matchRobotColor(owner);
+          if (direct) return direct;
+          const key = String(owner || "").trim().toLowerCase();
+          if (!key) return "";
           if (agentColorLookup.has(key)) return agentColorLookup.get(key);
           for (const [k, c] of agentColorLookup.entries()) {
-            if (key && (key.includes(k) || k.includes(key))) return c;
+            if (k && (key.includes(k) || k.includes(key))) return c;
           }
-          return normalizeColor(owner, idx);
+          return "";
         }
 
         const actions = (Array.isArray(rawActions) ? rawActions : []).map((act, idx) => {
-          const rawOwner = String(act.owner || act.Owner || act.agent || act.Agent || "小幫手");
-          const ownerColor = inferOwnerColor(rawOwner, act.owner_color || act.color, idx);
-          const prof = getRobotProfile(ownerColor);
+          const rawOwner = String(act.owner || act.Owner || act.agent || act.Agent || "").trim();
+          const matchedColor = inferOwnerColorStrict(rawOwner, act.owner_color || act.color);
+          const ownerColor = matchedColor || "neutral";
+          const ownerLabel = matchedColor ? getRobotProfile(matchedColor).fullLabel : (rawOwner || "系統");
           const rawOpts = act.options || act.Options || act.choices;
           let options = [];
           if (Array.isArray(rawOpts)) {
@@ -1828,12 +1894,12 @@
           }
           return {
             id: String(act.id || act.ID || ("ACT-" + String(idx + 1).padStart(3, "0"))),
-            priority: String(act.priority || act.Priority || "P1").toUpperCase(),
+            priority: String(act.priority || act.Priority || "中"),
             title: String(act.title || act.Title || act.action || act.Action || "待確認項目"),
-            summary: String(act.summary || act.Summary || act.detail || act.Detail || act.note || ""),
-            owner: prof.fullLabel,
+            summary: String(act.detail || act.Detail || act.summary || act.Summary || act.note || ""),
+            owner: ownerLabel,
             owner_color: ownerColor,
-            status: normalizeActionStatus(act.status || act.Status),
+            status: normalizeActionStatus(act),
             created_at: act.created_at || act.CreatedAt || act.updated_at || act.UpdatedAt || "",
             options
           };
@@ -1841,23 +1907,39 @@
 
         const queue = (Array.isArray(rawQueue) ? rawQueue : []).map((q, idx) => {
           const status = normalizeQueueStatus(q.status || q.Status);
-          const rawProg = Number(q.progress ?? q.Progress ?? q.pct);
-          const progress = Number.isFinite(rawProg)
-            ? Math.max(0, Math.min(100, Math.round(rawProg)))
-            : (status === "done" ? 100 : status === "review" ? 85 : status === "running" ? 50 : 10);
-          const rawOwner = String(q.owner || q.Owner || q.agent || q.Agent || "小幫手");
-          const ownerColor = inferOwnerColor(rawOwner, q.owner_color || q.color, idx);
-          const prof = getRobotProfile(ownerColor);
+          const rawProgVal = q.progress ?? q.Progress ?? q.pct;
+          const hasProgress = rawProgVal !== undefined && rawProgVal !== null && rawProgVal !== "" && Number.isFinite(Number(rawProgVal));
+          const progress = hasProgress
+            ? Math.max(0, Math.min(100, Math.round(Number(rawProgVal))))
+            : (status === "done" || status === "reject" ? 100 : status === "review" ? 85 : status === "running" ? 50 : 0);
+
+          const rawOwner = String(q.owner || q.Owner || q.agent || q.Agent || "").trim();
+          const matchedColor = inferOwnerColorStrict(rawOwner, q.owner_color || q.color);
+          // Queue 研發排程若未指定 owner，預設歸屬「紫寶（回測）」夜間策略研發佇列
+          const ownerColor = matchedColor || "purple";
+          const ownerLabel = matchedColor
+            ? getRobotProfile(matchedColor).fullLabel
+            : (rawOwner || getRobotProfile("purple").fullLabel);
+
+          const rawTrack = String(q.track || q.Track || "").trim();
+          const trackLabel = String(q.track_label || rawTrack || (idx % 2 === 0 ? "軌道 A · 實盤維運" : "軌道 B · 策略研發")).trim();
+          const isTrackB = /track[\s_-]*b|軌道\s*b|策略|總配置|左側/i.test(rawTrack + " " + trackLabel);
+          const trackGroup = isTrackB ? "軌道 B" : "軌道 A";
+
           return {
             id: String(q.id || q.ID || ("Q-" + String(idx + 1).padStart(3, "0"))),
-            track: String(q.track || q.Track || (idx % 2 === 0 ? "實盤維運軌" : "策略研發軌")),
+            track: trackLabel,
+            track_group: trackGroup,
+            is_track_b: isTrackB,
             title: String(q.title || q.Title || q.task || q.Task || "未命名研發任務"),
             detail: String(q.detail || q.Detail || q.summary || q.Summary || q.note || ""),
-            owner: prof.fullLabel,
+            owner: ownerLabel,
             owner_color: ownerColor,
             status,
+            status_label: String(q.status_label || "").trim() || queueStatusLabel(status),
+            has_progress: hasProgress,
             progress,
-            output: String(q.output || q.Output || q.result || q.Result || "—"),
+            output: String(q.verdict || q.output || q.Output || q.result || q.Result || "—"),
             updated_at: q.updated_at || q.UpdatedAt || ""
           };
         });
@@ -1874,9 +1956,11 @@
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), timeoutMs);
         try {
-          const resp = await fetch(url, {
+          // 以 query timestamp 避開快取，保持 CORS simple GET（不送自訂 header 觸發 GAS 預檢）
+          const sep = url.includes("?") ? "&" : "?";
+          const reqUrl = url.includes("_t=") ? url : (url + sep + "_t=" + Date.now());
+          const resp = await fetch(reqUrl, {
             method: "GET",
-            cache: "no-store",
             redirect: "follow",
             signal: controller.signal
           });
@@ -2109,7 +2193,7 @@
                 : "is-idle";
 
           const pendingCnt = actions.filter((a) => a.owner_color === ag.color && a.status === "pending").length;
-          const activeQueueCnt = queue.filter((q) => q.owner_color === ag.color && q.status !== "done").length;
+          const activeQueueCnt = queue.filter((q) => q.owner_color === ag.color && q.status !== "done" && q.status !== "reject").length;
 
           return (
             '<button type="button"' +
@@ -2124,10 +2208,10 @@
                 '<div class="robot-info">' +
                   '<div class="robot-name-row">' +
                     '<span class="robot-name">' + escapeHtml(ag.name) + '</span>' +
-                    '<span class="status-pill ' + pillClass + '">' + escapeHtml(agentStatusLabel(ag.status)) + '</span>' +
+                    '<span class="status-pill ' + pillClass + '">' + escapeHtml(ag.status_label) + '</span>' +
                   '</div>' +
                   '<div class="robot-role" title="' + escapeHtml(ag.role) + '">' + escapeHtml(ag.role) + '</div>' +
-                  '<div class="robot-shift">輪班時段 ' + escapeHtml(formatHour(ag.relay_start) + "–" + formatHour(ag.relay_end)) + '</div>' +
+                  '<div class="robot-shift" title="' + escapeHtml(ag.schedule_text) + '">' + escapeHtml(ag.schedule_text) + '</div>' +
                 '</div>' +
               '</div>' +
               '<div class="robot-task-box">' +
@@ -2135,14 +2219,14 @@
                 '<span class="robot-task-txt">' + escapeHtml(ag.current_task) + '</span>' +
               '</div>' +
               '<div class="robot-stats-bar">' +
-                '<span>' + escapeHtml(ag.metric || "穩定值班中") + '</span>' +
+                '<span style="flex:1 1 180px; min-width:0;">' + escapeHtml(ag.metric || "穩定值班中") + '</span>' +
                 '<span class="robot-counts">' +
                   '<span class="mini-stat' + (pendingCnt > 0 ? " has-pending" : "") + '">待拍板 ' + pendingCnt + '</span>' +
                   '<span class="mini-stat">待辦 ' + activeQueueCnt + '</span>' +
                 '</span>' +
               '</div>' +
               '<div class="robot-foot">' +
-                '<span>上次報平安：' + escapeHtml(formatTaipeiTime(ag.last_heartbeat)) + '</span>' +
+                '<span>更新：' + escapeHtml(formatTaipeiTime(ag.last_heartbeat)) + '</span>' +
                 '<span class="robot-filter-cue">' + (isSelected ? "已篩選・再點看全部" : "點卡片看他的待辦 →") + '</span>' +
               '</div>' +
             '</button>'
@@ -2212,17 +2296,17 @@
       /* 第 4 區：全寬 5 欄雙軌研發表 */
       function renderTrackFilters() {
         const queue = state.data ? state.data.queue : [];
-        const tracks = Array.from(new Set(queue.map((q) => q.track)));
-        if (state.trackFilter !== "all" && !tracks.includes(state.trackFilter)) {
+        const groups = Array.from(new Set(queue.map((q) => q.track_group)));
+        if (state.trackFilter !== "all" && !groups.includes(state.trackFilter)) {
           state.trackFilter = "all";
         }
 
         const buttons = [
           '<button type="button" class="seg-btn' + (state.trackFilter === "all" ? " active" : "") + '" data-track-filter="all">全部軌道</button>'
         ];
-        tracks.forEach((tr) => {
+        groups.forEach((gr) => {
           buttons.push(
-            '<button type="button" class="seg-btn' + (state.trackFilter === tr ? " active" : "") + '" data-track-filter="' + escapeHtml(tr) + '">' + escapeHtml(tr) + '</button>'
+            '<button type="button" class="seg-btn' + (state.trackFilter === gr ? " active" : "") + '" data-track-filter="' + escapeHtml(gr) + '">' + escapeHtml(gr) + '</button>'
           );
         });
         el.trackFilterGroup.innerHTML = buttons.join("");
@@ -2232,10 +2316,16 @@
         const queue = state.data ? state.data.queue : [];
         const filtered = queue.filter((q) => {
           if (state.selectedRobotColor !== "all" && q.owner_color !== state.selectedRobotColor) return false;
-          if (state.trackFilter !== "all" && q.track !== state.trackFilter) return false;
+          if (state.trackFilter !== "all" && q.track_group !== state.trackFilter) return false;
           if (state.queueStatusFilter !== "all" && q.status !== state.queueStatusFilter) return false;
           return true;
         });
+
+        if (el.queueCountBadge) {
+          el.queueCountBadge.textContent = filtered.length === queue.length
+            ? "共 " + queue.length + " 筆"
+            : "顯示 " + filtered.length + " / 共 " + queue.length + " 筆";
+        }
 
         if (!filtered.length) {
           el.queueTableBody.innerHTML = '<tr><td colspan="5" class="empty-state">目前沒有符合篩選條件的研發項目。</td></tr>';
@@ -2243,8 +2333,12 @@
         }
 
         el.queueTableBody.innerHTML = filtered.map((q) => {
-          const isTrackB = /track\s*b|策略|b-/i.test(q.track + " " + q.id);
-          const trackCls = isTrackB ? "track-b" : "track-a";
+          const trackCls = q.is_track_b ? "track-b" : "track-a";
+          const progText = q.has_progress
+            ? (q.progress + "%")
+            : (q.status === "reject" ? "已結案" : q.status === "done" ? "100%" : "待執行");
+          const barFillCls = q.status === "reject" ? "progress-fill is-reject" : "progress-fill";
+
           return (
             '<tr>' +
               '<td>' +
@@ -2266,10 +2360,10 @@
               '<td>' +
                 '<div class="progress-cell">' +
                   '<div class="progress-top">' +
-                    '<span class="status-pill ' + queueStatusClass(q.status) + '">' + escapeHtml(queueStatusLabel(q.status)) + '</span>' +
-                    '<span class="progress-pct">' + escapeHtml(q.progress) + '%</span>' +
+                    '<span class="status-pill ' + queueStatusClass(q.status) + '">' + escapeHtml(q.status_label) + '</span>' +
+                    '<span class="progress-pct">' + escapeHtml(progText) + '</span>' +
                   '</div>' +
-                  '<div class="progress-bar"><div class="progress-fill" style="width:' + escapeHtml(q.progress) + '%;"></div></div>' +
+                  '<div class="progress-bar"><div class="' + barFillCls + '" style="width:' + escapeHtml(q.progress) + '%;"></div></div>' +
                 '</div>' +
               '</td>' +
               '<td>' +
