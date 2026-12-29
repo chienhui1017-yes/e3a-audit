@@ -35,7 +35,7 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Run Gemini 2.5 Flash to apply changes
+      - name: Run 2-stage Gemini 2.5 Flash (Executor + Independent Auditor)
         id: gemini
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -44,6 +44,7 @@ jobs:
           ISSUE_BODY: ${{ github.event.issue.body }}
         run: |
           python3 - <<'PYEOF'
+          import difflib
           import json
           import os
           import re
@@ -55,7 +56,9 @@ jobs:
 
           ALLOWED_FILES = {"agent-hub.html", "data/agent_status.json"}
           MODEL = "gemini-2.5-flash"
+          MAX_ATTEMPTS = 2  # 初次執行 + 稽核不過最多重做 1 次
           REPORT_PATH = "/tmp/ai_auto_dev_report.md"
+          THREE_LINE_PATH = "/tmp/ai_auto_dev_3lines.txt"
           COMMIT_MSG_PATH = "/tmp/ai_auto_dev_commit_msg.txt"
 
           def write_report(text: str):
@@ -68,198 +71,341 @@ jobs:
                   with open(out, "a", encoding="utf-8") as f:
                       f.write(f"{key}={val}\n")
 
+          def call_gemini(api_key: str, system_instruction: str, user_prompt: str, response_schema: dict, temperature: float = 0.2) -> dict:
+              payload = {
+                  "system_instruction": {"parts": [{"text": system_instruction}]},
+                  "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
+                  "generationConfig": {
+                      "temperature": temperature,
+                      "maxOutputTokens": 65536,
+                      "responseMimeType": "application/json",
+                      "responseSchema": response_schema,
+                  },
+              }
+              url = f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent"
+              req = urllib.request.Request(
+                  url,
+                  data=json.dumps(payload).encode("utf-8"),
+                  headers={
+                      "Content-Type": "application/json",
+                      "x-goog-api-key": api_key,
+                  },
+                  method="POST",
+              )
+              try:
+                  with urllib.request.urlopen(req, timeout=180) as resp:
+                      raw_resp = json.loads(resp.read().decode("utf-8"))
+              except urllib.error.HTTPError as e:
+                  err_body = e.read().decode("utf-8", errors="replace")[:600]
+                  raise RuntimeError(f"Gemini API 呼叫失敗（HTTP {e.code}）：{err_body}")
+              except Exception as e:
+                  raise RuntimeError(f"Gemini API 呼叫發生例外：{e}")
+
+              candidates = raw_resp.get("candidates") or []
+              if not candidates:
+                  raise RuntimeError("Gemini 未回傳任何候選結果")
+              parts = candidates[0].get("content", {}).get("parts", [])
+              raw_text = "".join(p.get("text", "") for p in parts).strip()
+              if raw_text.startswith("```"):
+                  raw_text = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw_text, flags=re.S).strip()
+              try:
+                  return json.loads(raw_text)
+              except Exception as e:
+                  raise RuntimeError(f"無法解析 Gemini 回傳 JSON：{e}")
+
+          def validate_candidates(candidate_files: dict, originals: dict, issue_num_str: str) -> tuple[bool, list[str], dict]:
+              errors = []
+              normalized = {}
+
+              if not candidate_files:
+                  return False, ["已廢除 SKIP：本次交辦未產出任何檔案修改，必須改檔或記進 data/agent_status.json。"], {}
+
+              if "data/agent_status.json" not in candidate_files:
+                  errors.append("必須更新 data/agent_status.json 並於 deliverables 陣列記錄本次交辦成果。")
+
+              for path, content in candidate_files.items():
+                  if path not in ALLOWED_FILES:
+                      errors.append(f"拒絕修改非允許清單檔案：{path}")
+                      continue
+                  if not isinstance(content, str) or not content.strip():
+                      errors.append(f"檔案內容為空：{path}")
+                      continue
+
+                  if path == "data/agent_status.json":
+                      try:
+                          parsed = json.loads(content)
+                          if not isinstance(parsed, dict):
+                              raise ValueError("根節點必須是 JSON 物件")
+                          for k in ("agents", "actions", "queue"):
+                              if not isinstance(parsed.get(k), list):
+                                  raise ValueError(f"缺少陣列欄位：{k}")
+                          deliverables = parsed.get("deliverables")
+                          if not isinstance(deliverables, list) or len(deliverables) == 0:
+                              raise ValueError("必須包含非空陣列欄位 deliverables")
+                          has_issue_record = any(
+                              isinstance(d, dict) and str(d.get("issue_number", "")).lstrip("#") == issue_num_str
+                              for d in deliverables
+                          )
+                          if not has_issue_record:
+                              raise ValueError(f"deliverables 內缺少本次 Issue #{issue_num_str} 的紀錄（需含 issue_number）")
+                          normalized[path] = json.dumps(parsed, ensure_ascii=False, indent=2) + "\n"
+                      except Exception as e:
+                          errors.append(f"data/agent_status.json 驗證失敗：{e}")
+
+                  elif path == "agent-hub.html":
+                      if "<!DOCTYPE html>" not in content or "</html>" not in content:
+                          errors.append("agent-hub.html 缺少完整 HTML 結構（<!DOCTYPE html> / </html>）")
+                          continue
+                      if "script.google.com/macros" in content:
+                          errors.append("agent-hub.html 不可重新引入 GAS 網址")
+                          continue
+                      script_match = re.search(r"<script>([\s\S]*?)</script>", content)
+                      if not script_match:
+                          errors.append("agent-hub.html 缺少 <script> 區塊")
+                          continue
+                      tmp_js = "/tmp/ai_auto_dev_check.js"
+                      with open(tmp_js, "w", encoding="utf-8") as jf:
+                          jf.write(script_match.group(1))
+                      chk = subprocess.run(["node", "--check", tmp_js], capture_output=True, text=True)
+                      if chk.returncode != 0:
+                          errors.append(f"agent-hub.html 內嵌 JS 語法錯誤：{chk.stderr[:400]}")
+                          continue
+                      normalized[path] = content if content.endswith("\n") else (content + "\n")
+
+              if not errors:
+                  actually_changed = [p for p, c in normalized.items() if c != originals.get(p, "")]
+                  if not actually_changed:
+                      errors.append("已廢除 SKIP：產出內容與現有檔案完全相同，未產生任何實質變更。")
+
+              return (len(errors) == 0), errors, normalized
+
+          def build_unified_diffs(normalized: dict, originals: dict) -> str:
+              chunks = []
+              for path in sorted(normalized.keys()):
+                  old_lines = originals.get(path, "").splitlines(keepends=True)
+                  new_lines = normalized[path].splitlines(keepends=True)
+                  diff = list(difflib.unified_diff(old_lines, new_lines, fromfile=f"a/{path}", tofile=f"b/{path}", n=3))
+                  if diff:
+                      diff_str = "".join(diff)
+                      if len(diff_str) > 30000:
+                          diff_str = diff_str[:30000] + "\n... (diff 已截斷) ...\n"
+                      chunks.append(diff_str)
+              return "\n".join(chunks)
+
+          def normalize_three_lines(raw_lines, fallback_summary: str, changed_paths: list[str]) -> list[str]:
+              cleaned = [re.sub(r"^\s*[-*\d.)、]+\s*", "", str(line or "").strip()) for line in (raw_lines or [])]
+              cleaned = [c for c in cleaned if c]
+              defaults = [
+                  f"已依 Issue 交辦完成調整：{fallback_summary}",
+                  f"本次異動 {'、'.join(changed_paths)}，並已將交付摘要記進 deliverables。",
+                  "獨立稽核隊長已確認內容正確且無個人持股張數或機密資訊外洩。"
+              ]
+              while len(cleaned) < 3:
+                  cleaned.append(defaults[len(cleaned)])
+              return cleaned[:3]
+
           api_key = (os.environ.get("GEMINI_API_KEY") or "").strip()
           if not api_key:
               write_report("❌ 無法執行：Repository Secret `GEMINI_API_KEY` 尚未設定。")
               set_output("status", "failed")
               sys.exit(1)
 
-          issue_num = os.environ.get("ISSUE_NUMBER", "")
-          issue_title = os.environ.get("ISSUE_TITLE", "")
-          issue_body = os.environ.get("ISSUE_BODY", "")
+          issue_num = str(os.environ.get("ISSUE_NUMBER", "")).strip()
+          issue_title = os.environ.get("ISSUE_TITLE", "").strip()
+          issue_body = os.environ.get("ISSUE_BODY", "").strip()
 
-          with open("data/agent_status.json", "r", encoding="utf-8") as f:
-              status_json_text = f.read()
-          with open("agent-hub.html", "r", encoding="utf-8") as f:
-              hub_html_text = f.read()
+          originals = {}
+          for p in sorted(ALLOWED_FILES):
+              with open(p, "r", encoding="utf-8") as f:
+                  originals[p] = f.read()
 
           tz_tw = timezone(timedelta(hours=8))
           now_iso = datetime.now(tz_tw).strftime("%Y-%m-%dT%H:%M:%S+08:00")
 
-          system_instruction = (
-              "你是 e3a-audit 專案的自動化維護助手。"
-              "根據擁有者發出的 GitHub Issue 批示，修改允許清單內的檔案。\n"
-              "嚴格規則：\n"
-              "1. 只能修改 `data/agent_status.json` 或 `agent-hub.html`（禁止修改其他檔案）。\n"
-              "2. 若批示只涉及資料狀態、待拍板決議（done/status）、研究佇列進度/結論/優先序或小幫手狀態，請只回傳 `data/agent_status.json`，不要無故改動 `agent-hub.html`。\n"
-              "3. 若修改 `data/agent_status.json`，必須回傳完整且合法的 JSON（保留所有未被要求刪除的 agents/actions/queue 資料，並更新頂層與異動列的 `updated_at` 為 `"
-              + now_iso
-              + "`）。\n"
-              "4. 若修改 `agent-hub.html`，必須回傳完整 HTML 檔案內容，不可省略任何既有區段或改回使用 GAS，維持讀取 `./data/agent_status.json` 與 `⚡批示` 功能。\n"
-              "5. 必須嚴格依照 responseSchema 回傳純 JSON，其中 `files` 陣列只包含有實質變更的檔案；若不需要修改任何檔案則回傳空陣列 `[]`。"
-          )
-
-          user_prompt = (
-              f"## GitHub Issue #{issue_num}\n"
-              f"標題：{issue_title}\n\n"
-              f"內容：\n{issue_body}\n\n"
-              f"目前台北時間：{now_iso}\n\n"
-              "---\n"
-              "### 現有檔案：data/agent_status.json\n"
-              f"```json\n{status_json_text}\n```\n\n"
-              "### 現有檔案：agent-hub.html\n"
-              f"```html\n{hub_html_text}\n```\n"
-          )
-
-          payload = {
-              "system_instruction": {"parts": [{"text": system_instruction}]},
-              "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
-              "generationConfig": {
-                  "temperature": 0.2,
-                  "maxOutputTokens": 65536,
-                  "responseMimeType": "application/json",
-                  "responseSchema": {
-                      "type": "OBJECT",
-                      "properties": {
-                          "summary": {"type": "STRING"},
-                          "commit_message": {"type": "STRING"},
-                          "files": {
-                              "type": "ARRAY",
-                              "items": {
-                                  "type": "OBJECT",
-                                  "properties": {
-                                      "path": {
-                                          "type": "STRING",
-                                          "enum": ["agent-hub.html", "data/agent_status.json"],
-                                      },
-                                      "content": {"type": "STRING"},
-                                  },
-                                  "required": ["path", "content"],
+          executor_schema = {
+              "type": "OBJECT",
+              "properties": {
+                  "summary": {"type": "STRING"},
+                  "commit_message": {"type": "STRING"},
+                  "files": {
+                      "type": "ARRAY",
+                      "minItems": 1,
+                      "items": {
+                          "type": "OBJECT",
+                          "properties": {
+                              "path": {
+                                  "type": "STRING",
+                                  "enum": ["agent-hub.html", "data/agent_status.json"],
                               },
+                              "content": {"type": "STRING"},
                           },
+                          "required": ["path", "content"],
                       },
-                      "required": ["summary", "commit_message", "files"],
                   },
               },
+              "required": ["summary", "commit_message", "files"],
           }
 
-          url = f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent"
-          req = urllib.request.Request(
-              url,
-              data=json.dumps(payload).encode("utf-8"),
-              headers={
-                  "Content-Type": "application/json",
-                  "x-goog-api-key": api_key,
+          auditor_schema = {
+              "type": "OBJECT",
+              "properties": {
+                  "passed": {"type": "BOOLEAN"},
+                  "issues": {
+                      "type": "ARRAY",
+                      "items": {"type": "STRING"},
+                  },
+                  "report_lines": {
+                      "type": "ARRAY",
+                      "items": {"type": "STRING"},
+                  },
               },
-              method="POST",
+              "required": ["passed", "issues", "report_lines"],
+          }
+
+          executor_system = (
+              "你是階段 ①「執行員」，負責依擁有者的 GitHub Issue 批示實作修改。\n"
+              "嚴格規則：\n"
+              "1. 【廢除 SKIP】絕對不可跳過或回傳空修改！每一則交辦都必須改檔（agent-hub.html 或 data/agent_status.json），且無論是否修改 agent-hub.html，都【必須】同時更新 `data/agent_status.json` 的 `deliverables` 陣列（若原無此欄位則新建陣列），新增一筆本次交付紀錄："
+              '{"issue_number": <整數Issue編號>, "title": "<簡短標題>", "summary": "<白話成果摘要>", "files_changed": ["..."], "updated_at": "' + now_iso + '"}。\n'
+              "2. 只能修改 `data/agent_status.json` 或 `agent-hub.html`（禁止其他檔案）。\n"
+              "3. 若修改 `data/agent_status.json`，必須回傳完整合法 JSON，完整保留既有的 `agents`、`actions`、`queue`（不可誤刪既有 15 題或未提及的項目），並將頂層 `updated_at` 更新為 `" + now_iso + "`。\n"
+              "4. 若修改 `agent-hub.html`，必須回傳完整 HTML，維持讀取 `./data/agent_status.json` 與 `⚡批示` 功能，不可改回 GAS。\n"
+              "5. 【公開倉庫隱私規則】嚴禁寫入任何個人持股張數（如「5 張 台積電」須改稱「核心持股」）、真實資金金額、帳號、密碼、Token、API Key 或個人 Email。"
           )
 
-          try:
-              with urllib.request.urlopen(req, timeout=180) as resp:
-                  raw_resp = json.loads(resp.read().decode("utf-8"))
-          except urllib.error.HTTPError as e:
-              err_body = e.read().decode("utf-8", errors="replace")[:600]
-              write_report(f"❌ Gemini API 呼叫失敗（HTTP {e.code}）：\n```\n{err_body}\n```")
-              set_output("status", "failed")
-              sys.exit(1)
-          except Exception as e:
-              write_report(f"❌ Gemini API 呼叫發生例外：`{e}`")
-              set_output("status", "failed")
-              sys.exit(1)
+          auditor_system = (
+              "你是階段 ②「獨立稽核隊長」，負責以嚴格標準審查執行員的修改結果。\n"
+              "審查重點（任一項不合格即判 passed=false，並在 issues 條列具體可執行的修正指示）：\n"
+              "1. 【正確性與落實度】修改是否確實完成 Issue 交辦？`data/agent_status.json` 的 `deliverables` 是否有本次 Issue 的完整交付紀錄？既有資料（agents/actions/queue）是否被意外刪減或寫壞？若改到 `agent-hub.html`，畫面與功能是否完整無誤？\n"
+              "2. 【隱私與安全】Diff 中是否出現任何個人持股張數（例如「X 張」某股）、個人資產金額、真實個資、Email、Token、API Key、或任何可疑程式注入？\n"
+              "3. 【3 行白話報告】若通過（passed=true），請在 `report_lines` 回傳【剛好 3 句】繁體中文純白話報告（給老闆 5 秒看懂：第 1 句做了什麼、第 2 句改了哪裡與 deliverables 紀錄、第 3 句確認正確性與隱私稽核通過）。"
+          )
 
-          candidates = raw_resp.get("candidates") or []
-          if not candidates:
-              write_report("❌ Gemini 未回傳任何候選結果。")
-              set_output("status", "failed")
-              sys.exit(1)
-
-          parts = candidates[0].get("content", {}).get("parts", [])
-          raw_text = "".join(p.get("text", "") for p in parts).strip()
-          if raw_text.startswith("```"):
-              raw_text = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw_text, flags=re.S).strip()
+          feedback_history = []
+          final_normalized = None
+          final_commit_msg = ""
+          final_summary = ""
+          final_three_lines = []
+          used_attempt = 0
 
           try:
-              result = json.loads(raw_text)
+              for attempt in range(1, MAX_ATTEMPTS + 1):
+                  used_attempt = attempt
+                  retry_note = ""
+                  if feedback_history:
+                      bullet = "\n".join(f"- {x}" for x in feedback_history)
+                      retry_note = (
+                          f"\n\n## ⚠️ 第 {attempt - 1} 次審查未通過，請務必修正以下全部問題後重做：\n"
+                          f"{bullet}\n"
+                      )
+
+                  executor_prompt = (
+                      f"## GitHub Issue #{issue_num}\n"
+                      f"標題：{issue_title}\n\n"
+                      f"內容：\n{issue_body}\n"
+                      f"目前台北時間：{now_iso}\n"
+                      f"{retry_note}\n"
+                      "---\n"
+                      "### 現有檔案：data/agent_status.json\n"
+                      f"```json\n{originals['data/agent_status.json']}\n```\n\n"
+                      "### 現有檔案：agent-hub.html\n"
+                      f"```html\n{originals['agent-hub.html']}\n```\n"
+                  )
+
+                  exec_res = call_gemini(api_key, executor_system, executor_prompt, executor_schema, temperature=0.2)
+                  exec_summary = str(exec_res.get("summary") or "依 Issue 交辦完成更新").strip()
+                  exec_commit = str(exec_res.get("commit_message") or f"chore(ai-build): apply issue #{issue_num}").strip().splitlines()[0]
+                  raw_files = exec_res.get("files") or []
+
+                  candidate_map = {}
+                  if isinstance(raw_files, list):
+                      for item in raw_files:
+                          if isinstance(item, dict):
+                              p = str(item.get("path") or "").strip()
+                              candidate_map[p] = item.get("content")
+
+                  ok_local, local_errs, normalized = validate_candidates(candidate_map, originals, issue_num)
+                  if not ok_local:
+                      feedback_history = local_errs
+                      print(f"[Attempt {attempt}] Local validation failed: {local_errs}", file=sys.stderr)
+                      continue
+
+                  # 僅保留有實質變更的檔案送交獨立稽核
+                  changed_only = {p: c for p, c in normalized.items() if c != originals.get(p, "")}
+                  diff_text = build_unified_diffs(changed_only, originals)
+
+                  parsed_status = json.loads(normalized["data/agent_status.json"])
+                  deliverables_preview = json.dumps(parsed_status.get("deliverables", [])[-3:], ensure_ascii=False, indent=2)
+
+                  auditor_prompt = (
+                      f"## 原始交辦 Issue #{issue_num}\n"
+                      f"標題：{issue_title}\n"
+                      f"內容：\n{issue_body}\n\n"
+                      f"## 執行員回報（第 {attempt} 輪）\n"
+                      f"- 異動檔案：{', '.join(sorted(changed_only.keys()))}\n"
+                      f"- 執行摘要：{exec_summary}\n"
+                      f"- Commit 訊息：{exec_commit}\n\n"
+                      f"## 最新 deliverables 片段\n```json\n{deliverables_preview}\n```\n\n"
+                      f"## 完整 Unified Diff\n```diff\n{diff_text}\n```\n"
+                  )
+
+                  audit_res = call_gemini(api_key, auditor_system, auditor_prompt, auditor_schema, temperature=0.1)
+                  passed = bool(audit_res.get("passed"))
+                  audit_issues = [str(x).strip() for x in (audit_res.get("issues") or []) if str(x).strip()]
+
+                  if passed:
+                      final_normalized = changed_only
+                      final_commit_msg = exec_commit
+                      final_summary = exec_summary
+                      final_three_lines = normalize_three_lines(
+                          audit_res.get("report_lines"),
+                          exec_summary,
+                          sorted(changed_only.keys()),
+                      )
+                      break
+
+                  feedback_history = audit_issues or ["獨立稽核隊長判定未通過，請重新檢查正確性、deliverables 紀錄與隱私規則。"]
+                  print(f"[Attempt {attempt}] Independent audit rejected: {feedback_history}", file=sys.stderr)
+
           except Exception as e:
-              write_report(f"❌ 無法解析 Gemini 回傳 JSON：`{e}`")
+              write_report(f"❌ 自動開發流程發生錯誤：`{e}`")
               set_output("status", "failed")
               sys.exit(1)
 
-          summary = str(result.get("summary") or "依 Issue 批示完成更新").strip()
-          commit_msg = str(result.get("commit_message") or f"chore(ai-build): apply issue #{issue_num}").strip().splitlines()[0]
-          files = result.get("files") or []
+          if not final_normalized:
+              reasons = "\n".join(f"- {r}" for r in feedback_history)
+              write_report(
+                  f"❌ 經過 {MAX_ATTEMPTS} 輪執行與獨立稽核仍未過關，已中止建立 PR：\n\n"
+                  f"{reasons}"
+              )
+              set_output("status", "failed")
+              sys.exit(1)
 
-          if not isinstance(files, list) or len(files) == 0:
-              write_report(f"ℹ️ Gemini 分析後判定無需修改檔案。\n\n**說明**：{summary}")
-              set_output("status", "noop")
-              sys.exit(0)
-
-          written_paths = []
-          for item in files:
-              path = str(item.get("path") or "").strip()
-              content = item.get("content")
-              if path not in ALLOWED_FILES:
-                  write_report(f"❌ 拒絕寫入非允許清單檔案：`{path}`")
-                  set_output("status", "failed")
-                  sys.exit(1)
-              if not isinstance(content, str) or not content.strip():
-                  write_report(f"❌ 檔案內容為空，已中止寫入：`{path}`")
-                  set_output("status", "failed")
-                  sys.exit(1)
-
-              if path == "data/agent_status.json":
-                  try:
-                      parsed_json = json.loads(content)
-                      if not isinstance(parsed_json, dict) or not all(
-                          isinstance(parsed_json.get(k), list) for k in ("agents", "actions", "queue")
-                      ):
-                          raise ValueError("JSON 必須包含 agents、actions、queue 陣列")
-                      content = json.dumps(parsed_json, ensure_ascii=False, indent=2) + "\n"
-                  except Exception as e:
-                      write_report(f"❌ `data/agent_status.json` 格式驗證失敗：`{e}`")
-                      set_output("status", "failed")
-                      sys.exit(1)
-
-              if path == "agent-hub.html":
-                  if "<!DOCTYPE html>" not in content or "</html>" not in content:
-                      write_report("❌ `agent-hub.html` 缺少完整 HTML 結構，已中止寫入。")
-                      set_output("status", "failed")
-                      sys.exit(1)
-                  script_match = re.search(r"<script>([\s\S]*?)</script>", content)
-                  if not script_match:
-                      write_report("❌ `agent-hub.html` 缺少 `<script>` 區塊，已中止寫入。")
-                      set_output("status", "failed")
-                      sys.exit(1)
-                  tmp_js = "/tmp/ai_auto_dev_check.js"
-                  with open(tmp_js, "w", encoding="utf-8") as jf:
-                      jf.write(script_match.group(1))
-                  chk = subprocess.run(["node", "--check", tmp_js], capture_output=True, text=True)
-                  if chk.returncode != 0:
-                      write_report(f"❌ `agent-hub.html` 內嵌 JS 語法檢查失敗：\n```\n{chk.stderr[:800]}\n```")
-                      set_output("status", "failed")
-                      sys.exit(1)
-                  if not content.endswith("\n"):
-                      content += "\n"
-
+          for path, content in final_normalized.items():
               with open(path, "w", encoding="utf-8") as out_f:
                   out_f.write(content)
-              written_paths.append(path)
 
           with open(COMMIT_MSG_PATH, "w", encoding="utf-8") as cf:
-              cf.write(f"{commit_msg} (#{issue_num})\n")
+              cf.write(f"{final_commit_msg} (#{issue_num})\n")
 
-          files_md = ", ".join(f"`{p}`" for p in sorted(set(written_paths)))
+          three_lines_md = "\n".join(f"{idx}. {line}" for idx, line in enumerate(final_three_lines, start=1))
+          with open(THREE_LINE_PATH, "w", encoding="utf-8") as tf:
+              tf.write(three_lines_md + "\n")
+
+          files_md = ", ".join(f"`{p}`" for p in sorted(final_normalized.keys()))
+          round_note = "一次過關" if used_attempt == 1 else f"第 {used_attempt} 輪修正後過關"
           write_report(
-              f"✅ 已由 `{MODEL}` 自動完成修改並建立審核 PR（未直接推送至 `main`）。\n\n"
-              f"- **異動檔案**：{files_md}\n"
-              f"- **變更摘要**：{summary}\n"
+              f"✅ **獨立稽核過關（{round_note}）｜3 行白話報告**\n\n"
+              f"{three_lines_md}\n\n"
+              f"- **異動檔案**：{files_md}"
           )
-          set_output("status", "changed")
+          set_output("status", "passed")
+          set_output("attempts", str(used_attempt))
           PYEOF
 
       - name: Create branch and open PR for review
         id: create_pr
-        if: steps.gemini.outputs.status == 'changed'
+        if: steps.gemini.outputs.status == 'passed'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ISSUE_NUMBER: ${{ github.event.issue.number }}
@@ -269,9 +415,8 @@ jobs:
 
           git add -- agent-hub.html data/agent_status.json
           if git diff --cached --quiet; then
-            echo "pr_created=false" >> "$GITHUB_OUTPUT"
-            printf 'ℹ️ 套用後與目前 `main` 內容相同，無需建立 PR。\n' > /tmp/ai_auto_dev_report.md
-            exit 0
+            printf '❌ 稽核後檢查發現沒有可提交的檔案差異，已中止開立 PR。\n' > /tmp/ai_auto_dev_report.md
+            exit 1
           fi
 
           BRANCH="ai-build/issue-${ISSUE_NUMBER}-${GITHUB_RUN_ID}"
@@ -283,9 +428,12 @@ jobs:
 
           SHA="$(git rev-parse --short HEAD)"
           {
-            cat /tmp/ai_auto_dev_report.md
+            echo "## 3 行白話報告"
+            cat /tmp/ai_auto_dev_3lines.txt
             echo ""
+            echo "---"
             echo "- **來源 Issue**：Closes #${ISSUE_NUMBER}"
+            echo "- **執行輪次**：${{ steps.gemini.outputs.attempts }} 輪（執行員 → 獨立稽核隊長通過）"
             echo "- **Commit**：\`${SHA}\`"
             echo ""
             echo "請檢視 Files changed 確認無誤後，再點擊 **Merge pull request** 合併至 \`main\`。"
@@ -302,12 +450,9 @@ jobs:
           echo "sha=$SHA" >> "$GITHUB_OUTPUT"
           echo "pr_url=$PR_URL" >> "$GITHUB_OUTPUT"
           {
-            echo ""
             echo "- **審核 PR**：${PR_URL}"
             echo "- **分支**：\`${BRANCH}\`"
             echo "- **Commit**：\`${SHA}\`"
-            echo ""
-            echo "請檢視 PR 變更內容確認無誤後，再合併至 \`main\`。"
           } >> /tmp/ai_auto_dev_report.md
 
       - name: Comment result on Issue
@@ -317,7 +462,7 @@ jobs:
           ISSUE_NUMBER: ${{ github.event.issue.number }}
         run: |
           if [ ! -f /tmp/ai_auto_dev_report.md ]; then
-            printf "❌ 工作流程執行異常（請檢視 Actions 執行紀錄：%s/actions/runs/%s）。\n" \
+            printf '❌ 工作流程執行異常（請檢視 Actions 執行紀錄：%s/actions/runs/%s）。\n' \
               "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" "${GITHUB_RUN_ID}" \
               > /tmp/ai_auto_dev_report.md
           fi
