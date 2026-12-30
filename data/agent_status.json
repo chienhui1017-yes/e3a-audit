@@ -3,7 +3,7 @@
   "source": "google_sheet_sync",
   "spreadsheet": "e3a_agent_hub_db",
   "spreadsheet_id": "1FRz_17ToLWdM-MHyax5N4J6YHp9-_zR_9_rlnW4M7n0",
-  "updated_at": "2026-12-30T16:33:07+08:00",
+  "updated_at": "2026-12-30T19:33:27+08:00",
   "timezone": "Asia/Taipei",
   "agents": [
     {
@@ -15,13 +15,13 @@
       "engine": "Gemini 定時排程 ＋ Google Drive",
       "status": "RUNNING",
       "status_label": "自動情報運行中",
-      "schedule": "每天 09:30 左右（5 檔財經節目日報）＋ 週日 20:00 總結",
+      "schedule": "每天 09:30 / 18:00 左右（5 檔財經節目日報）＋ 週日 20:00 總結",
       "current_task": "追蹤：游庭皓的財經皓角、財經震翰彈_蔡明翰、兆華艾綸說、理財達人秀、股癌 Gooaye",
       "progress": 100,
-      "last_run": "2026-12-30 10:02（5 檔查核完畢：2 更新／3 沒更新）",
-      "last_output": "已歸檔 5 檔日報至 Briefings（游庭皓、理財達人秀已更新）",
+      "last_run": "2026-12-30 19:16（5 檔查核完畢：3 更新／2 沒更新）",
+      "last_output": "已歸檔 5 檔日報至 Briefings（游庭皓、理財達人秀、股癌 EP727 已更新）",
       "output_url": "",
-      "updated_at": "2026-12-30 10:02"
+      "updated_at": "2026-12-30 19:16"
     },
     {
       "_row": 3,
@@ -393,14 +393,14 @@
       "date": "2026-12-30",
       "session": "DAILY",
       "show_name": "股癌 Gooaye（Goodaye）",
-      "status": "NO_UPDATE",
-      "video_title": "EP726 |（2026/12/26，最新一集）",
-      "video_url": "https://podcasts.apple.com/tw/podcast/ep726/id1500839292?i=1000809471653",
-      "summary": "過去 24 小時沒更新（最新一集為 2026/12/26 EP726）。",
-      "tickers": "",
-      "e3a_check": "無新資訊，維持現行 E3a 紀律。",
-      "noise_filtered": "無",
-      "updated_at": "2026-12-30 10:02"
+      "status": "UPDATED",
+      "video_title": "EP727 | 🏈",
+      "video_url": "https://www.youtube.com/watch?v=ibQMW54MGik",
+      "summary": "1. AI盤勢定調：主委傾向認為本波非2000年泡沫破裂，而是「下修2028年AI成長斜率」的中場修正（海外研調已兩度下修新增GW數）；中環與陸家嘴資金雖偏空台股，但台灣基本面仍強，博通 (AVGO) 站回400美元現回穩跡象，下檔防守看「不破前底」。2. 供應鏈分化：載板設備商12月底法說未見砍單、多已收訂金鎖單至2030年；被動元件仍漲價、僅SSD報價續跌；散熱廠估值殺至十幾倍具PEG吸引力，選股須區分純漲價股與實質用量成長股。3. EDA重挫解讀：益華電腦 (CDNS) 與新思科技 (SNPS) 大跌主因是美國國會331比0通過對中管制（影響營收約10%–20%），非AI取代EDA；新思未完成訂單創新高，晶圓廠簽核認證門檻高，僅須留意AI Agent未來對人頭授權改計量收費的長線影響。4. QA與風險提醒：RFID（永道-KY (6863)、元太 (8069)、Impinj (PI)）切入半導體追蹤偏題材炒作；板卡與高庫存須分流，宏碁 (2353) 等傳統PC高庫存需留意，AI高曝險廠多為高價料件墊高營運資金、機會在估值修復；重申元大台灣50正2 (00631L) 等槓桿須嚴控部位，避免被迫斷頭。",
+      "tickers": "AVGO, CDNS, SNPS, TSM, 2330, 6863, 8069, PI, 2353, 00631L, 0050",
+      "e3a_check": "主委點出散熱/載板設備估值修正與防守「不破前底」，但元大台灣50 (0050) 仍處紅燈防禦期，右側策略維持空手觀望，嚴守不碰元大台灣50正2 (00631L) 與不攤平紅線。",
+      "noise_filtered": "華碩筆電贊助業配、西班牙度假與裝修閒聊、房地產心得、Threads社群抱怨與聽眾生日祝福",
+      "updated_at": "2026-12-30 19:16"
     }
   ],
   "deliverables": [
