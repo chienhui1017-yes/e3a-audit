@@ -479,5 +479,14 @@
       "audit_label": "稽核隊長已蓋章",
       "updated_at": "2026-12-29T19:34:00+08:00"
     }
+  ],
+  "audit_log": [
+    {
+      "time": "2026-12-31 00:44",
+      "target": "e3a-audit@828e373",
+      "item": "feat: add visual Backtest Report Center (v2.1) with 8-sector & all-17 badges",
+      "evidence": "JS 1 檔（內嵌 2 段）、JSON 3 檔、YAML 3 檔、HTML 3 檔（本地資產 2 項）語法與資產皆正常，無張數／金額／金鑰外洩。",
+      "verdict": "✅ 通過"
+    }
   ]
 }
