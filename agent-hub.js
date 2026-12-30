@@ -48,8 +48,6 @@
     isFetching: false,
     countdown: POLL_INTERVAL_SEC,
     selectedRobotColor: "all",
-    briefingTypeFilter: "all",
-    briefingTickerFilter: "all",
     actionFilter: "pending",
     trackFilter: "all",
     queueStatusFilter: "all"
@@ -65,10 +63,6 @@
     robotsGrid: document.getElementById("robotsGrid"),
     robotHintText: document.getElementById("robotHintText"),
     clearRobotFilterTop: document.getElementById("clearRobotFilterTop"),
-    briefingsCountBadge: document.getElementById("briefingsCountBadge"),
-    briefingClearFilterChip: document.getElementById("briefingClearFilterChip"),
-    briefingTickerSelect: document.getElementById("briefingTickerSelect"),
-    briefingsList: document.getElementById("briefingsList"),
     pendingCountBadge: document.getElementById("pendingCountBadge"),
     inboxRobotFilterChip: document.getElementById("inboxRobotFilterChip"),
     inboxList: document.getElementById("inboxList"),
@@ -100,25 +94,6 @@
       .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "[已隱藏Email]")
       .replace(/(?<!\d)09\d{2}[-\s]?\d{3}[-\s]?\d{3}(?!\d)/g, "[已隱藏電話]")
       .replace(/(?:AIza[0-9A-Za-z_-]{20,}|ghp_[0-9A-Za-z]{20,}|github_pat_[0-9A-Za-z_]{20,}|sk-[0-9A-Za-z]{20,})/g, "[已隱藏金鑰]");
-  }
-
-  function pickField(obj, keys, fallback) {
-    if (!obj || typeof obj !== "object") return fallback || "";
-    const lowerMap = {};
-    Object.keys(obj).forEach((k) => {
-      lowerMap[k.toLowerCase().trim()] = obj[k];
-    });
-    for (let i = 0; i < keys.length; i += 1) {
-      const k = keys[i];
-      if (obj[k] !== undefined && obj[k] !== null && String(obj[k]).trim() !== "") {
-        return obj[k];
-      }
-      const lk = k.toLowerCase();
-      if (lowerMap[lk] !== undefined && lowerMap[lk] !== null && String(lowerMap[lk]).trim() !== "") {
-        return lowerMap[lk];
-      }
-    }
-    return fallback || "";
   }
 
   function matchRobotColor(raw) {
@@ -228,88 +203,6 @@
     return { text: "重要", cls: "p1" };
   }
 
-  function normalizeBriefingType(rawType, title, program) {
-    const combined = (String(rawType || "") + " " + String(title || "") + " " + String(program || "")).toLowerCase();
-    if (
-      /\b(weekly|week|wk)\b/.test(combined) ||
-      combined.includes("週總結") ||
-      combined.includes("周總結") ||
-      combined.includes("週報") ||
-      combined.includes("周報") ||
-      combined.includes("每週") ||
-      combined.includes("每周") ||
-      combined.includes("週日總結")
-    ) {
-      return "weekly";
-    }
-    return "daily";
-  }
-
-  function parseTickersList(rawTickers, fallbackText) {
-    const seen = new Map();
-    function addToken(tok) {
-      const cleaned = sanitizePublicText(String(tok || "").replace(/^#/, "").trim());
-      if (!cleaned) return;
-      const lower = cleaned.toLowerCase();
-      if (["無", "none", "n/a", "na", "-", "—", "無特定標的", "大盤"].includes(lower) && cleaned !== "大盤") return;
-      if (!seen.has(lower)) seen.set(lower, cleaned);
-    }
-
-    if (Array.isArray(rawTickers)) {
-      rawTickers.forEach(addToken);
-    } else if (typeof rawTickers === "string" && rawTickers.trim()) {
-      rawTickers
-        .split(/[,，、\/|;；\n]+/)
-        .map((s) => s.trim())
-        .filter(Boolean)
-        .forEach(addToken);
-    }
-
-    if (!seen.size && fallbackText) {
-      const txt = sanitizePublicText(fallbackText);
-      const namedCodeRe = /([\u4e00-\u9fa5A-Za-z0-9]{1,12}\s*\((?:[0-9]{4,6}[A-Z]?|[A-Z]{2,5})\))/g;
-      let m;
-      while ((m = namedCodeRe.exec(txt)) !== null) {
-        addToken(m[1].replace(/\s+/g, " "));
-      }
-      if (!seen.size) {
-        const bareCodeRe = /\b((?:00\d{2,4}[A-Z]?|[1-9]\d{3})|(?:NVDA|TSM|AAPL|MSFT|AMZN|GOOG|GOOGL|META|AMD|AVGO|QQQ|SPY|SOX|VOO|VT))\b/g;
-        while ((m = bareCodeRe.exec(txt)) !== null) {
-          addToken(m[1]);
-        }
-      }
-    }
-
-    return Array.from(seen.values());
-  }
-
-  function stanceClass(stance) {
-    const s = String(stance || "").trim().toLowerCase();
-    if (!s) return "";
-    if (s.includes("多") || s.includes("樂觀") || s.includes("正向") || s.includes("bull")) return "is-bull";
-    if (s.includes("空") || s.includes("悲觀") || s.includes("負向") || s.includes("bear")) return "is-bear";
-    if (s.includes("謹慎") || s.includes("觀望") || s.includes("警戒") || s.includes("風險") || s.includes("caution")) return "is-caution";
-    return "";
-  }
-
-  function parseDateScore(str) {
-    if (!str) return 0;
-    const normalized = String(str).trim().replace(/\//g, "-");
-    const ts = Date.parse(normalized);
-    if (!Number.isNaN(ts)) return ts;
-    const m = normalized.match(/(\d{4})-(\d{1,2})-(\d{1,2})(?:\s+(\d{1,2}):(\d{2}))?/);
-    if (m) {
-      return Date.UTC(
-        Number(m[1]),
-        Number(m[2]) - 1,
-        Number(m[3]),
-        Number(m[4] || 0),
-        Number(m[5] || 0)
-      );
-    }
-    return 0;
-  }
-
   function formatTaipeiTime(isoOrStr) {
     if (!isoOrStr) return "--";
     const raw = String(isoOrStr).trim();
@@ -399,7 +292,6 @@
     const rawAgents = root.agents || root.Agents || [];
     const rawActions = root.actions || root.Actions || [];
     const rawQueue = root.queue || root.Queue || [];
-    const rawBriefings = root.briefings || root.Briefings || [];
 
     const agents = (Array.isArray(rawAgents) ? rawAgents : []).map((a, idx) => {
       const color = normalizeColor(
@@ -520,49 +412,6 @@
       };
     });
 
-    const briefings = (Array.isArray(rawBriefings) ? rawBriefings : []).map((b, idx) => {
-      const rawType = pickField(b, ["session", "type", "category", "period", "kind", "類型", "分類", "週期", "報告類型"], "");
-      const showName = sanitizePublicText(pickField(b, ["show_name", "showName", "program", "source", "channel", "show", "節目", "節目名稱", "來源", "頻道"], "")).trim();
-      const title = sanitizePublicText(pickField(b, ["video_title", "videoTitle", "title", "headline", "subject", "topic", "標題", "主題"], "")).trim();
-      const summary = sanitizePublicText(pickField(b, ["summary", "tldr", "abstract", "key_takeaway", "摘要", "重點摘要", "一句話重點", "核心結論"], "")).trim();
-      const content = sanitizePublicText(pickField(b, ["content", "body", "detail", "highlights", "key_points", "notes", "內容", "全文", "詳細內容", "重點", "重點整理", "說明"], "")).trim();
-      const dateStr = String(pickField(b, ["date", "publish_date", "published_at", "created_at", "updated_at", "日期", "發布日期", "時間", "更新時間"], "")).trim();
-      const stance = sanitizePublicText(pickField(b, ["stance", "sentiment", "tone", "view", "情緒", "多空", "觀點", "市場看法"], "")).trim();
-      const rawStatus = String(pickField(b, ["status", "Status", "狀態"], "")).trim();
-      const isNoUpdate = /^(no_update|not_updated|none|skip)$/i.test(rawStatus) || /沒更新|無更新|未更新/.test(rawStatus);
-      const rawUrl = String(pickField(b, ["url", "link", "video_url", "source_url", "連結", "網址"], "")).trim();
-      const safeUrl = /^https?:\/\//i.test(rawUrl) ? rawUrl : "";
-      const rawTickers = pickField(b, ["tickers", "ticker", "symbols", "symbol", "stocks", "targets", "tags", "標的", "相關標的", "個股", "股票", "焦點標的", "關注標的"], "");
-      const bType = normalizeBriefingType(rawType, title, showName);
-      const tickers = isNoUpdate && !String(rawTickers || "").trim()
-        ? []
-        : parseTickersList(rawTickers, title + " " + summary);
-      const displayShowName = showName || (bType === "weekly" ? "藍寶週總結" : "藍寶日報");
-
-      return {
-        id: String(pickField(b, ["id", "ID", "編號"], "BRF-" + String(idx + 1).padStart(3, "0"))),
-        row_order: Number(b._row) || (idx + 1),
-        type: bType,
-        type_label: bType === "weekly" ? "週總結" : "每日",
-        show_name: displayShowName,
-        program: displayShowName,
-        is_no_update: isNoUpdate,
-        title: title && title !== displayShowName ? title : "",
-        summary,
-        content: content && content !== summary ? content : "",
-        tickers,
-        stance,
-        date: dateStr,
-        date_score: parseDateScore(dateStr),
-        url: safeUrl
-      };
-    });
-
-    briefings.sort((a, b) => {
-      if (b.date_score !== a.date_score) return b.date_score - a.date_score;
-      return b.row_order - a.row_order;
-    });
-
     const rawDeliverables = root.deliverables || root.Deliverables || [];
     const deliverables = (Array.isArray(rawDeliverables) ? rawDeliverables : []).map((d, idx) => {
       const rawIssue = d.issue_number ?? d.issue ?? d.issueNumber;
@@ -610,7 +459,6 @@
       agents,
       actions,
       queue,
-      briefings,
       deliverables,
       audit_log: auditLog
     };
@@ -754,165 +602,6 @@
           '<div class="robot-stats-bar"><span style="flex:1 1 180px; min-width:0;">' + escapeHtml(ag.metric || "穩定值班中") + '</span><span class="robot-counts"><span class="mini-stat' + (pendingCnt > 0 ? " has-pending" : "") + '">待拍板 ' + pendingCnt + '</span><span class="mini-stat">待辦 ' + activeQueueCnt + "</span></span></div>" +
           '<div class="robot-foot"><span>更新：' + escapeHtml(formatTaipeiTime(ag.last_heartbeat)) + '</span><span class="robot-filter-cue">' + (isSelected ? "已篩選" : "點擊篩選 →") + "</span></div>" +
         "</button>"
-      );
-    }).join("");
-  }
-
-  function renderBriefingTickerOptions() {
-    if (!el.briefingTickerSelect) return;
-    const briefings = state.data && Array.isArray(state.data.briefings) ? state.data.briefings : [];
-    const counts = new Map();
-    briefings.forEach((b) => {
-      b.tickers.forEach((t) => {
-        counts.set(t, (counts.get(t) || 0) + 1);
-      });
-    });
-
-    const tickers = Array.from(counts.keys()).sort((a, b) => {
-      const diff = counts.get(b) - counts.get(a);
-      return diff !== 0 ? diff : a.localeCompare(b, "zh-Hant");
-    });
-
-    if (state.briefingTickerFilter !== "all" && !counts.has(state.briefingTickerFilter)) {
-      state.briefingTickerFilter = "all";
-    }
-
-    const opts = ['<option value="all">全部標的（' + tickers.length + "）</option>"];
-    tickers.forEach((t) => {
-      const selected = state.briefingTickerFilter === t ? " selected" : "";
-      opts.push('<option value="' + escapeHtml(t) + '"' + selected + ">" + escapeHtml(t) + "（" + counts.get(t) + "）</option>");
-    });
-    el.briefingTickerSelect.innerHTML = opts.join("");
-    el.briefingTickerSelect.value = state.briefingTickerFilter;
-  }
-
-  function renderBriefings() {
-    if (!el.briefingsList) return;
-    const briefings = state.data && Array.isArray(state.data.briefings) ? state.data.briefings : [];
-
-    if (el.briefingClearFilterChip) {
-      if (state.briefingTickerFilter !== "all") {
-        el.briefingClearFilterChip.innerHTML = '<span class="color-dot color-blue"></span>標的：' + escapeHtml(state.briefingTickerFilter) + "　✕ 清除";
-        el.briefingClearFilterChip.classList.remove("hidden");
-      } else {
-        el.briefingClearFilterChip.classList.add("hidden");
-        el.briefingClearFilterChip.innerHTML = "";
-      }
-    }
-
-    const filtered = briefings.filter((b) => {
-      if (state.briefingTypeFilter !== "all" && b.type !== state.briefingTypeFilter) return false;
-      if (state.briefingTickerFilter !== "all" && !b.tickers.includes(state.briefingTickerFilter)) return false;
-      return true;
-    });
-
-    if (el.briefingsCountBadge) {
-      el.briefingsCountBadge.textContent = filtered.length === briefings.length
-        ? "共 " + briefings.length + " 篇"
-        : "顯示 " + filtered.length + " / 共 " + briefings.length + " 篇";
-    }
-
-    if (!briefings.length) {
-      el.briefingsList.classList.add("is-empty");
-      el.briefingsList.innerHTML = '<div class="empty-state">尚未同步到藍寶情報；待試算表「Briefings」分頁寫入並完成同步後，將自動顯示每日節目重點與週總結。</div>';
-      return;
-    }
-
-    if (!filtered.length) {
-      el.briefingsList.classList.add("is-empty");
-      el.briefingsList.innerHTML = '<div class="empty-state">目前篩選條件下沒有符合的藍寶情報，請切換分類或改選「全部標的」。</div>';
-      return;
-    }
-
-    function splitSummaryToBullets(rawText) {
-      const normalized = String(rawText || "").replace(/\r\n?/g, "\n").trim();
-      if (!normalized) return [];
-      const chunks = [];
-      normalized.split(/\n+/).forEach((line) => {
-        const trimmed = line.trim();
-        if (!trimmed) return;
-        const splitInline = trimmed
-          .replace(/(?:(?<=^)|(?<=[\s。！？；;）)】]))(?=(?:[1-9]\d?\s*[.．、]\s+|[(（][1-9]\d?[)）]\s*))/g, "\n")
-          .replace(/(?<=[。！？；;])(?=[1-9]\d?\.(?:\s|[\u4e00-\u9fa5]))/g, "\n")
-          .split(/\n+/);
-        splitInline.forEach((part) => {
-          const item = part
-            .trim()
-            .replace(/^(?:[1-9]\d?\s*[.．、]\s*|[(（][1-9]\d?[)）]\s*|[-•▪▸・]\s*)/, "")
-            .trim();
-          if (item) chunks.push(item);
-        });
-      });
-      return chunks;
-    }
-
-    function renderBulletListHtml(rawText) {
-      const items = splitSummaryToBullets(rawText);
-      if (!items.length) return '<div class="briefing-summary">（本篇尚未填寫摘要內容）</div>';
-      return (
-        '<ul class="briefing-summary-list">' +
-          items.map((it) => "<li>" + escapeHtml(it) + "</li>").join("") +
-        "</ul>"
-      );
-    }
-
-    el.briefingsList.classList.remove("is-empty");
-    el.briefingsList.innerHTML = filtered.map((b) => {
-      const isWeekly = b.type === "weekly";
-      const typeCls = isWeekly ? "is-weekly" : "is-daily";
-      const statusBadgeHtml = b.is_no_update
-        ? '<span class="briefing-status-badge">今日沒更新</span>'
-        : "";
-      const stanceCls = stanceClass(b.stance);
-      const stanceHtml = b.stance
-        ? '<span class="briefing-stance ' + stanceCls + '">' + escapeHtml(b.stance) + "</span>"
-        : "";
-      const titleHtml = b.title
-        ? '<div class="briefing-title">' + escapeHtml(b.title) + "</div>"
-        : "";
-      const tickersHtml = b.tickers.length
-        ? '<div class="briefing-tickers">' +
-            b.tickers.map((t) => {
-              const activeCls = state.briefingTickerFilter === t ? " is-active" : "";
-              return '<button type="button" class="ticker-chip' + activeCls + '" data-briefing-ticker="' + escapeHtml(t) + '">' + escapeHtml(t) + "</button>";
-            }).join("") +
-          "</div>"
-        : "";
-
-      let bodyHtml = "";
-      if (b.summary && b.content) {
-        bodyHtml =
-          renderBulletListHtml(b.summary) +
-          '<details class="briefing-details">' +
-            "<summary>展開完整重點</summary>" +
-            '<div class="briefing-body">' + renderBulletListHtml(b.content) + "</div>" +
-          "</details>";
-      } else {
-        bodyHtml = renderBulletListHtml(b.summary || b.content);
-      }
-
-      const footHtml = b.url
-        ? '<div class="briefing-foot"><span>編號 ' + escapeHtml(b.id) + '</span><a class="briefing-link" href="' + escapeHtml(b.url) + '" target="_blank" rel="noopener noreferrer">查看原始來源 ↗</a></div>'
-        : "";
-
-      return (
-        '<article class="briefing-item' + (isWeekly ? " is-weekly" : "") + (b.is_no_update ? " is-no-update" : "") + '">' +
-          '<div class="briefing-show-bar">' +
-            '<h3 class="briefing-show-name"><span class="briefing-show-dot" aria-hidden="true"></span>' + escapeHtml(b.show_name) + "</h3>" +
-            '<span class="briefing-date">' + escapeHtml(formatTaipeiTime(b.date)) + "</span>" +
-          "</div>" +
-          '<div class="briefing-meta">' +
-            '<div class="briefing-meta-left">' +
-              '<span class="briefing-type-badge ' + typeCls + '">' + escapeHtml(b.type_label) + "</span>" +
-              statusBadgeHtml +
-              stanceHtml +
-            "</div>" +
-          "</div>" +
-          titleHtml +
-          tickersHtml +
-          bodyHtml +
-          footHtml +
-        "</article>"
       );
     }).join("");
   }
@@ -1065,8 +754,6 @@
     renderTelemetry();
     renderFilterChips();
     renderRobotCards();
-    renderBriefingTickerOptions();
-    renderBriefings();
     renderInbox();
     renderDeliverables();
     renderAuditLog();
@@ -1080,44 +767,12 @@
     const card = ev.target.closest("[data-robot-color]");
     if (card) {
       toggleRobotFilter(card.dataset.robotColor);
-      return;
-    }
-    const tickerChip = ev.target.closest("[data-briefing-ticker]");
-    if (tickerChip) {
-      const target = tickerChip.dataset.briefingTicker;
-      state.briefingTickerFilter = state.briefingTickerFilter === target ? "all" : target;
-      if (el.briefingTickerSelect) el.briefingTickerSelect.value = state.briefingTickerFilter;
-      renderBriefings();
     }
   });
 
   [el.clearRobotFilterTop, el.inboxRobotFilterChip, el.queueRobotFilterChip].forEach((btn) => {
     if (btn) btn.addEventListener("click", clearRobotFilter);
   });
-
-  document.querySelectorAll("[data-briefing-type]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll("[data-briefing-type]").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      state.briefingTypeFilter = btn.dataset.briefingType;
-      renderBriefings();
-    });
-  });
-
-  if (el.briefingTickerSelect) {
-    el.briefingTickerSelect.addEventListener("change", () => {
-      state.briefingTickerFilter = el.briefingTickerSelect.value;
-      renderBriefings();
-    });
-  }
-
-  if (el.briefingClearFilterChip) {
-    el.briefingClearFilterChip.addEventListener("click", () => {
-      state.briefingTickerFilter = "all";
-      if (el.briefingTickerSelect) el.briefingTickerSelect.value = "all";
-      renderBriefings();
-    });
-  }
 
   document.querySelectorAll("[data-action-filter]").forEach((btn) => {
     btn.addEventListener("click", () => {
