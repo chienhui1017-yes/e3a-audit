@@ -3,7 +3,7 @@
   "source": "google_sheet_sync",
   "spreadsheet": "e3a_agent_hub_db",
   "spreadsheet_id": "1FRz_17ToLWdM-MHyax5N4J6YHp9-_zR_9_rlnW4M7n0",
-  "updated_at": "2026-12-30T10:17:24+08:00",
+  "updated_at": "2026-12-30T11:54:09+08:00",
   "timezone": "Asia/Taipei",
   "agents": [
     {
@@ -309,36 +309,6 @@
   "briefings": [
     {
       "_row": 2,
-      "id": "b_20261230_am_1",
-      "date": "2026-12-30",
-      "session": "DAILY",
-      "show_name": "游庭皓的財經皓角",
-      "status": "UPDATED",
-      "video_title": "2026/12/29(二)標普死亡交叉 川普對外開戰 對內失權?晶片走私風暴 台廠誰能全身而退?【早晨財經速解讀】",
-      "video_url": "https://www.youtube.com/watch?v=TubnJpz7jOA",
-      "summary": "1. 標普500面臨50/200日線死亡交叉但1950年來一年後勝率71%、均漲6.6%，茲威格廣度彈升至近60%。2. 美股7大產業仍在年線上，賣壓集中半導體；台股量縮至約5200億元，外資逢4萬點調節但前11月貿易出超年增50.9%。3. 美國新晶片管制預計2027/05落地，焦點在1/3新國會強度；新加坡起訴非法轉移576台輝達(NVDA) H800伺服器案（含戴爾512台、華碩(2357) 64台）。4. 金管會收緊信貸槓桿，股票與ETF市值不再宜折價計入月收入算22倍負債比；年底部分大額1年期定存升至2.5%–2.7%。",
-      "tickers": "NVDA, 2357, 0050",
-      "e3a_check": "元大台灣50 (0050) 處紅燈防禦期，右側維持空手觀望，不因死亡交叉恐慌亦不追反彈；今日無需動作。",
-      "noise_filtered": "電影比喻、政治口水、股東會紀念品開箱",
-      "updated_at": "2026-12-30 8:48"
-    },
-    {
-      "_row": 3,
-      "id": "b_20261230_am_2",
-      "date": "2026-12-30",
-      "session": "DAILY",
-      "show_name": "財經震翰彈_蔡明翰",
-      "status": "NO_UPDATE",
-      "video_title": "20261227 股市先修班（最新一集）",
-      "video_url": "https://www.youtube.com/watch?v=FlTPGQgE54M",
-      "summary": "過去 24 小時沒更新（最新一集為 2026/12/27 股市先修班）。",
-      "tickers": "",
-      "e3a_check": "無新資訊，維持現行 E3a 紀律。",
-      "noise_filtered": "無",
-      "updated_at": "2026-12-30 8:48"
-    },
-    {
-      "_row": 4,
       "id": "b_20261230_d1",
       "date": "2026-12-30",
       "session": "DAILY",
@@ -353,7 +323,7 @@
       "updated_at": "2026-12-30 10:02"
     },
     {
-      "_row": 5,
+      "_row": 3,
       "id": "b_20261230_d2",
       "date": "2026-12-30",
       "session": "DAILY",
@@ -368,7 +338,7 @@
       "updated_at": "2026-12-30 10:02"
     },
     {
-      "_row": 6,
+      "_row": 4,
       "id": "b_20261230_d3",
       "date": "2026-12-30",
       "session": "DAILY",
@@ -383,7 +353,7 @@
       "updated_at": "2026-12-30 10:02"
     },
     {
-      "_row": 7,
+      "_row": 5,
       "id": "b_20261230_d4",
       "date": "2026-12-30",
       "session": "DAILY",
@@ -398,7 +368,7 @@
       "updated_at": "2026-12-30 10:02"
     },
     {
-      "_row": 8,
+      "_row": 6,
       "id": "b_20261230_d5",
       "date": "2026-12-30",
       "session": "DAILY",
