@@ -1,0 +1,409 @@
+name: Audit On Push
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Automated Push Audit
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Run push audit (Syntax, HTML Assets, Privacy & Secrets)
+        run: |
+          python3 - <<'PYEOF'
+          import json
+          import os
+          import re
+          import subprocess
+          import sys
+          import tempfile
+          import urllib.parse
+          from html.parser import HTMLParser
+          from pathlib import Path
+
+          REPO_ROOT = Path(".").resolve()
+          SKIP_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv"}
+          TEXT_EXTS = {
+              ".html", ".htm", ".css", ".js", ".mjs", ".cjs", ".ts", ".json",
+              ".yml", ".yaml", ".md", ".txt", ".csv", ".py", ".sh", ".gs", ".xml", ".svg",
+          }
+
+          errors: list[tuple[str, str, int, str]] = []
+          stats = {
+              "js_files": 0,
+              "inline_scripts": 0,
+              "json_files": 0,
+              "yaml_files": 0,
+              "html_files": 0,
+              "html_assets": 0,
+              "scanned_files": 0,
+          }
+
+          def record_error(check: str, rel_path: str, line: int, message: str):
+              errors.append((check, rel_path, max(1, int(line or 1)), message))
+              safe_msg = message.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+              print(f"::error file={rel_path},line={max(1, int(line or 1))},title={check}::{safe_msg}")
+
+          def iter_repo_files() -> list[Path]:
+              result = []
+              for root, dirs, files in os.walk(REPO_ROOT):
+                  dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS)
+                  for name in sorted(files):
+                      p = Path(root) / name
+                      result.append(p)
+              return result
+
+          def rel(p: Path) -> str:
+              return p.relative_to(REPO_ROOT).as_posix()
+
+          class HtmlAuditParser(HTMLParser):
+              def __init__(self):
+                  super().__init__(convert_charrefs=False)
+                  self.assets: list[tuple[str, str, int]] = []  # (kind, ref, line)
+                  self.inline_scripts: list[tuple[int, str]] = []  # (start_line, code)
+                  self._in_inline_script = False
+                  self._script_start_line = 1
+                  self._script_chunks: list[str] = []
+
+              def handle_starttag(self, tag, attrs):
+                  t = tag.lower()
+                  attr_map = {k.lower(): (v or "") for k, v in attrs}
+                  line = self.getpos()[0]
+                  if t == "link":
+                      rel_val = attr_map.get("rel", "").lower()
+                      href = attr_map.get("href", "").strip()
+                      if href and ("stylesheet" in rel_val.split() or href.lower().split("?")[0].endswith(".css")):
+                          self.assets.append(("CSS", href, line))
+                  elif t == "script":
+                      src = attr_map.get("src", "").strip()
+                      stype = attr_map.get("type", "").strip().lower()
+                      if src:
+                          self.assets.append(("JS", src, line))
+                      elif stype in ("", "text/javascript", "application/javascript", "module"):
+                          self._in_inline_script = True
+                          self._script_start_line = line
+                          self._script_chunks = []
+
+              def handle_data(self, data):
+                  if self._in_inline_script:
+                      self._script_chunks.append(data)
+
+              def handle_endtag(self, tag):
+                  if tag.lower() == "script" and self._in_inline_script:
+                      code = "".join(self._script_chunks)
+                      if code.strip():
+                          self.inline_scripts.append((self._script_start_line, code))
+                      self._in_inline_script = False
+                      self._script_chunks = []
+
+          def check_js_file(path: Path):
+              stats["js_files"] += 1
+              r = rel(path)
+              chk = subprocess.run(["node", "--check", str(path)], capture_output=True, text=True)
+              if chk.returncode != 0:
+                  err_out = (chk.stderr or chk.stdout or "JS 語法錯誤").strip()
+                  m = re.search(r":(\d+)\b", err_out)
+                  line = int(m.group(1)) if m else 1
+                  record_error("JS語法檢查", r, line, f"JS 語法錯誤：{err_out.splitlines()[0][:240]}")
+
+          def check_json_file(path: Path):
+              stats["json_files"] += 1
+              r = rel(path)
+              try:
+                  raw = path.read_text(encoding="utf-8")
+              except Exception as e:
+                  record_error("JSON語法檢查", r, 1, f"無法以 UTF-8 讀取：{e}")
+                  return
+              if not raw.strip():
+                  record_error("JSON語法檢查", r, 1, "JSON 檔案為空")
+                  return
+              try:
+                  json.loads(raw)
+              except json.JSONDecodeError as e:
+                  record_error("JSON語法檢查", r, e.lineno, f"JSON 語法錯誤（第 {e.lineno} 行第 {e.colno} 欄）：{e.msg}")
+
+          def check_yaml_file(path: Path):
+              stats["yaml_files"] += 1
+              r = rel(path)
+              try:
+                  raw = path.read_text(encoding="utf-8")
+              except Exception as e:
+                  record_error("YAML語法檢查", r, 1, f"無法以 UTF-8 讀取：{e}")
+                  return
+              if not raw.strip():
+                  record_error("YAML語法檢查", r, 1, "YAML 檔案為空")
+                  return
+              try:
+                  import yaml  # type: ignore
+                  yaml.safe_load(raw)
+                  return
+              except ImportError:
+                  pass
+              except Exception as e:
+                  mark = getattr(e, "problem_mark", None)
+                  line = (mark.line + 1) if mark is not None else 1
+                  record_error("YAML語法檢查", r, line, f"YAML 語法錯誤：{str(e).splitlines()[0][:240]}")
+                  return
+              chk = subprocess.run(
+                  ["ruby", "-ryaml", "-e", "YAML.load_file(ARGV[0])", str(path)],
+                  capture_output=True,
+                  text=True,
+              )
+              if chk.returncode != 0:
+                  err_out = (chk.stderr or chk.stdout or "YAML 語法錯誤").strip()
+                  m = re.search(r"line\s+(\d+)", err_out)
+                  line = int(m.group(1)) if m else 1
+                  record_error("YAML語法檢查", r, line, f"YAML 語法錯誤：{err_out.splitlines()[0][:240]}")
+
+          def is_external_ref(ref: str) -> bool:
+              low = ref.lower()
+              return (
+                  low.startswith("http://")
+                  or low.startswith("https://")
+                  or low.startswith("//")
+                  or low.startswith("data:")
+                  or low.startswith("mailto:")
+                  or low.startswith("#")
+              )
+
+          def check_html_file(path: Path):
+              stats["html_files"] += 1
+              r = rel(path)
+              try:
+                  raw = path.read_text(encoding="utf-8")
+              except Exception as e:
+                  record_error("HTML資產檢查", r, 1, f"無法以 UTF-8 讀取：{e}")
+                  return
+              if not raw.strip():
+                  record_error("HTML資產檢查", r, 1, "HTML 檔案為空")
+                  return
+              for req_tok in ("<html", "<head", "<body", "</html>"):
+                  if req_tok not in raw.lower():
+                      record_error("HTML結構檢查", r, 1, f"HTML 缺少基本標籤 {req_tok}")
+
+              parser = HtmlAuditParser()
+              try:
+                  parser.feed(raw)
+                  parser.close()
+              except Exception as e:
+                  record_error("HTML解析檢查", r, 1, f"HTML 解析失敗：{e}")
+                  return
+
+              # Check inline <script> syntax via node --check
+              for idx, (start_line, code) in enumerate(parser.inline_scripts, 1):
+                  stats["inline_scripts"] += 1
+                  with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8", delete=False) as tf:
+                      tf.write(code)
+                      tmp_path = tf.name
+                  try:
+                      chk = subprocess.run(["node", "--check", tmp_path], capture_output=True, text=True)
+                      if chk.returncode != 0:
+                          err_out = (chk.stderr or chk.stdout or "內嵌 JS 語法錯誤").strip()
+                          record_error("HTML內嵌JS檢查", r, start_line, f"第 {idx} 段內嵌 <script> 語法錯誤：{err_out.splitlines()[0][:240]}")
+                  finally:
+                      try:
+                          os.remove(tmp_path)
+                      except OSError:
+                          pass
+
+              # Check local referenced CSS / JS exist and are non-empty
+              for kind, ref, line in parser.assets:
+                  if is_external_ref(ref):
+                      continue
+                  stats["html_assets"] += 1
+                  clean_ref = urllib.parse.unquote(ref.split("#", 1)[0].split("?", 1)[0]).strip()
+                  if not clean_ref:
+                      continue
+                  if clean_ref.startswith("/"):
+                      target = (REPO_ROOT / clean_ref.lstrip("/")).resolve()
+                  else:
+                      target = (path.parent / clean_ref).resolve()
+
+                  try:
+                      target.relative_to(REPO_ROOT)
+                  except ValueError:
+                      record_error("HTML資產檢查", r, line, f"引用的 {kind} 路徑超出倉庫範圍：{ref}")
+                      continue
+
+                  if not target.is_file():
+                      record_error("HTML資產檢查", r, line, f"引用的本地 {kind} 檔案不存在：{ref}")
+                      continue
+
+                  try:
+                      content = target.read_text(encoding="utf-8", errors="replace")
+                  except Exception as e:
+                      record_error("HTML資產檢查", r, line, f"無法讀取引用的 {kind} 檔案 {ref}：{e}")
+                      continue
+
+                  if target.stat().st_size == 0 or not content.strip():
+                      record_error("HTML資產檢查", r, line, f"引用的本地 {kind} 檔案為空（0 位元組或全空白）：{ref}")
+
+          SECRET_PATTERNS = [
+              ("Google/Gemini API Key", re.compile(r"AIza[0-9A-Za-z_-]{30,}")),
+              ("GitHub Token", re.compile(r"\bgh[pousr]_[A-Za-z0-9]{20,}\b")),
+              ("GitHub Fine-Grained Token", re.compile(r"\bgithub_pat_[A-Za-z0-9_]{20,}\b")),
+              ("Secret API Key (sk-)", re.compile(r"(?<![A-Za-z0-9_-])sk-(?:proj-|ant-)?[A-Za-z0-9_-]{20,}\b")),
+              ("AWS Access Key", re.compile(r"(?<![A-Z0-9])AKIA[0-9A-Z]{16}(?![A-Z0-9])")),
+              ("Slack Token", re.compile(r"\bxox[baprs]-[0-9A-Za-z-]{10,}\b")),
+              ("Private Key PEM", re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----")),
+              ("Service Account Private Key", re.compile(r'"private_key"\s*:\s*"-----BEGIN')),
+          ]
+
+          PRIVACY_PATTERNS = [
+              (
+                  "個人持股張數（個股＋張數）",
+                  re.compile(r"(?<!\d)\d+(?:\.\d+)?\s*張\s*(?:台積電|鴻海|聯發科|廣達|緯創|台達電|0050|00631L|0056|00878|2330|2317|2454|\(\d{4,6}[A-Z]?\))"),
+              ),
+              (
+                  "個人持股張數（個人持有表述）",
+                  re.compile(r"(?:我的|個人|本人|實際|現有|帳上|目前)(?:持股|庫存|部位|持倉|買進|賣出|加碼|減碼|持有)\s*(?:約|共|有)?\s*\d+(?:,\d{3})*(?:\.\d+)?\s*(?:張|股)"),
+              ),
+              (
+                  "個人持股張數（持有/庫存張數）",
+                  re.compile(r"(?:持有|庫存|持股)\s*(?:約|共|有)?\s*\d+(?:\.\d+)?\s*張"),
+              ),
+              (
+                  "個人真實資產／資金金額",
+                  re.compile(r"(?:我的|個人|本人|實際|帳上|真實|自有)(?:資產|資金|總資產|淨資產|淨值|本金|投入|現金|存款|部位|市值|成本|損益|獲利|虧損)\s*[:：約共有為]?\s*(?:NT\$|NTD|TWD|\$)?\s*\d+(?:,\d{3})*(?:\.\d+)?\s*(?:萬|億|千|元|塊)?"),
+              ),
+              (
+                  "明確新台幣金額（NT$/TWD）",
+                  re.compile(r"(?:NT\$|TWD|NTD)\s*\d+(?:,\d{3})+(?:\.\d+)?"),
+              ),
+              (
+                  "個人財務資訊（身價／存款／薪資）",
+                  re.compile(r"(?:身價|存款|薪水|月薪|年薪|房貸|信貸額度)\s*[:：約為]?\s*\d+(?:,\d{3})*(?:\.\d+)?\s*(?:萬|元)"),
+              ),
+              (
+                  "個人 Email 外洩",
+                  re.compile(r"\b[A-Za-z0-9._%+-]+@(?!users\.noreply\.github\.com\b|example\.com\b)[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b"),
+              ),
+              (
+                  "台灣手機號碼外洩",
+                  re.compile(r"(?<!\d)09\d{2}[-\s]?\d{3}[-\s]?\d{3}(?!\d)"),
+              ),
+          ]
+
+          PRIVATE_JSON_KEYS = {
+              "email", "e-mail", "phone", "mobile", "password", "passwd",
+              "api_key", "apikey", "secret", "private_key", "shares", "qty",
+              "個資", "信箱", "電話", "手機", "密碼", "持股張數", "個人持股",
+              "個人成本", "投入金額", "個人資產", "總資產",
+          }
+
+          def mask_preview(text: str) -> str:
+              s = text.strip()
+              if len(s) <= 8:
+                  return "***"
+              return s[:4] + "…" + s[-3:]
+
+          def scan_json_private_keys(obj, rel_path: str, prefix: str = ""):
+              if isinstance(obj, dict):
+                  for k, v in obj.items():
+                      kl = str(k).strip().lower()
+                      full_k = f"{prefix}.{k}" if prefix else str(k)
+                      if kl in PRIVATE_JSON_KEYS and v not in ("", None, [], {}):
+                          record_error("隱私紅線掃描", rel_path, 1, f"JSON 含有疑似私密欄位 `{full_k}` 且具有非空值")
+                      scan_json_private_keys(v, rel_path, full_k)
+              elif isinstance(obj, list):
+                  for i, item in enumerate(obj):
+                      scan_json_private_keys(item, rel_path, f"{prefix}[{i}]")
+
+          def scan_privacy_and_secrets(path: Path):
+              if path.suffix.lower() not in TEXT_EXTS:
+                  return
+              stats["scanned_files"] += 1
+              r = rel(path)
+              is_workflow = r.startswith(".github/workflows/")
+              try:
+                  raw = path.read_text(encoding="utf-8", errors="replace")
+              except Exception:
+                  return
+
+              for line_no, line in enumerate(raw.splitlines(), 1):
+                  for label, pat in SECRET_PATTERNS:
+                      m = pat.search(line)
+                      if m:
+                          # Skip audit-on-push.yml's own literal regex definitions
+                          if r == ".github/workflows/audit-on-push.yml" and "re.compile(" in line:
+                              continue
+                          record_error("金鑰外洩掃描", r, line_no, f"偵測到疑似 {label}（{mask_preview(m.group(0))}）")
+                  if not is_workflow:
+                      for label, pat in PRIVACY_PATTERNS:
+                          m = pat.search(line)
+                          if m:
+                              record_error("隱私紅線掃描", r, line_no, f"偵測到疑似 {label}：「{m.group(0)[:40]}」")
+
+              if path.suffix.lower() == ".json":
+                  try:
+                      data = json.loads(raw)
+                      scan_json_private_keys(data, r)
+                  except Exception:
+                      pass
+
+          # --- Execute all checks ---
+          all_files = iter_repo_files()
+          for fpath in all_files:
+              ext = fpath.suffix.lower()
+              if ext in (".js", ".mjs", ".cjs"):
+                  check_js_file(fpath)
+              elif ext == ".json":
+                  check_json_file(fpath)
+              elif ext in (".yml", ".yaml"):
+                  check_yaml_file(fpath)
+              elif ext in (".html", ".htm"):
+                  check_html_file(fpath)
+              scan_privacy_and_secrets(fpath)
+
+          # --- Report & Summary ---
+          summary_lines = [
+              "## 🕵️ Push 自動稽核報告",
+              "",
+              f"- **掃描統計**：JS `{stats['js_files']}` 檔（含內嵌 `{stats['inline_scripts']}` 段）、JSON `{stats['json_files']}` 檔、YAML `{stats['yaml_files']}` 檔、HTML `{stats['html_files']}` 檔（本地資產 `{stats['html_assets']}` 項）、隱私／金鑰掃描 `{stats['scanned_files']}` 檔",
+          ]
+
+          if errors:
+              offending_files = sorted({e[1] for e in errors})
+              summary_lines.append(f"- **稽核結果**：🔴 **未通過（共 {len(errors)} 項異常，涉及 {len(offending_files)} 個檔案）**")
+              summary_lines.append("")
+              summary_lines.append("### ❌ 錯誤檔案清單")
+              for fp in offending_files:
+                  summary_lines.append(f"- `{fp}`")
+              summary_lines.append("")
+              summary_lines.append("| 檢查項目 | 錯誤檔案 | 行號 | 說明 |")
+              summary_lines.append("| --- | --- | ---: | --- |")
+              for check, fp, ln, msg in errors:
+                  safe_cell = msg.replace("|", "\\|")
+                  summary_lines.append(f"| {check} | `{fp}` | {ln} | {safe_cell} |")
+          else:
+              summary_lines.append("- **稽核結果**：🟢 **全數通過（語法正確、HTML 資產完整非空、無張數／金額／金鑰外洩）**")
+
+          report_text = "\n".join(summary_lines)
+          print(report_text)
+
+          step_summary = os.environ.get("GITHUB_STEP_SUMMARY")
+          if step_summary:
+              with open(step_summary, "a", encoding="utf-8") as sf:
+                  sf.write(report_text + "\n")
+
+          if errors:
+              sys.exit(1)
+          PYEOF
