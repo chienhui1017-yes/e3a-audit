@@ -521,27 +521,33 @@
     });
 
     const briefings = (Array.isArray(rawBriefings) ? rawBriefings : []).map((b, idx) => {
-      const rawType = pickField(b, ["type", "category", "period", "kind", "類型", "分類", "週期", "報告類型"], "");
-      const program = sanitizePublicText(pickField(b, ["program", "source", "channel", "show", "節目", "節目名稱", "來源", "頻道"], "")).trim();
-      const title = sanitizePublicText(pickField(b, ["title", "headline", "subject", "topic", "標題", "主題"], "")).trim();
+      const rawType = pickField(b, ["session", "type", "category", "period", "kind", "類型", "分類", "週期", "報告類型"], "");
+      const showName = sanitizePublicText(pickField(b, ["show_name", "showName", "program", "source", "channel", "show", "節目", "節目名稱", "來源", "頻道"], "")).trim();
+      const title = sanitizePublicText(pickField(b, ["video_title", "videoTitle", "title", "headline", "subject", "topic", "標題", "主題"], "")).trim();
       const summary = sanitizePublicText(pickField(b, ["summary", "tldr", "abstract", "key_takeaway", "摘要", "重點摘要", "一句話重點", "核心結論"], "")).trim();
       const content = sanitizePublicText(pickField(b, ["content", "body", "detail", "highlights", "key_points", "notes", "內容", "全文", "詳細內容", "重點", "重點整理", "說明"], "")).trim();
       const dateStr = String(pickField(b, ["date", "publish_date", "published_at", "created_at", "updated_at", "日期", "發布日期", "時間", "更新時間"], "")).trim();
       const stance = sanitizePublicText(pickField(b, ["stance", "sentiment", "tone", "view", "情緒", "多空", "觀點", "市場看法"], "")).trim();
+      const rawStatus = String(pickField(b, ["status", "Status", "狀態"], "")).trim();
+      const isNoUpdate = /^(no_update|not_updated|none|skip)$/i.test(rawStatus) || /沒更新|無更新|未更新/.test(rawStatus);
       const rawUrl = String(pickField(b, ["url", "link", "video_url", "source_url", "連結", "網址"], "")).trim();
       const safeUrl = /^https?:\/\//i.test(rawUrl) ? rawUrl : "";
       const rawTickers = pickField(b, ["tickers", "ticker", "symbols", "symbol", "stocks", "targets", "tags", "標的", "相關標的", "個股", "股票", "焦點標的", "關注標的"], "");
-      const bType = normalizeBriefingType(rawType, title, program);
-      const tickers = parseTickersList(rawTickers, title + " " + summary);
-      const fallbackTitle = program ? (program + (bType === "weekly" ? " 週總結" : " 重點整理")) : (bType === "weekly" ? "藍寶每週市場總結" : "藍寶每日情報 #" + (idx + 1));
+      const bType = normalizeBriefingType(rawType, title, showName);
+      const tickers = isNoUpdate && !String(rawTickers || "").trim()
+        ? []
+        : parseTickersList(rawTickers, title + " " + summary);
+      const displayShowName = showName || (bType === "weekly" ? "藍寶週總結" : "藍寶日報");
 
       return {
         id: String(pickField(b, ["id", "ID", "編號"], "BRF-" + String(idx + 1).padStart(3, "0"))),
         row_order: Number(b._row) || (idx + 1),
         type: bType,
         type_label: bType === "weekly" ? "週總結" : "每日",
-        program: program || (bType === "weekly" ? "藍寶週總結" : "藍寶日報"),
-        title: title || fallbackTitle,
+        show_name: displayShowName,
+        program: displayShowName,
+        is_no_update: isNoUpdate,
+        title: title && title !== displayShowName ? title : "",
         summary,
         content: content && content !== summary ? content : "",
         tickers,
@@ -818,13 +824,51 @@
       return;
     }
 
+    function splitSummaryToBullets(rawText) {
+      const normalized = String(rawText || "").replace(/\r\n?/g, "\n").trim();
+      if (!normalized) return [];
+      const chunks = [];
+      normalized.split(/\n+/).forEach((line) => {
+        const trimmed = line.trim();
+        if (!trimmed) return;
+        const splitInline = trimmed
+          .replace(/(?:(?<=^)|(?<=[\s。！？；;）)】]))(?=(?:[1-9]\d?\s*[.．、]\s+|[(（][1-9]\d?[)）]\s*))/g, "\n")
+          .replace(/(?<=[。！？；;])(?=[1-9]\d?\.(?:\s|[\u4e00-\u9fa5]))/g, "\n")
+          .split(/\n+/);
+        splitInline.forEach((part) => {
+          const item = part
+            .trim()
+            .replace(/^(?:[1-9]\d?\s*[.．、]\s*|[(（][1-9]\d?[)）]\s*|[-•▪▸・]\s*)/, "")
+            .trim();
+          if (item) chunks.push(item);
+        });
+      });
+      return chunks;
+    }
+
+    function renderBulletListHtml(rawText) {
+      const items = splitSummaryToBullets(rawText);
+      if (!items.length) return '<div class="briefing-summary">（本篇尚未填寫摘要內容）</div>';
+      return (
+        '<ul class="briefing-summary-list">' +
+          items.map((it) => "<li>" + escapeHtml(it) + "</li>").join("") +
+        "</ul>"
+      );
+    }
+
     el.briefingsList.classList.remove("is-empty");
     el.briefingsList.innerHTML = filtered.map((b) => {
       const isWeekly = b.type === "weekly";
       const typeCls = isWeekly ? "is-weekly" : "is-daily";
+      const statusBadgeHtml = b.is_no_update
+        ? '<span class="briefing-status-badge">今日沒更新</span>'
+        : "";
       const stanceCls = stanceClass(b.stance);
       const stanceHtml = b.stance
         ? '<span class="briefing-stance ' + stanceCls + '">' + escapeHtml(b.stance) + "</span>"
+        : "";
+      const titleHtml = b.title
+        ? '<div class="briefing-title">' + escapeHtml(b.title) + "</div>"
         : "";
       const tickersHtml = b.tickers.length
         ? '<div class="briefing-tickers">' +
@@ -838,24 +882,13 @@
       let bodyHtml = "";
       if (b.summary && b.content) {
         bodyHtml =
-          '<div class="briefing-summary">' + escapeHtml(b.summary) + "</div>" +
+          renderBulletListHtml(b.summary) +
           '<details class="briefing-details">' +
             "<summary>展開完整重點</summary>" +
-            '<div class="briefing-body">' + escapeHtml(b.content) + "</div>" +
+            '<div class="briefing-body">' + renderBulletListHtml(b.content) + "</div>" +
           "</details>";
       } else {
-        const mainText = b.summary || b.content || "（本篇尚未填寫摘要內容）";
-        if (mainText.length > 360) {
-          const preview = mainText.slice(0, 260).trimEnd() + "…";
-          bodyHtml =
-            '<div class="briefing-summary">' + escapeHtml(preview) + "</div>" +
-            '<details class="briefing-details">' +
-              "<summary>展開完整內容</summary>" +
-              '<div class="briefing-body">' + escapeHtml(mainText) + "</div>" +
-            "</details>";
-        } else {
-          bodyHtml = '<div class="briefing-summary">' + escapeHtml(mainText) + "</div>";
-        }
+        bodyHtml = renderBulletListHtml(b.summary || b.content);
       }
 
       const footHtml = b.url
@@ -863,16 +896,19 @@
         : "";
 
       return (
-        '<article class="briefing-item' + (isWeekly ? " is-weekly" : "") + '">' +
+        '<article class="briefing-item' + (isWeekly ? " is-weekly" : "") + (b.is_no_update ? " is-no-update" : "") + '">' +
+          '<div class="briefing-show-bar">' +
+            '<h3 class="briefing-show-name"><span class="briefing-show-dot" aria-hidden="true"></span>' + escapeHtml(b.show_name) + "</h3>" +
+            '<span class="briefing-date">' + escapeHtml(formatTaipeiTime(b.date)) + "</span>" +
+          "</div>" +
           '<div class="briefing-meta">' +
             '<div class="briefing-meta-left">' +
               '<span class="briefing-type-badge ' + typeCls + '">' + escapeHtml(b.type_label) + "</span>" +
-              '<span class="briefing-program">' + escapeHtml(b.program) + "</span>" +
+              statusBadgeHtml +
               stanceHtml +
             "</div>" +
-            '<span class="briefing-date">' + escapeHtml(formatTaipeiTime(b.date)) + "</span>" +
           "</div>" +
-          '<h3 class="briefing-title">' + escapeHtml(b.title) + "</h3>" +
+          titleHtml +
           tickersHtml +
           bodyHtml +
           footHtml +
