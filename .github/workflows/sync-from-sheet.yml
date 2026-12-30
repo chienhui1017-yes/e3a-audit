@@ -36,7 +36,7 @@ jobs:
       - name: Install Google Auth library
         run: python3 -m pip install --quiet --no-cache-dir google-auth requests
 
-      - name: Sync 4 sheets and audit new Orders
+      - name: Sync 5 sheets and audit new Orders
         id: sync_sheet
         env:
           GOOGLE_SA_KEY: ${{ secrets.GOOGLE_SA_KEY }}
@@ -63,7 +63,7 @@ jobs:
           STATUS_PATH = "data/agent_status.json"
           HUB_HTML_PATH = "agent-hub.html"
           SPREADSHEET_ID = os.environ["SPREADSHEET_ID"].strip()
-          TARGET_TABS = ["Agents", "Actions", "Queue", "Orders"]
+          TARGET_TABS = ["Agents", "Actions", "Queue", "Orders", "Briefings"]
           SHEETS_SCOPES = ["https://www.googleapis.com/auth/spreadsheets"]
           GEMINI_MODEL = "gemini-3.5-flash-lite"
           MAX_AUDIT_ATTEMPTS = 2
@@ -122,11 +122,34 @@ jobs:
               res = google_api_request(url, token)
               return res.get("values") or []
 
+          PRIVATE_BRIEFING_HEADERS = {
+              "email", "e-mail", "phone", "mobile", "account", "password", "passwd",
+              "token", "api_key", "apikey", "secret", "shares", "qty", "cost",
+              "個資", "信箱", "電話", "手機", "帳號", "密碼", "持股張數", "個人持股",
+              "個人成本", "成本價", "投入金額", "個人資產", "總資產",
+          }
+
           def sanitize_public_text(val):
               if not isinstance(val, str):
                   return val
-              # 避免從試算表同步回公開 repo 時帶出個人持股張數
-              return re.sub(r"\d+\s*張\s*台積電(?:\s*\(2330\))?", "核心持股", val)
+              # 避免從試算表同步回公開 repo 時帶出個人持股張數、聯絡方式或金鑰
+              out = re.sub(r"\d+\s*張\s*台積電(?:\s*\(2330\))?", "核心持股", val)
+              out = re.sub(r"(?:我的|個人|本人)(?:持股|庫存|部位)\s*\d+(?:,\d{3})*(?:\.\d+)?\s*(?:張|股|萬|元)?", "核心持股", out)
+              out = re.sub(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", "[已隱藏Email]", out)
+              out = re.sub(r"(?<!\d)09\d{2}[-\s]?\d{3}[-\s]?\d{3}(?!\d)", "[已隱藏電話]", out)
+              out = re.sub(r"(?:AIza[0-9A-Za-z_-]{20,}|ghp_[0-9A-Za-z]{20,}|github_pat_[0-9A-Za-z_]{20,}|sk-[0-9A-Za-z]{20,})", "[已隱藏金鑰]", out)
+              return out
+
+          def sanitize_briefings_rows(rows: list[dict]) -> list[dict]:
+              cleaned = []
+              for row in rows:
+                  item = {}
+                  for k, v in row.items():
+                      if str(k).strip().lower() in PRIVATE_BRIEFING_HEADERS:
+                          continue
+                      item[k] = sanitize_public_text(v) if isinstance(v, str) else v
+                  cleaned.append(item)
+              return cleaned
 
           def coerce_cell(header: str, val):
               if val is None:
@@ -262,17 +285,22 @@ jobs:
                   errs.append(f"agent-hub.html 長度異常縮水（原 {len(orig_html)} 字元，新 {len(new_html)} 字元），疑遭截斷壞檔")
               if "script.google.com/macros" in new_html:
                   errs.append("agent-hub.html 不可重新引入 GAS 網址")
-              if "data/agent_status.json" not in new_html:
-                  errs.append("agent-hub.html 必須保留讀取 ./data/agent_status.json")
+              has_external_js = bool(re.search(r'<script[^>]+src=["\'](?:\./)?agent-hub\.js(?:\?[^"\']*)?["\']', new_html))
+              if not has_external_js and "data/agent_status.json" not in new_html:
+                  errs.append("agent-hub.html 必須保留載入 ./agent-hub.js 或讀取 ./data/agent_status.json")
               if re.search(r"(AIza[0-9A-Za-z_-]{20,}|ghp_[0-9A-Za-z]{20,}|sk-[0-9A-Za-z]{20,}|\d+\s*張\s*台積電)", new_html):
                   errs.append("agent-hub.html 含有疑似機密金鑰或個人持股張數")
-              script_match = re.search(r"<script>([\s\S]*?)</script>", new_html)
-              if not script_match:
-                  errs.append("agent-hub.html 缺少 <script> 區塊")
-              else:
+              inline_scripts = [
+                  m.group(1).strip()
+                  for m in re.finditer(r"<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)</script>", new_html, flags=re.I)
+                  if m.group(1).strip()
+              ]
+              if not has_external_js and not inline_scripts:
+                  errs.append("agent-hub.html 缺少外部 ./agent-hub.js 引用或內嵌 <script> 區塊")
+              elif inline_scripts:
                   tmp_js = "/tmp/sync_sheet_hub_check.js"
                   with open(tmp_js, "w", encoding="utf-8") as jf:
-                      jf.write(script_match.group(1))
+                      jf.write("\n;\n".join(inline_scripts))
                   chk = subprocess.run(["node", "--check", tmp_js], capture_output=True, text=True)
                   if chk.returncode != 0:
                       errs.append(f"agent-hub.html 內嵌 JS 語法檢查失敗：{chk.stderr[:400]}")
@@ -327,7 +355,7 @@ jobs:
                   "規則：\n"
                   "1. 絕對不可 SKIP！依交辦內容更新資料（`updated_state_json`）及／或版面（`updated_hub_html`）。\n"
                   "2. `updated_state_json` 必須回傳完整合法 JSON 字串（包含 `agents`、`actions`、`queue` 三個陣列，不可誤刪既有項目）。\n"
-                  "3. 若交辦要求修改畫面、版面、配色、元件、文字、按鈕或顯示邏輯，請在 `updated_hub_html` 回傳【完整且不可截斷】的 `agent-hub.html` 原始碼（維持讀取 `./data/agent_status.json` 與 `🕵️ 成果驗收區`，不可重新加入 GAS）；若交辦不涉及版面修改，`updated_hub_html` 請回傳空字串 `\"\"`。\n"
+                  "3. 若交辦要求修改畫面、版面、配色、元件、文字、按鈕或顯示邏輯，請在 `updated_hub_html` 回傳【完整且不可截斷】的 `agent-hub.html` 原始碼（保留引用 `./agent-hub.css` 與 `./agent-hub.js`、保留 `藍寶情報閱讀區` 與 `🕵️ 成果驗收區`，不可重新加入 GAS）；若交辦不涉及版面修改，`updated_hub_html` 請回傳空字串 `\"\"`。\n"
                   "4. 【公開倉庫隱私規範】不可出現個人持股張數（改稱「核心持股」）、真實金額、帳號密碼、Email、Token 或 API Key。\n"
                   "5. `title` 為精煉白話交辦標題，`summary` 為 1–2 句白話做法摘要。"
               )
@@ -335,7 +363,7 @@ jobs:
                   "你是階段 ②「獨立稽核隊長」，審查執行員處理試算表 Orders 交辦的結果。\n"
                   "審查重點：\n"
                   "1. 正確性：是否確實落實交辦要求（含版面修改需求）？有無誤刪既有 agents/actions/queue 資料？\n"
-                  "2. 無壞檔：若修改了 `agent-hub.html`，結構、樣式與核心區塊（輪班時間軸、小幫手卡、待拍板、成果驗收區、雙軌表）是否完整無破損？\n"
+                  "2. 無壞檔：若修改了 `agent-hub.html`，結構、外部 CSS/JS 引用與核心區塊（組織圖、藍寶情報閱讀區、待拍板、成果驗收區、逐項審核紀錄、雙軌表）是否完整無破損？\n"
                   "3. 隱私安全：是否出現個人持股張數（如「X 張」）、真實資產金額、個資、Email、API Key 或 Token？\n"
                   "合格設 passed=true，不合格設 passed=false 並在 issues 列出具體修正要求。"
               )
@@ -495,7 +523,7 @@ jobs:
               with open(STATUS_PATH, "r", encoding="utf-8") as f:
                   existing_doc = json.load(f)
           else:
-              existing_doc = {"ok": True, "agents": [], "actions": [], "queue": [], "deliverables": []}
+              existing_doc = {"ok": True, "agents": [], "actions": [], "queue": [], "deliverables": [], "briefings": []}
 
           if os.path.exists(HUB_HTML_PATH):
               with open(HUB_HTML_PATH, "r", encoding="utf-8") as f:
@@ -521,6 +549,8 @@ jobs:
                   continue
               vals = read_tab_values(access_token, actual)
               hdrs, objs = rows_to_objects(vals)
+              if name == "Briefings":
+                  objs = sanitize_briefings_rows(objs)
               synced_tabs[name] = objs
               if name == "Orders":
                   orders_headers = hdrs
@@ -536,6 +566,7 @@ jobs:
               "agents": synced_tabs["Agents"] if tab_map.get("agents") else existing_doc.get("agents", []),
               "actions": synced_tabs["Actions"] if tab_map.get("actions") else existing_doc.get("actions", []),
               "queue": synced_tabs["Queue"] if tab_map.get("queue") else existing_doc.get("queue", []),
+              "briefings": synced_tabs["Briefings"] if tab_map.get("briefings") else existing_doc.get("briefings", []),
               "deliverables": list(existing_deliverables),
           }
 
@@ -561,7 +592,7 @@ jobs:
               except Exception as e:
                   skipped_orders += 1
                   print(
-                      f"[Warn] Order {okey} 處理失敗，跳過本筆留待下輪重試（仍會同步 Agents/Actions/Queue）：{type(e).__name__}: {e}",
+                      f"[Warn] Order {okey} 處理失敗，跳過本筆留待下輪重試（仍會同步 Agents/Actions/Queue/Briefings）：{type(e).__name__}: {e}",
                       file=sys.stderr,
                       flush=True,
                   )
@@ -575,14 +606,14 @@ jobs:
                   try_mark_order_processed(access_token, orders_tab_actual, orders_headers, int(order["_row"]), wb_status)
 
           # 僅在資料或版面有實質變更時才更新 updated_at 並寫檔（避免每 10 分鐘無意義 commit）
-          compare_keys = ("agents", "actions", "queue", "deliverables")
+          compare_keys = ("agents", "actions", "queue", "briefings", "deliverables")
           old_sig = {k: existing_doc.get(k, []) for k in compare_keys}
           new_sig = {k: new_doc.get(k, []) for k in compare_keys}
           html_changed = working_hub_html != orig_hub_html
 
           if old_sig == new_sig and not html_changed:
               if skipped_orders:
-                  print(f"Agents/Actions/Queue 與現有檔案一致；另有 {skipped_orders} 筆 Order 失敗略過，留待下輪重試。")
+                  print(f"Agents/Actions/Queue/Briefings 與現有檔案一致；另有 {skipped_orders} 筆 Order 失敗略過，留待下輪重試。")
               else:
                   print("試算表與現有檔案內容一致且無新 Orders，跳過寫入與 push。")
               set_output("changed", "false")
@@ -602,7 +633,8 @@ jobs:
 
           print(
               f"同步完成：agents={len(new_doc['agents'])}, actions={len(new_doc['actions'])}, "
-              f"queue={len(new_doc['queue'])}, deliverables={len(new_doc['deliverables'])}, "
+              f"queue={len(new_doc['queue'])}, briefings={len(new_doc['briefings'])}, "
+              f"deliverables={len(new_doc['deliverables'])}, "
               f"new_orders={processed_orders}, skipped_orders={skipped_orders}, html_changed={html_changed}"
           )
           set_output("changed", "true")
@@ -625,9 +657,9 @@ jobs:
           NEW_ORDERS="${{ steps.sync_sheet.outputs.processed_orders }}"
           HTML_CHANGED="${{ steps.sync_sheet.outputs.html_changed }}"
           if [ "$NEW_ORDERS" -gt 0 ] 2>/dev/null && [ "$HTML_CHANGED" = "true" ]; then
-            MSG="chore(sync): sync 4 sheets, update agent-hub.html and audit ${NEW_ORDERS} Order(s)"
+            MSG="chore(sync): sync 5 sheets, update agent-hub.html and audit ${NEW_ORDERS} Order(s)"
           elif [ "$NEW_ORDERS" -gt 0 ] 2>/dev/null; then
-            MSG="chore(sync): sync 4 sheets and audit ${NEW_ORDERS} new Order(s) into deliverables"
+            MSG="chore(sync): sync 5 sheets and audit ${NEW_ORDERS} new Order(s) into deliverables"
           else
             MSG="chore(sync): sync data/agent_status.json from Google Sheet"
           fi
