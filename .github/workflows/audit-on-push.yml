@@ -2,10 +2,19 @@ name: Audit On Push
 
 on:
   push:
+    paths-ignore:
+      - 'data/agent_status.json'
+      - 'agent_status.json'
+  repository_dispatch:
+    types: [audit-report]
   workflow_dispatch:
 
+concurrency:
+  group: audit-on-push-main
+  cancel-in-progress: false
+
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   audit:
@@ -15,6 +24,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -26,7 +37,14 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Run push audit (Syntax, HTML Assets, Privacy & Secrets)
+      - name: Run audit or parse repository_dispatch report
+        id: run_audit
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REPO_NAME: ${{ github.event.repository.name }}
+          COMMIT_SHA: ${{ github.sha }}
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+          DISPATCH_PAYLOAD: ${{ toJson(github.event.client_payload) }}
         run: |
           python3 - <<'PYEOF'
           import json
@@ -36,16 +54,119 @@ jobs:
           import sys
           import tempfile
           import urllib.parse
+          from datetime import datetime, timedelta, timezone
           from html.parser import HTMLParser
           from pathlib import Path
 
           REPO_ROOT = Path(".").resolve()
+          ENTRY_OUT_PATH = Path("/tmp/audit_log_entry.json")
           SKIP_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv"}
           TEXT_EXTS = {
               ".html", ".htm", ".css", ".js", ".mjs", ".cjs", ".ts", ".json",
               ".yml", ".yaml", ".md", ".txt", ".csv", ".py", ".sh", ".gs", ".xml", ".svg",
           }
 
+          TZ_TW = timezone(timedelta(hours=8))
+          NOW_TW_STR = datetime.now(TZ_TW).strftime("%Y-%m-%d %H:%M")
+
+          def set_output(key: str, val: str):
+              out = os.environ.get("GITHUB_OUTPUT")
+              if out:
+                  with open(out, "a", encoding="utf-8") as f:
+                      f.write(f"{key}={val}\n")
+
+          def sanitize_log_text(val: str) -> str:
+              out = str(val or "").strip()
+              out = re.sub(r"\d+\s*張\s*台積電(?:\s*\(2330\))?", "核心持股", out)
+              out = re.sub(r"(?:我的|個人|本人)(?:持股|庫存|部位)\s*\d+(?:,\d{3})*(?:\.\d+)?\s*(?:張|股|萬|元)?", "核心持股", out)
+              out = re.sub(r"[A-Za-z0-9._%+-]+@(?!users\.noreply\.github\.com\b)[A-Za-z0-9.-]+\.[A-Za-z]{2,}", "[已隱藏Email]", out)
+              out = re.sub(r"(?<!\d)09\d{2}[-\s]?\d{3}[-\s]?\d{3}(?!\d)", "[已隱藏電話]", out)
+              out = re.sub(r"(?:AIza[0-9A-Za-z_-]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-(?:proj-|ant-)?[A-Za-z0-9_-]{20,})", "[已隱藏金鑰]", out)
+              return out
+
+          def write_step_summary(text: str):
+              print(text)
+              step_summary = os.environ.get("GITHUB_STEP_SUMMARY")
+              if step_summary:
+                  with open(step_summary, "a", encoding="utf-8") as sf:
+                      sf.write(text + "\n")
+
+          event_name = (os.environ.get("EVENT_NAME") or "push").strip()
+
+          # --- Mode 1: repository_dispatch (audit-report) ---
+          if event_name == "repository_dispatch":
+              raw_payload = os.environ.get("DISPATCH_PAYLOAD") or "{}"
+              try:
+                  payload = json.loads(raw_payload)
+                  if not isinstance(payload, dict):
+                      payload = {}
+              except Exception:
+                  payload = {}
+
+              def pick_p(keys: list[str], default: str = "") -> str:
+                  lower = {str(k).lower(): v for k, v in payload.items()}
+                  for k in keys:
+                      if k in payload and str(payload[k]).strip() != "":
+                          return str(payload[k]).strip()
+                      lk = k.lower()
+                      if lk in lower and str(lower[lk]).strip() != "":
+                          return str(lower[lk]).strip()
+                  return default
+
+              log_time = sanitize_log_text(pick_p(["time", "updated_at", "timestamp"], NOW_TW_STR)) or NOW_TW_STR
+              target = sanitize_log_text(pick_p(["target", "repo", "repository", "source", "id"], "external-repo"))
+              item = sanitize_log_text(pick_p(["item", "title", "subject", "check"], "跨倉自動稽核回報"))
+              evidence = sanitize_log_text(pick_p(["evidence", "summary", "detail", "message"], "已收到跨倉稽核回報"))
+
+              raw_passed = payload.get("passed")
+              raw_verdict = pick_p(["verdict", "status", "result"], "")
+              low_v = raw_verdict.lower()
+              if isinstance(raw_passed, bool):
+                  passed = raw_passed
+              elif raw_verdict:
+                  passed = not (
+                      "❌" in raw_verdict
+                      or any(tok in low_v for tok in ("fail", "error", "reject", "未過", "未通過", "異常", "紅燈"))
+                  )
+              else:
+                  passed = True
+
+              if raw_verdict and ("✅" in raw_verdict or "❌" in raw_verdict):
+                  verdict = sanitize_log_text(raw_verdict)
+              elif passed:
+                  verdict = "✅ 通過" if (not raw_verdict or low_v in ("pass", "passed", "ok", "success", "true")) else f"✅ {sanitize_log_text(raw_verdict)}"
+              else:
+                  verdict = "❌ 未通過" if (not raw_verdict or low_v in ("fail", "failed", "error", "false")) else f"❌ {sanitize_log_text(raw_verdict)}"
+
+              entry = {
+                  "time": log_time,
+                  "target": target,
+                  "item": item,
+                  "evidence": evidence,
+                  "verdict": verdict,
+              }
+              ENTRY_OUT_PATH.write_text(json.dumps(entry, ensure_ascii=False, indent=2), encoding="utf-8")
+
+              if not passed:
+                  safe_err = f"{target} {item}：{evidence}".replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+                  print(f"::error title=跨倉稽核未通過::{safe_err}")
+
+              report = "\n".join([
+                  "## 🕵️ 跨倉稽核回報（repository_dispatch: audit-report）",
+                  "",
+                  f"- **時間**：`{entry['time']}`",
+                  f"- **對象**：`{entry['target']}`",
+                  f"- **審核項目**：{entry['item']}",
+                  f"- **摘要**：{entry['evidence']}",
+                  f"- **判定結果**：**{entry['verdict']}**",
+              ])
+              write_step_summary(report)
+              set_output("audit_passed", "true" if passed else "false")
+              set_output("audit_target", target)
+              set_output("audit_verdict", verdict)
+              sys.exit(0)
+
+          # --- Mode 2: push / workflow_dispatch local repo audit ---
           errors: list[tuple[str, str, int, str]] = []
           stats = {
               "js_files": 0,
@@ -67,8 +188,7 @@ jobs:
               for root, dirs, files in os.walk(REPO_ROOT):
                   dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS)
                   for name in sorted(files):
-                      p = Path(root) / name
-                      result.append(p)
+                      result.append(Path(root) / name)
               return result
 
           def rel(p: Path) -> str:
@@ -77,8 +197,8 @@ jobs:
           class HtmlAuditParser(HTMLParser):
               def __init__(self):
                   super().__init__(convert_charrefs=False)
-                  self.assets: list[tuple[str, str, int]] = []  # (kind, ref, line)
-                  self.inline_scripts: list[tuple[int, str]] = []  # (start_line, code)
+                  self.assets: list[tuple[str, str, int]] = []
+                  self.inline_scripts: list[tuple[int, str]] = []
                   self._in_inline_script = False
                   self._script_start_line = 1
                   self._script_chunks: list[str] = []
@@ -207,7 +327,6 @@ jobs:
                   record_error("HTML解析檢查", r, 1, f"HTML 解析失敗：{e}")
                   return
 
-              # Check inline <script> syntax via node --check
               for idx, (start_line, code) in enumerate(parser.inline_scripts, 1):
                   stats["inline_scripts"] += 1
                   with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8", delete=False) as tf:
@@ -224,7 +343,6 @@ jobs:
                       except OSError:
                           pass
 
-              # Check local referenced CSS / JS exist and are non-empty
               for kind, ref, line in parser.assets:
                   if is_external_ref(ref):
                       continue
@@ -342,7 +460,6 @@ jobs:
                   for label, pat in SECRET_PATTERNS:
                       m = pat.search(line)
                       if m:
-                          # Skip audit-on-push.yml's own literal regex definitions
                           if r == ".github/workflows/audit-on-push.yml" and "re.compile(" in line:
                               continue
                           record_error("金鑰外洩掃描", r, line_no, f"偵測到疑似 {label}（{mask_preview(m.group(0))}）")
@@ -373,7 +490,12 @@ jobs:
                   check_html_file(fpath)
               scan_privacy_and_secrets(fpath)
 
-          # --- Report & Summary ---
+          repo_name = (os.environ.get("REPO_NAME") or "e3a-audit").strip()
+          short_sha = (os.environ.get("COMMIT_SHA") or "")[:7]
+          target_label = f"{repo_name}@{short_sha}" if short_sha else repo_name
+          commit_first_line = sanitize_log_text((os.environ.get("COMMIT_MSG") or "").splitlines()[0] if (os.environ.get("COMMIT_MSG") or "").strip() else "")
+          item_label = commit_first_line[:80] if commit_first_line else ("手動觸發稽核" if event_name == "workflow_dispatch" else "Push 自動稽核")
+
           summary_lines = [
               "## 🕵️ Push 自動稽核報告",
               "",
@@ -382,6 +504,12 @@ jobs:
 
           if errors:
               offending_files = sorted({e[1] for e in errors})
+              verdict = "❌ 未通過"
+              evidence = sanitize_log_text(
+                  f"共 {len(errors)} 項異常，錯誤檔：{', '.join(offending_files[:5])}"
+                  + (f" 等 {len(offending_files)} 檔" if len(offending_files) > 5 else "")
+                  + f"（首項：{errors[0][0]} - {errors[0][3][:80]}）"
+              )
               summary_lines.append(f"- **稽核結果**：🔴 **未通過（共 {len(errors)} 項異常，涉及 {len(offending_files)} 個檔案）**")
               summary_lines.append("")
               summary_lines.append("### ❌ 錯誤檔案清單")
@@ -394,16 +522,94 @@ jobs:
                   safe_cell = msg.replace("|", "\\|")
                   summary_lines.append(f"| {check} | `{fp}` | {ln} | {safe_cell} |")
           else:
+              verdict = "✅ 通過"
+              evidence = (
+                  f"JS {stats['js_files']} 檔（內嵌 {stats['inline_scripts']} 段）、JSON {stats['json_files']} 檔、"
+                  f"YAML {stats['yaml_files']} 檔、HTML {stats['html_files']} 檔（本地資產 {stats['html_assets']} 項）"
+                  f"語法與資產皆正常，無張數／金額／金鑰外洩。"
+              )
               summary_lines.append("- **稽核結果**：🟢 **全數通過（語法正確、HTML 資產完整非空、無張數／金額／金鑰外洩）**")
 
-          report_text = "\n".join(summary_lines)
-          print(report_text)
+          entry = {
+              "time": NOW_TW_STR,
+              "target": target_label,
+              "item": item_label,
+              "evidence": evidence,
+              "verdict": verdict,
+          }
+          ENTRY_OUT_PATH.write_text(json.dumps(entry, ensure_ascii=False, indent=2), encoding="utf-8")
 
-          step_summary = os.environ.get("GITHUB_STEP_SUMMARY")
-          if step_summary:
-              with open(step_summary, "a", encoding="utf-8") as sf:
-                  sf.write(report_text + "\n")
-
-          if errors:
-              sys.exit(1)
+          write_step_summary("\n".join(summary_lines))
+          set_output("audit_passed", "false" if errors else "true")
+          set_output("audit_target", target_label)
+          set_output("audit_verdict", verdict)
           PYEOF
+
+      - name: Append audit_log to data/agent_status.json and push [skip ci]
+        if: >-
+          always() &&
+          (github.event_name == 'repository_dispatch' ||
+           github.event_name == 'workflow_dispatch' ||
+           github.ref == 'refs/heads/main')
+        run: |
+          if [ ! -f /tmp/audit_log_entry.json ]; then
+            echo "No audit entry generated; skipping push."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          MAX_PUSH_TRIES=3
+          for attempt in $(seq 1 $MAX_PUSH_TRIES); do
+            git fetch origin main
+            git checkout -B main origin/main
+
+            python3 - <<'PYAPPEND'
+          import json
+          from pathlib import Path
+
+          status_path = Path("data/agent_status.json")
+          entry = json.loads(Path("/tmp/audit_log_entry.json").read_text(encoding="utf-8"))
+          if status_path.exists():
+              doc = json.loads(status_path.read_text(encoding="utf-8"))
+          else:
+              doc = {"ok": True, "agents": [], "actions": [], "queue": [], "deliverables": [], "audit_log": []}
+
+          audit_log = doc.get("audit_log")
+          if not isinstance(audit_log, list):
+              audit_log = []
+          audit_log.insert(0, entry)
+          doc["audit_log"] = audit_log[:50]
+
+          status_path.parent.mkdir(parents=True, exist_ok=True)
+          status_path.write_text(json.dumps(doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          print(f"已累加 audit_log（總計 {len(doc['audit_log'])} 筆）：{entry['time']} | {entry['target']} | {entry['verdict']}")
+          PYAPPEND
+
+            git add -- data/agent_status.json
+            if git diff --cached --quiet; then
+              echo "No changes in data/agent_status.json."
+              exit 0
+            fi
+
+            TARGET="${{ steps.run_audit.outputs.audit_target }}"
+            VERDICT="${{ steps.run_audit.outputs.audit_verdict }}"
+            git commit -m "chore(audit): log ${TARGET} ${VERDICT} [skip ci]"
+            if git push origin main; then
+              echo "Successfully pushed audit_log update."
+              exit 0
+            fi
+
+            echo "Push conflict on attempt ${attempt}/${MAX_PUSH_TRIES}; retrying against latest origin/main..."
+            sleep 2
+          done
+
+          echo "Failed to push audit_log after ${MAX_PUSH_TRIES} attempts." >&2
+          exit 1
+
+      - name: Fail workflow if audit did not pass
+        if: steps.run_audit.outputs.audit_passed != 'true'
+        run: |
+          echo "::error title=Audit Failed::自動稽核未通過，已亮紅燈並將錯誤紀錄寫入 data/agent_status.json 的 audit_log。"
+          exit 1
