@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>E3a 回測報告中心</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap');
+    body {
+      font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #020617;
+      color: #f8fafc;
+    }
+    .glass-card {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(51, 65, 85, 0.8);
+      backdrop-filter: blur(8px);
+    }
+    .tab-btn { transition: all 0.18s ease; }
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.25), rgba(99, 102, 241, 0.25));
+      border-color: rgba(167, 139, 250, 0.7);
+      color: #f5f3ff;
+      box-shadow: 0 0 18px rgba(139, 92, 246, 0.15);
+    }
+    .pill-btn.active {
+      background-color: #7c3aed;
+      color: #ffffff;
+      border-color: #8b5cf6;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-violet-500/30">
+
+  <header class="sticky top-0 z-30 border-b border-slate-800/90 bg-slate-950/90 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-violet-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-violet-900/40 shrink-0">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">E3a 回測報告中心</h1>
+            <span class="px-2 py-0.5 text-[11px] font-medium rounded-full bg-violet-500/15 text-violet-300 border border-violet-500/30">v2.1 正式版</span>
+          </div>
+          <p class="text-xs text-slate-400">紫寶 (Claude Code Opus 5.6) × 稽核隊長 · 8 族群 / 全 17 產業雙市場檢核</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-300 border border-emerald-500/25">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+          零個人持股／零金額
+        </span>
+        <a href="./agent-hub.html" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+          <span>🤖</span>
+          <span>返回 AI 值班室</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <section aria-label="回測報告清單">
+      <div class="flex items-center justify-between mb-2.5 flex-wrap gap-2">
+        <h2 id="queueMetaText" class="text-xs font-semibold uppercase tracking-wider text-slate-400">載入報告清單中...</h2>
+        <span id="lastUpdatedText" class="text-xs text-slate-500">最後同步：--</span>
+      </div>
+      <div id="reportTabs" class="flex flex-wrap gap-2"></div>
+    </section>
+
+    <div id="reportContent" class="space-y-6"></div>
+  </main>
+
+  <script>
+    const FALLBACK_DATA = {
+  "lastUpdated": "2026-12-31 00:40",
+  "defaultTab": "#4",
+  "reportsOrder": [
+    "#4",
+    "#7a",
+    "#6",
+    "#2",
+    "#3"
+  ],
+  "reports": {
+    "#4": {
+      "id": "#4",
+      "shortLabel": "#4 投組總配置",
+      "title": "#4 投組總配置定版（P0–P4）",
+      "subtitle": "元大台灣50 (0050)／元大台灣50正2 (00631L) 核心與左側低接 ＋ 右側 H2 50%",
+      "track": "軌道 B · 總配置（Rule 11–14 作風險警示參考）",
+      "date": "2026-12-31",
+      "commit": "f168a85",
+      "verdict": "REJECT",
+      "verdictHeadline": "P1–P4 雙市場全數 REJECT，維持基準 C2（元大台灣50 (0050) 50% ＋ 右側 H2 50%）",
+      "period": "2017-01-03 ～ 2026-12-18",
+      "slippage": "0.2%（H2 固定 50%）",
+      "hasFullTable": true,
+      "setup": {
+        "baselineWho": "P0（現行定案 C2）：核心 50% 買進持有 元大台灣50 (0050) ＋ 衛星 50% 跑 E3a 右側 H2 (v9.0.3)",
+        "variableTested": "僅變動「核心 50%」的內部配置（改配 10%/20% 元大台灣50正2 (00631L)，或撥出 10% 改做左側低接），右側 H2 50% 參數完全固定不變。",
+        "h2BaselineParams": "max_slots = 8 格（黃燈 4 格、紅燈禁買）｜單族群上限 max_per_sector = 4｜破 20MA 連 4 日出場（below_ma20 >= 4）｜RET60 < 120%｜+40% 破 10MA 半倉移停釋 0.5 格｜0050 × 006201 雙均線大盤濾網",
+        "markets": "雙市場強制並排：8 族群 TECH_8SEC（純 8 大科技族群，實盤基準）與 全 17 產業 ALL_17SEC（全市場防過度擬合對照）",
+        "costs": "回測區間 2017-01-03 ～ 2026-12-18｜單邊滑價／成本 0.2%｜閒置現金 0% 計息｜跨期切分：2017–2023 vs. 2024–2026",
+        "rejectRule": "雙市場需同時通過 R11（Sharpe ≥ +0.10 或 MDD 縮窄 ≥ 2.0%）、R12（跨期不反向）、R13（投組 ex3 淨值倍數不低於基準）、R14（相鄰差異 ≤ 15% 且鄰近組皆優於基準）。軌道 B 同時保留完整數值供風險取捨評估。"
+      },
+      "kpis": [
+        {
+          "label": "基準 C2 年化報酬 (CAGR)",
+          "tech": "25.92%",
+          "all": "24.86%",
+          "note": "P0：0050 50% + H2 50%",
+          "accent": "text-emerald-400"
+        },
+        {
+          "label": "基準 C2 最大回撤 (MDD)",
+          "tech": "-21.87%",
+          "all": "-22.02%",
+          "note": "加 00631L 後加深至 -24.9%～-27.9%",
+          "accent": "text-amber-400"
+        },
+        {
+          "label": "基準 C2 夏普值 (Sharpe)",
+          "tech": "1.353",
+          "all": "1.305",
+          "note": "風險調整報酬穩健基準",
+          "accent": "text-sky-400"
+        },
+        {
+          "label": "最佳實驗組 Sharpe 差距",
+          "tech": "+0.041",
+          "all": "+0.041",
+          "note": "P4 僅增 0.041，未達 R11 (+0.10) 門檻",
+          "accent": "text-rose-400"
+        }
+      ],
+      "rows": [
+        {
+          "code": "P0",
+          "name": "元大台灣50 (0050) 50%",
+          "isBaseline": true,
+          "tech": {
+            "cagr": 25.92,
+            "mdd": -21.87,
+            "sharpe": 1.353
+          },
+          "all": {
+            "cagr": 24.86,
+            "mdd": -22.02,
+            "sharpe": 1.305
+          },
+          "status": "BASE",
+          "reason": "現行基準（C2）",
+          "rules": {
+            "r11": "BASE",
+            "r12": "BASE",
+            "r13": "BASE",
+            "r14": "BASE"
+          }
+        },
+        {
+          "code": "P1",
+          "name": "0050 40% ＋ 元大台灣50正2 (00631L) 10%",
+          "isBaseline": false,
+          "tech": {
+            "cagr": 27.53,
+            "mdd": -24.9,
+            "sharpe": 1.322
+          },
+          "all": {
+            "cagr": 26.47,
+            "mdd": -24.06,
+            "sharpe": 1.277
+          },
+          "status": "REJECT",
+          "reason": "R11 改善不足（MDD 加深、Sharpe 降）；R14 鄰近值未優於基準",
+          "rules": {
+            "r11": "FAIL",
+            "r12": "PASS",
+            "r13": "PASS",
+            "r14": "FAIL"
+          }
+        },
+        {
+          "code": "P2",
+          "name": "0050 30% ＋ 元大台灣50正2 (00631L) 20%",
+          "isBaseline": false,
+          "tech": {
+            "cagr": 29.12,
+            "mdd": -27.89,
+            "sharpe": 1.293
+          },
+          "all": {
+            "cagr": 28.05,
+            "mdd": -26.42,
+            "sharpe": 1.25
+          },
+          "status": "REJECT",
+          "reason": "R11 改善不足（MDD 擴大近 6%）；R14 鄰近值未優於基準",
+          "rules": {
+            "r11": "FAIL",
+            "r12": "PASS",
+            "r13": "PASS",
+            "r14": "FAIL"
+          }
+        },
+        {
+          "code": "P3",
+          "name": "0050 40% ＋ 左側低接 0050 10%",
+          "isBaseline": false,
+          "tech": {
+            "cagr": 25.12,
+            "mdd": -20.45,
+            "sharpe": 1.376
+          },
+          "all": {
+            "cagr": 24.05,
+            "mdd": -20.82,
+            "sharpe": 1.327
+          },
+          "status": "REJECT",
+          "reason": "R11 改善不足且 ex3 倒退；R13 ex3 倒退；R14 鄰近值未優於基準",
+          "rules": {
+            "r11": "FAIL",
+            "r12": "PASS",
+            "r13": "FAIL",
+            "r14": "FAIL"
+          }
+        },
+        {
+          "code": "P4",
+          "name": "0050 40% ＋ 左側低接 00631L 10%",
+          "isBaseline": false,
+          "tech": {
+            "cagr": 26.33,
+            "mdd": -21.65,
+            "sharpe": 1.394
+          },
+          "all": {
+            "cagr": 25.26,
+            "mdd": -21.62,
+            "sharpe": 1.346
+          },
+          "status": "REJECT",
+          "reason": "R11 改善不足（Sharpe 僅 +0.041）；R12 跨期反向；R14 鄰近值未優於基準",
+          "rules": {
+            "r11": "FAIL",
+            "r12": "FAIL",
+            "r13": "PASS",
+            "r14": "FAIL"
+          }
+        }
+      ],
+      "takeaways": [
+        "加碼元大台灣50正2 (00631L)（P1／P2）雖推高 8 族群年化報酬至 27.53%～29.12%，但最大回撤加深至 -24.90%～-27.89%、夏普值下降，屬「多賺報酬換多扛回撤」的取捨。",
+        "撥出 10% 做左側低接（P3／P4）僅讓夏普值微增 0.02～0.04，遠低於 Rule 11 的 +0.10 門檻，且 P4 出現跨期反向（R12 失敗）。",
+        "本輪同步完成 Rule 13 雙口徑統一（右側逐筆看絕對值 ≥ +3.5% 且不輸基準；投組配置看淨值倍數不低於基準）及 Rule 14 補齊「鄰近值須優於基準」。"
+      ],
+      "caveat": "資料邊界提醒：Yahoo 歷史快取不含歷史已下市股，H2 績效可能略偏高（存活者偏差）；2026 年資料截至 12/18 未滿完整年度。"
+    },
+    "#7a": {
+      "id": "#7a",
+      "shortLabel": "#7a 兩段破月線",
+      "title": "#7a 兩段式破月線出場（M0–M4）",
+      "subtitle": "虧損端與早期出場檢定：比較現行連 4 日破月線 vs. 兩段式提早減碼出場",
+      "track": "軌道 A · 右側（嚴格把關）",
+      "date": "2026-12-21",
+      "commit": "已歸檔",
+      "verdict": "REJECT",
+      "verdictHeadline": "M1–M4 雙市場全數未通過 Rule 11–15，維持現行 below_ma20 >= 4 出場紀律",
+      "period": "2017 ～ 2026",
+      "slippage": "0.5% 滑價檢定",
+      "hasFullTable": false,
+      "setup": {
+        "baselineWho": "M0_BASE：現行 v9.0.3 右側 H2（破 20MA 連 4 日才全出）",
+        "variableTested": "僅變動破月線出場方式：改為破月線 1–2 日先砍半倉、連 4 日全出（M1–M4 四組變體）",
+        "rejectRule": "未在 8 族群 (TECH_8SEC) 與全 17 產業 (ALL_17SEC) 雙市場同時通過 Rule 11–15 即判 REJECT。"
+      },
+      "summaryCards": [
+        {
+          "label": "8 族群基準 (M0_BASE)",
+          "value": "29.63%（Sharpe 1.23）"
+        },
+        {
+          "label": "全 17 產業表現",
+          "value": "M1–M4 全數輸給基準"
+        },
+        {
+          "label": "失敗條款",
+          "value": "Rule 11–15 未達門檻"
+        }
+      ],
+      "takeaways": [
+        "提早兩段式破月線出場容易在多頭震盪期被洗出場，無法在雙市場同步改善夏普值或顯著縮窄 MDD。",
+        "現行 v9.0.3 H2 的 below_ma20 >= 4 仍具備較佳的趨勢留倉能力。"
+      ],
+      "caveat": "此題為歷史結案摘要（日後自動產出 JSON 後可一併補入各組完整子表）。"
+    },
+    "#6": {
+      "id": "#6",
+      "shortLabel": "#6 延遲回補",
+      "title": "#6 T+1 觸發 U1 後延遲 1–2 日復核回補（D0–D4）",
+      "subtitle": "檢定遭出貨黑 K 濾網擋掉後，於 T+2 / T+3 轉強回補是否能救回強勢股並勝過基準",
+      "track": "軌道 A · 右側（嚴格把關）",
+      "date": "2026-12-21",
+      "commit": "已歸檔",
+      "verdict": "REJECT",
+      "verdictHeadline": "D0–D4 雙市場全數 REJECT，雖救回個別飆股但整體仍輸基準且跨期反向",
+      "period": "2017 ～ 2026",
+      "slippage": "0.5% 滑價檢定",
+      "hasFullTable": false,
+      "setup": {
+        "baselineWho": "D0：現行 v9.0.3 右側 H2（不加 U1 出貨黑 K 濾網）",
+        "variableTested": "加 U1 擋掉出貨黑 K 後，於 T+2 或 T+3 收紅轉強時復核回補（D1–D4）",
+        "rejectRule": "整體績效輸給原始基準且跨期反向、全 17 產業全數落後 → REJECT。"
+      },
+      "summaryCards": [
+        {
+          "label": "8 族群最佳組 (D4_T3_GREEN)",
+          "value": "28.74%（回補 21 筆）"
+        },
+        {
+          "label": "救回代表案例",
+          "value": "光聖 (6442) +120.61%、世芯-KY (3661) +40.24%"
+        },
+        {
+          "label": "失敗原因",
+          "value": "仍低於基準、跨期反向、全 17 產業全輸"
+        }
+      ],
+      "takeaways": [
+        "D4 雖通過新版 Rule 13 樣本數（21 筆 >= 20）並救回光聖 (6442)、世芯-KY (3661)、全新 (2455)，但整體總報酬仍輸給不加 U1 的原始基準。",
+        "ALL_17SEC 全數低於基準，確認不宜導入。"
+      ],
+      "caveat": "已驗證即便樣本數統一為 >= 20，#6 仍維持 REJECT。"
+    },
+    "#2": {
+      "id": "#2",
+      "shortLabel": "#2 長上影黑K",
+      "title": "#2 T+1 買進日「長上影出貨黑 K」濾網（U0–U4）",
+      "subtitle": "檢定在進場日避開開高走低黑 K 是否能降低假突破虧損",
+      "track": "軌道 A · 右側（嚴格把關）",
+      "date": "2026-12-20",
+      "commit": "已歸檔",
+      "verdict": "REJECT",
+      "verdictHeadline": "U1–U4 雙市場背離且集中於 2024–2026，全數 REJECT",
+      "period": "2017 ～ 2026",
+      "slippage": "0.5% 滑價檢定",
+      "hasFullTable": false,
+      "setup": {
+        "baselineWho": "U0：現行 v9.0.3 右側 H2（T+1 僅用 +6% 保護帶，不看上影黑 K）",
+        "variableTested": "T+1 進場日若出現長上影或開高走低黑 K 則放棄進場（U1–U4）",
+        "rejectRule": "8 族群全輸基準（雙市場背離）且過度集中於 24–26 年 → REJECT。"
+      },
+      "summaryCards": [
+        {
+          "label": "8 族群基準 (U0)",
+          "value": "29.63%（Sharpe 1.23）"
+        },
+        {
+          "label": "全 17 產業 (U4_PB5_BLACK)",
+          "value": "30.72%（但跨市場背離）"
+        },
+        {
+          "label": "失敗原因",
+          "value": "8 族群全輸基準 + 24–26 單期集中"
+        }
+      ],
+      "takeaways": [
+        "TECH_8SEC 中 U1–U4 全數輸給基準 U0，無法滿足雙市場方向一致要求。",
+        "ALL_17SEC 僅 U4 微幅領先但過度集中於 2024–2026 AI 多頭期，判 REJECT。"
+      ],
+      "caveat": "維持現行 T+1 進場保護帶，不加黑 K 濾網。"
+    },
+    "#3": {
+      "id": "#3",
+      "shortLabel": "#3 真突破新鮮度",
+      "title": "#3 邏輯 8–10「真突破新鮮度」濾網（F0–F4）",
+      "subtitle": "檢定限制站上月線天數是否能濾掉老趨勢追高股",
+      "track": "軌道 A · 右側（嚴格把關）",
+      "date": "2026-12-18",
+      "commit": "已歸檔",
+      "verdict": "REJECT",
+      "verdictHeadline": "F1/F3/F4 誤傷強勢股，F2 無參數高原且 24–26 倒退，全數 REJECT",
+      "period": "2017 ～ 2026",
+      "slippage": "0.5% 滑價檢定",
+      "hasFullTable": false,
+      "setup": {
+        "baselineWho": "F0：現行 v9.0.3 右側 H2（不限制站上 20MA 天數）",
+        "variableTested": "限制進場標的站上 20MA 天數上限（F1–F4）",
+        "rejectRule": "2024–2026 區間微降 -0.33% 且相鄰參數無高原 → REJECT。"
+      },
+      "summaryCards": [
+        {
+          "label": "8 族群基準 (F0)",
+          "value": "29.50%"
+        },
+        {
+          "label": "最佳組 (F2_MA20_AGE15)",
+          "value": "30.65%（攔 22 筆）"
+        },
+        {
+          "label": "失敗原因",
+          "value": "24–26 微降 -0.33% 且無參數高原"
+        }
+      ],
+      "takeaways": [
+        "F1、F3、F4 嚴重誤傷主升段強勢股；F2 雖略升但呈現孤島參數（相鄰組明顯掉隊）且近三年反向。",
+        "全數 REJECT，不限制站上月線天數。"
+      ],
+      "caveat": "已歸檔結案，不重複測試。"
+    }
+  },
+  "pendingQueue": [
+    {
+      "id": "#L1",
+      "priority": "優先 #1",
+      "track": "TRACK_B",
+      "trackLabel": "軌道 B · 左側估值",
+      "title": "左側葛拉漢內在價值公式驗證（FRED DAAA + SEC EDGAR + FinMind 三重防呆，輝達 (NVDA)／台積電 (2330)）",
+      "note": "建立左側低接合理價與安全邊際基準"
+    },
+    {
+      "id": "#9b",
+      "priority": "優先 #3",
+      "track": "TRACK_A",
+      "trackLabel": "軌道 A · 右側",
+      "title": "T+1 漲停或超 +6% 錯過 → T+2 五組補買機會點 L0–L4（中磊 (5388) 12/21 案例）",
+      "note": "比較 T+2 尾盤直補、拉回補買、續強 <+5% 補買等 5 組規則"
+    },
+    {
+      "id": "#9a",
+      "priority": "優先 #4",
+      "track": "TRACK_A",
+      "trackLabel": "軌道 A · 右側",
+      "title": "放寬買進保護帶上限 C0–C3（+6.0% / +7.5% / +8.5% / +9.5%，合勤控 (3704) 案例）",
+      "note": "檢定追高 +6%~+9% 是加分還是接隔日沖倒貨"
+    },
+    {
+      "id": "#11",
+      "priority": "優先 #5",
+      "track": "TRACK_A",
+      "trackLabel": "軌道 A · 右側",
+      "title": "紅燈禁買首發股於轉黃燈首日放行檢定（WL_A 解鎖，守月線且乖離未過熱）",
+      "note": "單變數檢定紅燈被擋的首發股轉黃燈解鎖放行 vs. 現行鎖死規則"
+    },
+    {
+      "id": "#8",
+      "priority": "排隊中",
+      "track": "TRACK_A",
+      "trackLabel": "軌道 A · 右側",
+      "title": "訊號日 CHG1 >= 0.0 門檻敏感度（達發 (6526) 案例）",
+      "note": "檢定放寬收紅門檻對雙市場與 WL_A 首發日影響"
+    },
+    {
+      "id": "#5",
+      "priority": "排隊中",
+      "track": "TRACK_A",
+      "trackLabel": "軌道 A · 右側",
+      "title": "T 日 13:10 站回月線即時轉黃燈進場檢定",
+      "note": "比較 T-1 嚴格紅燈禁買 vs. T 日尾盤即時解鎖 4 格"
+    },
+    {
+      "id": "#1",
+      "priority": "排隊中",
+      "track": "TRACK_A",
+      "trackLabel": "軌道 A · 右側",
+      "title": "電信三雄／低波動下限檢定（中華電 (2412) 案例）",
+      "note": "檢定排除防禦低波動股是否過 Rule 11–15"
+    },
+    {
+      "id": "#7b",
+      "priority": "排隊中",
+      "track": "TRACK_A",
+      "trackLabel": "軌道 A · 右側",
+      "title": "虧損端出場：波動自適應停損（-k × ATR20 取代固定 -12%）",
+      "note": "單變數檢定 ATR 停損是否有效縮窄 MDD"
+    },
+    {
+      "id": "#7c",
+      "priority": "排隊中",
+      "track": "TRACK_A",
+      "trackLabel": "軌道 A · 右側",
+      "title": "虧損端出場：時間止損 Time Stop（5–10 日未脫離成本區且虧損汰弱）",
+      "note": "單變數檢定汰弱機制是否提升資金效率與 Sharpe"
+    },
+    {
+      "id": "#7d",
+      "priority": "排隊中",
+      "track": "TRACK_A",
+      "trackLabel": "軌道 A · 右側",
+      "title": "虧損端出場：結構性停損（跌破訊號日 T-1 低點提前認賠）",
+      "note": "單變數檢定跌破發動日低點是否過 Rule 11–15"
+    },
+    {
+      "id": "#7e",
+      "priority": "排隊中",
+      "track": "TRACK_A",
+      "trackLabel": "軌道 A · 右側",
+      "title": "滿倉換股汰弱留強（滿格時新強勢股觸發，汰換報酬最弱持倉對照）",
+      "note": "與 #7c 時間止損互補，檢定換股汰弱是否提升 10 年淨值與 Sharpe"
+    },
+    {
+      "id": "#10",
+      "priority": "排隊中",
+      "track": "TRACK_A",
+      "trackLabel": "軌道 A · 右側",
+      "title": "不排除權值指標股候選池對照（台積電 (2330) 等）",
+      "note": "檢定納入權值股對 H2 績效與集中度影響"
+    }
+  ]
+};
+
+    const RULES_GUIDE = [
+      {
+        group: '基礎防呆（Rule 1–10）',
+        badge: '防作弊與防假象',
+        items: [
+          { id: '單一變數', standard: '每次實驗只改 1 個變數、事前假設 ≤ 5 組', why: '同時改 3 個條件就算變好也不知道是哪個有效，且容易變事後湊答案。' },
+          { id: '防未來函數', standard: '只能用 T-1 收盤前資訊，T 日 13:10/13:15 尾盤或收盤成交', why: '避免偷看到當日盤中最高／最低點，做出實盤根本買不到的假績效。' },
+          { id: '雙市場對照', standard: '同時跑 8 族群 (TECH_8SEC) 與全 17 產業 (ALL_17SEC)', why: '如果只在科技股有效、換到全市場就崩盤，代表只是剛好猜對族群不是真規律。' },
+          { id: '基準零漂移', standard: '基準組（Baseline）必須在同一資料集與區間重跑一致', why: '確保數據差距真的來自新規則，而不是快取版本或手續費算錯。' }
+        ]
+      },
+      {
+        group: '升級放行門檻（Rule 11–15 · 2026-12-31 統一口徑）',
+        badge: '決定 PASS 或 REJECT',
+        items: [
+          { id: 'Rule 11（顯著改善）', standard: 'Sharpe 改善 ≥ +0.10 或 MDD 縮窄 ≥ 2.0%，且 ex3 不可倒退', why: '改善幅度太小（例如只多 0.02）不值得把實盤規則變複雜，直接維持原版。' },
+          { id: 'Rule 12（跨期一致）', standard: '2017–2023 與 2024–2026 兩段不可「一升一降」', why: '擋掉只靠 2024–2026 AI 大多頭撐起來、遇到普通年份反而虧錢的假訊號。' },
+          { id: 'Rule 13（樣本與去極端）', standard: '右側逐筆：差異樣本 ≥ 20 次且 0.5% 滑價 ex3 ≥ +3.5% 且不輸基準｜投組配置：樣本照列，ex3 淨值倍數不低於基準', why: '拿掉運氣最好的前 3 筆大飆股（ex3）後還是要能賺，避免全靠一兩檔天選之股撐場面。' },
+          { id: 'Rule 14（參數高原）', standard: '相鄰參數差異 ≤ 15%，且鄰近組也必須優於基準', why: '如果設 15 天有效、改成 14 天或 16 天就暴跌，代表是運氣孤島，實盤必失效。' },
+          { id: 'Rule 15（實盤零漂移）', standard: '程式碼無死碼、與實盤掃描器邏輯 100% 一致', why: '確保回測跑出來的規則，真的能原封不動搬進每日 16:40 掃描器執行。' }
+        ]
+      }
+    ];
+
+    let APP_DATA = FALLBACK_DATA;
+    const state = {
+      activeTab: '#4',
+      market: 'BOTH',
+      chartMetric: 'CAGR_MDD',
+      queueTrack: 'ALL',
+      setupOpen: true
+    };
+    let activeChart = null;
+
+    function ruleBadge(val) {
+      if (val === 'BASE') return '<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-700/70 text-slate-300">基準</span>';
+      if (val === 'PASS') return '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">🟢 通過</span>';
+      return '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-rose-500/15 text-rose-300 border border-rose-500/30">🔴 未過</span>';
+    }
+
+    function formatDelta(val, base, suffix) {
+      const diff = val - base;
+      if (Math.abs(diff) < 0.0005) return '<span class="text-slate-500 text-[11px]">基準</span>';
+      const sign = diff > 0 ? '+' : '';
+      const cls = diff > 0 ? 'text-emerald-400' : 'text-rose-400';
+      return `<span class="${cls} text-[11px] font-medium">${sign}${diff.toFixed(suffix === '' ? 3 : 2)}${suffix}</span>`;
+    }
+
+    function mktBadge(type) {
+      if (type === 'TECH') return '<span class="inline-block px-1.5 py-0.2 rounded text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 mr-1">8族群</span>';
+      return '<span class="inline-block px-1.5 py-0.2 rounded text-[10px] font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30 mr-1">全17</span>';
+    }
+
+    function renderTabs() {
+      const container = document.getElementById('reportTabs');
+      const keys = [...APP_DATA.reportsOrder, 'QUEUE', 'RULES'];
+      document.getElementById('queueMetaText').textContent = `選擇檢視報告（已結案 ${APP_DATA.reportsOrder.length} 題 · 待測 ${APP_DATA.pendingQueue.length} 題 · 含完整設定與 Rule 1–15 說明）`;
+      document.getElementById('lastUpdatedText').textContent = `最後同步：${APP_DATA.lastUpdated}`;
+
+      container.innerHTML = keys.map(k => {
+        const isActive = state.activeTab === k;
+        if (k === 'QUEUE') {
+          return `<button type="button" data-tab="QUEUE" class="tab-btn ${isActive ? 'active' : 'bg-slate-900/70 border-slate-800 text-slate-300 hover:border-slate-600'} px-3.5 py-2 rounded-xl border text-xs font-medium flex items-center gap-2"><span>📋 待測佇列</span><span class="px-1.5 py-0.5 rounded-md text-[10px] bg-slate-800 text-slate-300">${APP_DATA.pendingQueue.length}</span></button>`;
+        }
+        if (k === 'RULES') {
+          return `<button type="button" data-tab="RULES" class="tab-btn ${isActive ? 'active' : 'bg-amber-500/10 border-amber-500/30 text-amber-200 hover:border-amber-400/60'} px-3.5 py-2 rounded-xl border text-xs font-medium flex items-center gap-2"><span>📏 判定標準 (Rule 1–15)</span></button>`;
+        }
+        const r = APP_DATA.reports[k];
+        const vCls = r.verdict === 'PASS' ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' : 'bg-rose-500/15 text-rose-300 border-rose-500/30';
+        return `<button type="button" data-tab="${k}" class="tab-btn ${isActive ? 'active' : 'bg-slate-900/70 border-slate-800 text-slate-300 hover:border-slate-600'} px-3.5 py-2 rounded-xl border text-xs font-medium flex items-center gap-2"><span>${r.shortLabel}</span><span class="px-1.5 py-0.5 rounded-md text-[10px] font-semibold border ${vCls}">${r.verdict}</span></button>`;
+      }).join('');
+
+      container.querySelectorAll('button[data-tab]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeTab = btn.getAttribute('data-tab');
+          renderTabs();
+          renderMain();
+        });
+      });
+    }
+
+    function renderSetupCard(setup) {
+      if (!setup) return '';
+      return `
+        <section class="glass-card rounded-2xl overflow-hidden border-violet-500/30">
+          <button type="button" id="toggleSetupBtn" class="w-full px-5 py-3.5 flex items-center justify-between gap-2 bg-violet-500/10 hover:bg-violet-500/15 transition text-left">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-sm font-bold text-violet-200">⚙️ 本次回測條件設定・基準組是誰・REJECT 判定依據</span>
+              <span class="text-[11px] text-violet-300/80">（不用靠記憶，每題直接展開對照）</span>
+            </div>
+            <span class="text-xs font-medium text-violet-300 shrink-0">${state.setupOpen ? '▲ 收合' : '▼ 展開'}</span>
+          </button>
+          ${state.setupOpen ? `
+            <div class="p-5 grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-sm">
+              <div class="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800 space-y-1.5">
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-emerald-400">🎯 基準組（Baseline）是誰</p>
+                <p class="text-slate-100 leading-relaxed">${setup.baselineWho}</p>
+              </div>
+              <div class="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800 space-y-1.5">
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-sky-400">🧪 本次實驗改動哪個變數</p>
+                <p class="text-slate-200 leading-relaxed">${setup.variableTested}</p>
+              </div>
+              ${setup.h2BaselineParams ? `
+                <div class="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800 space-y-1.5 md:col-span-2">
+                  <p class="text-[11px] font-semibold uppercase tracking-wider text-violet-400">🔒 固定不動的 H2 右側基準參數 (v9.0.3)</p>
+                  <p class="text-slate-300 leading-relaxed">${setup.h2BaselineParams}</p>
+                </div>
+              ` : ''}
+              ${setup.markets ? `
+                <div class="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800 space-y-1.5">
+                  <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">🌐 雙市場範圍與交易成本</p>
+                  <p class="text-slate-300 leading-relaxed">${setup.markets}<br/>${setup.costs}</p>
+                </div>
+              ` : ''}
+              <div class="p-3.5 rounded-xl bg-rose-500/5 border border-rose-500/25 space-y-1.5 ${setup.markets ? '' : 'md:col-span-2'}">
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-rose-400">⚖️ 用什麼標準判斷 REJECT</p>
+                <p class="text-slate-200 leading-relaxed">${setup.rejectRule}</p>
+              </div>
+            </div>
+          ` : ''}
+        </section>
+      `;
+    }
+
+    function renderChart(report) {
+      const canvas = document.getElementById('comparisonChart');
+      if (!canvas) return;
+      if (activeChart) { activeChart.destroy(); activeChart = null; }
+      const labels = report.rows.map(r => r.code);
+      const datasets = [];
+      if (state.chartMetric === 'CAGR_MDD') {
+        if (state.market === 'TECH' || state.market === 'BOTH') {
+          datasets.push({ label: '8族群 CAGR (%)', data: report.rows.map(r => r.tech.cagr), backgroundColor: 'rgba(52, 211, 153, 0.88)', borderRadius: 6 });
+          datasets.push({ label: '8族群 |MDD| (%)', data: report.rows.map(r => Math.abs(r.tech.mdd)), backgroundColor: 'rgba(251, 113, 133, 0.78)', borderRadius: 6 });
+        }
+        if (state.market === 'ALL' || state.market === 'BOTH') {
+          datasets.push({ label: '全17 CAGR (%)', data: report.rows.map(r => r.all.cagr), backgroundColor: 'rgba(56, 189, 248, 0.82)', borderRadius: 6 });
+          datasets.push({ label: '全17 |MDD| (%)', data: report.rows.map(r => Math.abs(r.all.mdd)), backgroundColor: 'rgba(251, 191, 36, 0.72)', borderRadius: 6 });
+        }
+      } else {
+        if (state.market === 'TECH' || state.market === 'BOTH') {
+          datasets.push({ label: '8族群 Sharpe', data: report.rows.map(r => r.tech.sharpe), backgroundColor: 'rgba(167, 139, 250, 0.9)', borderRadius: 6 });
+        }
+        if (state.market === 'ALL' || state.market === 'BOTH') {
+          datasets.push({ label: '全17 Sharpe', data: report.rows.map(r => r.all.sharpe), backgroundColor: 'rgba(56, 189, 248, 0.85)', borderRadius: 6 });
+        }
+      }
+      activeChart = new Chart(canvas.getContext('2d'), {
+        type: 'bar',
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: '#cbd5e1', font: { size: 11 } } },
+            tooltip: { backgroundColor: '#0f172a', borderColor: '#334155', borderWidth: 1, titleColor: '#f8fafc', bodyColor: '#e2e8f0' }
+          },
+          scales: {
+            x: { ticks: { color: '#cbd5e1', font: { weight: '600' } }, grid: { color: 'rgba(51, 65, 85, 0.35)' } },
+            y: {
+              beginAtZero: state.chartMetric === 'CAGR_MDD',
+              suggestedMin: state.chartMetric === 'SHARPE' ? 1.15 : 0,
+              suggestedMax: state.chartMetric === 'SHARPE' ? 1.50 : 32,
+              ticks: { color: '#94a3b8', callback: v => state.chartMetric === 'CAGR_MDD' ? v + '%' : Number(v).toFixed(2) },
+              grid: { color: 'rgba(51, 65, 85, 0.35)' }
+            }
+          }
+        }
+      });
+    }
+
+    function renderFullReport(r) {
+      const base = r.rows[0];
+      const kpiHtml = r.kpis.map(k => {
+        const valHtml = state.market === 'TECH'
+          ? `<div class="text-xl sm:text-2xl font-bold ${k.accent}">${mktBadge('TECH')}${k.tech}</div>`
+          : state.market === 'ALL'
+            ? `<div class="text-xl sm:text-2xl font-bold text-sky-300">${mktBadge('ALL')}${k.all}</div>`
+            : `<div class="space-y-1">
+                 <div class="text-lg sm:text-xl font-bold ${k.accent} flex items-center">${mktBadge('TECH')}<span>${k.tech}</span></div>
+                 <div class="text-sm font-semibold text-slate-300 flex items-center">${mktBadge('ALL')}<span>${k.all}</span></div>
+               </div>`;
+        return `
+          <div class="glass-card rounded-2xl p-4">
+            <p class="text-xs text-slate-400 mb-2">${k.label}</p>
+            ${valHtml}
+            <p class="text-[11px] text-slate-400 mt-2">${k.note}</p>
+          </div>
+        `;
+      }).join('');
+
+      const tableRowsHtml = r.rows.map(row => {
+        const renderDualCell = (tVal, aVal, tBase, aBase, suffix, tColor, aColor) => {
+          const digits = suffix === '' ? 3 : 2;
+          if (state.market === 'TECH') {
+            return `<div class="font-bold ${tColor}">${tVal.toFixed(digits)}${suffix}</div><div>${formatDelta(tVal, tBase, suffix)}</div>`;
+          }
+          if (state.market === 'ALL') {
+            return `<div class="font-bold ${aColor}">${aVal.toFixed(digits)}${suffix}</div><div>${formatDelta(aVal, aBase, suffix)}</div>`;
+          }
+          return `
+            <div class="space-y-1">
+              <div class="flex items-center gap-1">${mktBadge('TECH')}<span class="font-bold ${tColor}">${tVal.toFixed(digits)}${suffix}</span> ${formatDelta(tVal, tBase, suffix)}</div>
+              <div class="flex items-center gap-1 text-xs text-slate-300">${mktBadge('ALL')}<span class="font-medium">${aVal.toFixed(digits)}${suffix}</span> ${formatDelta(aVal, aBase, suffix)}</div>
+            </div>
+          `;
+        };
+        const cagrCell = renderDualCell(row.tech.cagr, row.all.cagr, base.tech.cagr, base.all.cagr, '%', 'text-emerald-300', 'text-sky-300');
+        const mddCell = renderDualCell(row.tech.mdd, row.all.mdd, base.tech.mdd, base.all.mdd, '%', 'text-rose-300', 'text-amber-300');
+        const sharpeCell = renderDualCell(row.tech.sharpe, row.all.sharpe, base.tech.sharpe, base.all.sharpe, '', 'text-violet-300', 'text-sky-300');
+
+        const badge = row.isBaseline
+          ? '<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">基準 C2</span>'
+          : '<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30">REJECT</span>';
+
+        return `
+          <tr class="${row.isBaseline ? 'bg-emerald-500/5' : 'hover:bg-slate-800/40'} border-t border-slate-800/80 transition">
+            <td class="py-3.5 px-3 font-bold text-white whitespace-nowrap">${row.code}</td>
+            <td class="py-3.5 px-3 text-slate-200 min-w-[200px]">${row.name}</td>
+            <td class="py-3.5 px-3 whitespace-nowrap">${cagrCell}</td>
+            <td class="py-3.5 px-3 whitespace-nowrap">${mddCell}</td>
+            <td class="py-3.5 px-3 whitespace-nowrap">${sharpeCell}</td>
+            <td class="py-3.5 px-3">
+              <div class="mb-1">${badge}</div>
+              <div class="text-xs text-slate-400 leading-relaxed">${row.reason}</div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      const ruleMatrixRows = r.rows.map(row => `
+        <tr class="border-t border-slate-800/80 ${row.isBaseline ? 'bg-slate-800/30' : ''}">
+          <td class="py-3 px-3 font-bold text-white">${row.code}</td>
+          <td class="py-3 px-3">${ruleBadge(row.rules.r11)}</td>
+          <td class="py-3 px-3">${ruleBadge(row.rules.r12)}</td>
+          <td class="py-3 px-3">${ruleBadge(row.rules.r13)}</td>
+          <td class="py-3 px-3">${ruleBadge(row.rules.r14)}</td>
+          <td class="py-3 px-3 font-semibold ${row.isBaseline ? 'text-emerald-300' : 'text-rose-300'}">${row.isBaseline ? '維持基準' : 'REJECT'}</td>
+        </tr>
+      `).join('');
+
+      return `
+        <section class="glass-card rounded-2xl p-5 sm:p-6 border-l-4 border-l-rose-500">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40">❌ ${r.verdict} · 維持 C2</span>
+              <span class="px-2.5 py-1 rounded-lg text-xs font-medium bg-violet-500/15 text-violet-300 border border-violet-500/30">${r.track}</span>
+              <span class="text-xs text-slate-400">commit <code class="text-slate-200 bg-slate-800 px-1.5 py-0.5 rounded">${r.commit}</code></span>
+            </div>
+            <span class="text-xs text-slate-400">${r.period} · 滑價 ${r.slippage}</span>
+          </div>
+          <h2 class="text-lg sm:text-xl font-bold text-white mb-1">${r.title}</h2>
+          <p class="text-sm text-slate-300">${r.verdictHeadline}</p>
+        </section>
+
+        ${renderSetupCard(r.setup)}
+
+        <section class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-1.5 bg-slate-900 p-1 rounded-xl border border-slate-800 flex-wrap">
+              <button type="button" data-market="BOTH" class="pill-btn ${state.market === 'BOTH' ? 'active' : 'text-slate-300 hover:text-white'} px-3 py-1.5 rounded-lg text-xs font-medium border border-transparent transition">雙市場並排（8族群＋全17）</button>
+              <button type="button" data-market="TECH" class="pill-btn ${state.market === 'TECH' ? 'active' : 'text-slate-300 hover:text-white'} px-3 py-1.5 rounded-lg text-xs font-medium border border-transparent transition">純看 8 族群 (TECH_8SEC)</button>
+              <button type="button" data-market="ALL" class="pill-btn ${state.market === 'ALL' ? 'active' : 'text-slate-300 hover:text-white'} px-3 py-1.5 rounded-lg text-xs font-medium border border-transparent transition">純看全 17 產業 (ALL_17SEC)</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">${kpiHtml}</div>
+        </section>
+
+        <section class="glass-card rounded-2xl p-5">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <h3 class="text-sm font-bold text-white">視覺化績效對比</h3>
+              <p class="text-xs text-slate-400">比較各組年化報酬 (CAGR)、最大回撤幅度 (|MDD|) 與夏普值 (Sharpe)</p>
+            </div>
+            <div class="flex items-center gap-1.5 bg-slate-900 p-1 rounded-xl border border-slate-800">
+              <button type="button" data-metric="CAGR_MDD" class="pill-btn ${state.chartMetric === 'CAGR_MDD' ? 'active' : 'text-slate-300 hover:text-white'} px-3 py-1 rounded-lg text-xs font-medium border border-transparent transition">CAGR vs |MDD|</button>
+              <button type="button" data-metric="SHARPE" class="pill-btn ${state.chartMetric === 'SHARPE' ? 'active' : 'text-slate-300 hover:text-white'} px-3 py-1 rounded-lg text-xs font-medium border border-transparent transition">Sharpe 夏普值</button>
+            </div>
+          </div>
+          <div class="h-72 sm:h-80 w-full relative"><canvas id="comparisonChart"></canvas></div>
+        </section>
+
+        <section class="glass-card rounded-2xl overflow-hidden">
+          <div class="p-5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-white">P0–P4 完整數據對照表</h3>
+              <p class="text-xs text-slate-400">每格均標註 8族群 (TECH_8SEC) 與 全17 (ALL_17SEC) 數值與相較 P0 基準差值</p>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs sm:text-sm">
+              <thead class="bg-slate-900/90 text-slate-400 text-[11px] uppercase tracking-wider">
+                <tr>
+                  <th class="py-3 px-3">組別</th>
+                  <th class="py-3 px-3">核心 50% 配置</th>
+                  <th class="py-3 px-3">CAGR</th>
+                  <th class="py-3 px-3">MDD</th>
+                  <th class="py-3 px-3">Sharpe</th>
+                  <th class="py-3 px-3">判定與原因</th>
+                </tr>
+              </thead>
+              <tbody>${tableRowsHtml}</tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-7 glass-card rounded-2xl overflow-hidden">
+            <div class="p-5 border-b border-slate-800">
+              <h3 class="text-sm font-bold text-white">Rule 11–14 紅綠燈檢核矩陣</h3>
+              <p class="text-xs text-slate-400">雙市場同時通過才算綠燈；任一紅燈即判 REJECT</p>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-900/90 text-slate-400 uppercase">
+                  <tr>
+                    <th class="py-2.5 px-3">組別</th>
+                    <th class="py-2.5 px-3">R11 改善</th>
+                    <th class="py-2.5 px-3">R12 跨期</th>
+                    <th class="py-2.5 px-3">R13 ex3</th>
+                    <th class="py-2.5 px-3">R14 高原</th>
+                    <th class="py-2.5 px-3">總判定</th>
+                  </tr>
+                </thead>
+                <tbody>${ruleMatrixRows}</tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 glass-card rounded-2xl p-5 flex flex-col justify-between gap-4">
+            <div>
+              <h3 class="text-sm font-bold text-white mb-3">核心解讀與關鍵發現</h3>
+              <ul class="space-y-2.5 text-xs sm:text-sm text-slate-300 leading-relaxed">
+                ${r.takeaways.map(t => `<li class="flex items-start gap-2"><span class="text-violet-400 mt-0.5 shrink-0">•</span><span>${t}</span></li>`).join('')}
+              </ul>
+            </div>
+            <div class="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-xs text-amber-200 leading-relaxed">⚠️ ${r.caveat}</div>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderArchivedReport(r) {
+      return `
+        <section class="glass-card rounded-2xl p-5 sm:p-6 border-l-4 border-l-rose-500">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40">❌ ${r.verdict} · 已結案</span>
+              <span class="px-2.5 py-1 rounded-lg text-xs font-medium bg-violet-500/15 text-violet-300 border border-violet-500/30">${r.track}</span>
+              <span class="text-xs text-slate-400">結案日 ${r.date}</span>
+            </div>
+            <span class="text-xs text-slate-400">${r.period} · ${r.slippage}</span>
+          </div>
+          <h2 class="text-lg sm:text-xl font-bold text-white mb-1">${r.title}</h2>
+          <p class="text-sm text-slate-300">${r.verdictHeadline}</p>
+        </section>
+
+        ${renderSetupCard(r.setup)}
+
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          ${r.summaryCards.map(c => `<div class="glass-card rounded-2xl p-4"><p class="text-xs text-slate-400 mb-1.5">${c.label}</p><p class="text-base font-bold text-white">${c.value}</p></div>`).join('')}
+        </section>
+
+        <section class="glass-card rounded-2xl p-5 space-y-4">
+          <h3 class="text-sm font-bold text-white">結案重點摘要</h3>
+          <ul class="space-y-2.5 text-sm text-slate-300 leading-relaxed">
+            ${r.takeaways.map(t => `<li class="flex items-start gap-2"><span class="text-violet-400 mt-0.5 shrink-0">•</span><span>${t}</span></li>`).join('')}
+          </ul>
+          <div class="p-3.5 rounded-xl bg-slate-800/70 border border-slate-700 text-xs text-slate-300">ℹ️ ${r.caveat}</div>
+        </section>
+      `;
+    }
+
+    function renderRulesView() {
+      return `
+        <section class="glass-card rounded-2xl p-5 sm:p-6 border-l-4 border-l-amber-400">
+          <div class="flex flex-wrap items-center gap-2 mb-2">
+            <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">📏 永久檢核標準</span>
+            <span class="text-xs text-slate-400">2026-12-31 統一口徑定版</span>
+          </div>
+          <h2 class="text-lg sm:text-xl font-bold text-white mb-1">Rule 1–15 完整白話說明與雙軌道適用原則</h2>
+          <p class="text-sm text-slate-300">每題回測的判定都依這套規則執行，同時區分「軌道 A 嚴格把關」與「軌道 B 風險參考」。</p>
+        </section>
+
+        <section class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="glass-card rounded-2xl p-5 border-emerald-500/30 space-y-2">
+            <div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-md text-xs font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">軌道 A · 右側個股濾網</span></div>
+            <h3 class="text-sm font-bold text-white">非常適合嚴格執行 Rule 1–15</h3>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">適用 #9b、#9a、#11、#7b–e 等題目。現行 v9.0.3 H2 已高度驗證，嚴格門檻能擋掉 95% 過度擬合假訊號，沒雙市場過關就不動線上規則。</p>
+          </div>
+          <div class="glass-card rounded-2xl p-5 border-amber-500/30 space-y-2">
+            <div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-md text-xs font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">軌道 B · 投組配置與左側估值</span></div>
+            <h3 class="text-sm font-bold text-white">將 Rule 11–14 當作風險警示燈</h3>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">適用 #4、#L1 等題目。當基準 Sharpe 已達 1.35+，要求再跳 +0.10 偏嚴；因此同時保留完整 CAGR／MDD／Sharpe 對照表，讓妳看清代價後依個人風險承受度決策。</p>
+          </div>
+        </section>
+
+        ${RULES_GUIDE.map(sec => `
+          <section class="glass-card rounded-2xl overflow-hidden">
+            <div class="p-5 border-b border-slate-800 flex items-center justify-between flex-wrap gap-2">
+              <h3 class="text-sm font-bold text-white">${sec.group}</h3>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-violet-500/15 text-violet-300 border border-violet-500/30">${sec.badge}</span>
+            </div>
+            <div class="divide-y divide-slate-800/80">
+              ${sec.items.map(it => `
+                <div class="p-4 sm:px-5 grid grid-cols-1 md:grid-cols-12 gap-2 sm:gap-4 items-start hover:bg-slate-800/30 transition">
+                  <div class="md:col-span-3 font-bold text-sm text-violet-200">${it.id}</div>
+                  <div class="md:col-span-5 text-xs sm:text-sm text-slate-100 leading-relaxed">${it.standard}</div>
+                  <div class="md:col-span-4 text-xs text-slate-400 leading-relaxed">💡 ${it.why}</div>
+                </div>
+              `).join('')}
+            </div>
+          </section>
+        `).join('')}
+      `;
+    }
+
+    function renderQueueView() {
+      const filtered = state.queueTrack === 'ALL' ? APP_DATA.pendingQueue : APP_DATA.pendingQueue.filter(q => q.track === state.queueTrack);
+      return `
+        <section class="glass-card rounded-2xl p-5 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+            <div>
+              <h2 class="text-lg font-bold text-white">待測研究佇列（剩餘 ${APP_DATA.pendingQueue.length} 題）</h2>
+              <p class="text-xs text-slate-400 mt-0.5">下一題由紫寶執行的首選任務：#L1 左側葛拉漢內在價值公式驗證</p>
+            </div>
+            <div class="flex items-center gap-1.5 bg-slate-900 p-1 rounded-xl border border-slate-800">
+              <button type="button" data-qtrack="ALL" class="pill-btn ${state.queueTrack === 'ALL' ? 'active' : 'text-slate-300 hover:text-white'} px-3 py-1 rounded-lg text-xs font-medium border border-transparent transition">全部 (${APP_DATA.pendingQueue.length})</button>
+              <button type="button" data-qtrack="TRACK_B" class="pill-btn ${state.queueTrack === 'TRACK_B' ? 'active' : 'text-slate-300 hover:text-white'} px-3 py-1 rounded-lg text-xs font-medium border border-transparent transition">軌道 B (1)</button>
+              <button type="button" data-qtrack="TRACK_A" class="pill-btn ${state.queueTrack === 'TRACK_A' ? 'active' : 'text-slate-300 hover:text-white'} px-3 py-1 rounded-lg text-xs font-medium border border-transparent transition">軌道 A (${APP_DATA.pendingQueue.length - 1})</button>
+            </div>
+          </div>
+          <div class="space-y-3">
+            ${filtered.map(item => `
+              <div class="p-4 rounded-xl bg-slate-900/70 border ${item.id === '#L1' ? 'border-violet-500/50 bg-violet-500/5' : 'border-slate-800'} flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="space-y-1">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="font-bold text-sm text-white">${item.id}</span>
+                    <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold ${item.priority.includes('優先') ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30' : 'bg-slate-800 text-slate-400'}">${item.priority}</span>
+                    <span class="px-2 py-0.5 rounded-md text-[11px] bg-slate-800 text-slate-300">${item.trackLabel}</span>
+                  </div>
+                  <p class="text-sm text-slate-200 font-medium">${item.title}</p>
+                  <p class="text-xs text-slate-400">${item.note}</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700 shrink-0 self-start sm:self-center">PENDING</span>
+              </div>
+            `).join('')}
+          </div>
+        </section>
+      `;
+    }
+
+    function renderMain() {
+      const container = document.getElementById('reportContent');
+      if (state.activeTab === 'QUEUE') {
+        if (activeChart) { activeChart.destroy(); activeChart = null; }
+        container.innerHTML = renderQueueView();
+        container.querySelectorAll('button[data-qtrack]').forEach(btn => {
+          btn.addEventListener('click', () => { state.queueTrack = btn.getAttribute('data-qtrack'); renderMain(); });
+        });
+        return;
+      }
+      if (state.activeTab === 'RULES') {
+        if (activeChart) { activeChart.destroy(); activeChart = null; }
+        container.innerHTML = renderRulesView();
+        return;
+      }
+      const report = APP_DATA.reports[state.activeTab];
+      if (!report) return;
+      if (report.hasFullTable) {
+        container.innerHTML = renderFullReport(report);
+        renderChart(report);
+        container.querySelectorAll('button[data-market]').forEach(btn => {
+          btn.addEventListener('click', () => { state.market = btn.getAttribute('data-market'); renderMain(); });
+        });
+        container.querySelectorAll('button[data-metric]').forEach(btn => {
+          btn.addEventListener('click', () => { state.chartMetric = btn.getAttribute('data-metric'); renderMain(); });
+        });
+      } else {
+        if (activeChart) { activeChart.destroy(); activeChart = null; }
+        container.innerHTML = renderArchivedReport(report);
+      }
+      const setupBtn = document.getElementById('toggleSetupBtn');
+      if (setupBtn) {
+        setupBtn.addEventListener('click', () => { state.setupOpen = !state.setupOpen; renderMain(); });
+      }
+    }
+
+    async function init() {
+      try {
+        const res = await fetch(`./data/backtest_reports.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (res.ok) {
+          APP_DATA = await res.json();
+          if (APP_DATA.defaultTab && APP_DATA.reports[APP_DATA.defaultTab]) {
+            state.activeTab = APP_DATA.defaultTab;
+          }
+        }
+      } catch (e) {
+        // Fallback to embedded snapshot when opened locally via file://
+      }
+      renderTabs();
+      renderMain();
+    }
+
+    init();
+  </script>
+</body>
+</html>

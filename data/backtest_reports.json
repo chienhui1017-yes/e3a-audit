@@ -1,0 +1,438 @@
+{
+  "lastUpdated": "2026-12-31 00:40",
+  "defaultTab": "#4",
+  "reportsOrder": [
+    "#4",
+    "#7a",
+    "#6",
+    "#2",
+    "#3"
+  ],
+  "reports": {
+    "#4": {
+      "id": "#4",
+      "shortLabel": "#4 投組總配置",
+      "title": "#4 投組總配置定版（P0–P4）",
+      "subtitle": "元大台灣50 (0050)／元大台灣50正2 (00631L) 核心與左側低接 ＋ 右側 H2 50%",
+      "track": "軌道 B · 總配置（Rule 11–14 作風險警示參考）",
+      "date": "2026-12-31",
+      "commit": "f168a85",
+      "verdict": "REJECT",
+      "verdictHeadline": "P1–P4 雙市場全數 REJECT，維持基準 C2（元大台灣50 (0050) 50% ＋ 右側 H2 50%）",
+      "period": "2017-01-03 ～ 2026-12-18",
+      "slippage": "0.2%（H2 固定 50%）",
+      "hasFullTable": true,
+      "setup": {
+        "baselineWho": "P0（現行定案 C2）：核心 50% 買進持有 元大台灣50 (0050) ＋ 衛星 50% 跑 E3a 右側 H2 (v9.0.3)",
+        "variableTested": "僅變動「核心 50%」的內部配置（改配 10%/20% 元大台灣50正2 (00631L)，或撥出 10% 改做左側低接），右側 H2 50% 參數完全固定不變。",
+        "h2BaselineParams": "max_slots = 8 格（黃燈 4 格、紅燈禁買）｜單族群上限 max_per_sector = 4｜破 20MA 連 4 日出場（below_ma20 >= 4）｜RET60 < 120%｜+40% 破 10MA 半倉移停釋 0.5 格｜0050 × 006201 雙均線大盤濾網",
+        "markets": "雙市場強制並排：8 族群 TECH_8SEC（純 8 大科技族群，實盤基準）與 全 17 產業 ALL_17SEC（全市場防過度擬合對照）",
+        "costs": "回測區間 2017-01-03 ～ 2026-12-18｜單邊滑價／成本 0.2%｜閒置現金 0% 計息｜跨期切分：2017–2023 vs. 2024–2026",
+        "rejectRule": "雙市場需同時通過 R11（Sharpe ≥ +0.10 或 MDD 縮窄 ≥ 2.0%）、R12（跨期不反向）、R13（投組 ex3 淨值倍數不低於基準）、R14（相鄰差異 ≤ 15% 且鄰近組皆優於基準）。軌道 B 同時保留完整數值供風險取捨評估。"
+      },
+      "kpis": [
+        {
+          "label": "基準 C2 年化報酬 (CAGR)",
+          "tech": "25.92%",
+          "all": "24.86%",
+          "note": "P0：0050 50% + H2 50%",
+          "accent": "text-emerald-400"
+        },
+        {
+          "label": "基準 C2 最大回撤 (MDD)",
+          "tech": "-21.87%",
+          "all": "-22.02%",
+          "note": "加 00631L 後加深至 -24.9%～-27.9%",
+          "accent": "text-amber-400"
+        },
+        {
+          "label": "基準 C2 夏普值 (Sharpe)",
+          "tech": "1.353",
+          "all": "1.305",
+          "note": "風險調整報酬穩健基準",
+          "accent": "text-sky-400"
+        },
+        {
+          "label": "最佳實驗組 Sharpe 差距",
+          "tech": "+0.041",
+          "all": "+0.041",
+          "note": "P4 僅增 0.041，未達 R11 (+0.10) 門檻",
+          "accent": "text-rose-400"
+        }
+      ],
+      "rows": [
+        {
+          "code": "P0",
+          "name": "元大台灣50 (0050) 50%",
+          "isBaseline": true,
+          "tech": {
+            "cagr": 25.92,
+            "mdd": -21.87,
+            "sharpe": 1.353
+          },
+          "all": {
+            "cagr": 24.86,
+            "mdd": -22.02,
+            "sharpe": 1.305
+          },
+          "status": "BASE",
+          "reason": "現行基準（C2）",
+          "rules": {
+            "r11": "BASE",
+            "r12": "BASE",
+            "r13": "BASE",
+            "r14": "BASE"
+          }
+        },
+        {
+          "code": "P1",
+          "name": "0050 40% ＋ 元大台灣50正2 (00631L) 10%",
+          "isBaseline": false,
+          "tech": {
+            "cagr": 27.53,
+            "mdd": -24.9,
+            "sharpe": 1.322
+          },
+          "all": {
+            "cagr": 26.47,
+            "mdd": -24.06,
+            "sharpe": 1.277
+          },
+          "status": "REJECT",
+          "reason": "R11 改善不足（MDD 加深、Sharpe 降）；R14 鄰近值未優於基準",
+          "rules": {
+            "r11": "FAIL",
+            "r12": "PASS",
+            "r13": "PASS",
+            "r14": "FAIL"
+          }
+        },
+        {
+          "code": "P2",
+          "name": "0050 30% ＋ 元大台灣50正2 (00631L) 20%",
+          "isBaseline": false,
+          "tech": {
+            "cagr": 29.12,
+            "mdd": -27.89,
+            "sharpe": 1.293
+          },
+          "all": {
+            "cagr": 28.05,
+            "mdd": -26.42,
+            "sharpe": 1.25
+          },
+          "status": "REJECT",
+          "reason": "R11 改善不足（MDD 擴大近 6%）；R14 鄰近值未優於基準",
+          "rules": {
+            "r11": "FAIL",
+            "r12": "PASS",
+            "r13": "PASS",
+            "r14": "FAIL"
+          }
+        },
+        {
+          "code": "P3",
+          "name": "0050 40% ＋ 左側低接 0050 10%",
+          "isBaseline": false,
+          "tech": {
+            "cagr": 25.12,
+            "mdd": -20.45,
+            "sharpe": 1.376
+          },
+          "all": {
+            "cagr": 24.05,
+            "mdd": -20.82,
+            "sharpe": 1.327
+          },
+          "status": "REJECT",
+          "reason": "R11 改善不足且 ex3 倒退；R13 ex3 倒退；R14 鄰近值未優於基準",
+          "rules": {
+            "r11": "FAIL",
+            "r12": "PASS",
+            "r13": "FAIL",
+            "r14": "FAIL"
+          }
+        },
+        {
+          "code": "P4",
+          "name": "0050 40% ＋ 左側低接 00631L 10%",
+          "isBaseline": false,
+          "tech": {
+            "cagr": 26.33,
+            "mdd": -21.65,
+            "sharpe": 1.394
+          },
+          "all": {
+            "cagr": 25.26,
+            "mdd": -21.62,
+            "sharpe": 1.346
+          },
+          "status": "REJECT",
+          "reason": "R11 改善不足（Sharpe 僅 +0.041）；R12 跨期反向；R14 鄰近值未優於基準",
+          "rules": {
+            "r11": "FAIL",
+            "r12": "FAIL",
+            "r13": "PASS",
+            "r14": "FAIL"
+          }
+        }
+      ],
+      "takeaways": [
+        "加碼元大台灣50正2 (00631L)（P1／P2）雖推高 8 族群年化報酬至 27.53%～29.12%，但最大回撤加深至 -24.90%～-27.89%、夏普值下降，屬「多賺報酬換多扛回撤」的取捨。",
+        "撥出 10% 做左側低接（P3／P4）僅讓夏普值微增 0.02～0.04，遠低於 Rule 11 的 +0.10 門檻，且 P4 出現跨期反向（R12 失敗）。",
+        "本輪同步完成 Rule 13 雙口徑統一（右側逐筆看絕對值 ≥ +3.5% 且不輸基準；投組配置看淨值倍數不低於基準）及 Rule 14 補齊「鄰近值須優於基準」。"
+      ],
+      "caveat": "資料邊界提醒：Yahoo 歷史快取不含歷史已下市股，H2 績效可能略偏高（存活者偏差）；2026 年資料截至 12/18 未滿完整年度。"
+    },
+    "#7a": {
+      "id": "#7a",
+      "shortLabel": "#7a 兩段破月線",
+      "title": "#7a 兩段式破月線出場（M0–M4）",
+      "subtitle": "虧損端與早期出場檢定：比較現行連 4 日破月線 vs. 兩段式提早減碼出場",
+      "track": "軌道 A · 右側（嚴格把關）",
+      "date": "2026-12-21",
+      "commit": "已歸檔",
+      "verdict": "REJECT",
+      "verdictHeadline": "M1–M4 雙市場全數未通過 Rule 11–15，維持現行 below_ma20 >= 4 出場紀律",
+      "period": "2017 ～ 2026",
+      "slippage": "0.5% 滑價檢定",
+      "hasFullTable": false,
+      "setup": {
+        "baselineWho": "M0_BASE：現行 v9.0.3 右側 H2（破 20MA 連 4 日才全出）",
+        "variableTested": "僅變動破月線出場方式：改為破月線 1–2 日先砍半倉、連 4 日全出（M1–M4 四組變體）",
+        "rejectRule": "未在 8 族群 (TECH_8SEC) 與全 17 產業 (ALL_17SEC) 雙市場同時通過 Rule 11–15 即判 REJECT。"
+      },
+      "summaryCards": [
+        {
+          "label": "8 族群基準 (M0_BASE)",
+          "value": "29.63%（Sharpe 1.23）"
+        },
+        {
+          "label": "全 17 產業表現",
+          "value": "M1–M4 全數輸給基準"
+        },
+        {
+          "label": "失敗條款",
+          "value": "Rule 11–15 未達門檻"
+        }
+      ],
+      "takeaways": [
+        "提早兩段式破月線出場容易在多頭震盪期被洗出場，無法在雙市場同步改善夏普值或顯著縮窄 MDD。",
+        "現行 v9.0.3 H2 的 below_ma20 >= 4 仍具備較佳的趨勢留倉能力。"
+      ],
+      "caveat": "此題為歷史結案摘要（日後自動產出 JSON 後可一併補入各組完整子表）。"
+    },
+    "#6": {
+      "id": "#6",
+      "shortLabel": "#6 延遲回補",
+      "title": "#6 T+1 觸發 U1 後延遲 1–2 日復核回補（D0–D4）",
+      "subtitle": "檢定遭出貨黑 K 濾網擋掉後，於 T+2 / T+3 轉強回補是否能救回強勢股並勝過基準",
+      "track": "軌道 A · 右側（嚴格把關）",
+      "date": "2026-12-21",
+      "commit": "已歸檔",
+      "verdict": "REJECT",
+      "verdictHeadline": "D0–D4 雙市場全數 REJECT，雖救回個別飆股但整體仍輸基準且跨期反向",
+      "period": "2017 ～ 2026",
+      "slippage": "0.5% 滑價檢定",
+      "hasFullTable": false,
+      "setup": {
+        "baselineWho": "D0：現行 v9.0.3 右側 H2（不加 U1 出貨黑 K 濾網）",
+        "variableTested": "加 U1 擋掉出貨黑 K 後，於 T+2 或 T+3 收紅轉強時復核回補（D1–D4）",
+        "rejectRule": "整體績效輸給原始基準且跨期反向、全 17 產業全數落後 → REJECT。"
+      },
+      "summaryCards": [
+        {
+          "label": "8 族群最佳組 (D4_T3_GREEN)",
+          "value": "28.74%（回補 21 筆）"
+        },
+        {
+          "label": "救回代表案例",
+          "value": "光聖 (6442) +120.61%、世芯-KY (3661) +40.24%"
+        },
+        {
+          "label": "失敗原因",
+          "value": "仍低於基準、跨期反向、全 17 產業全輸"
+        }
+      ],
+      "takeaways": [
+        "D4 雖通過新版 Rule 13 樣本數（21 筆 >= 20）並救回光聖 (6442)、世芯-KY (3661)、全新 (2455)，但整體總報酬仍輸給不加 U1 的原始基準。",
+        "ALL_17SEC 全數低於基準，確認不宜導入。"
+      ],
+      "caveat": "已驗證即便樣本數統一為 >= 20，#6 仍維持 REJECT。"
+    },
+    "#2": {
+      "id": "#2",
+      "shortLabel": "#2 長上影黑K",
+      "title": "#2 T+1 買進日「長上影出貨黑 K」濾網（U0–U4）",
+      "subtitle": "檢定在進場日避開開高走低黑 K 是否能降低假突破虧損",
+      "track": "軌道 A · 右側（嚴格把關）",
+      "date": "2026-12-20",
+      "commit": "已歸檔",
+      "verdict": "REJECT",
+      "verdictHeadline": "U1–U4 雙市場背離且集中於 2024–2026，全數 REJECT",
+      "period": "2017 ～ 2026",
+      "slippage": "0.5% 滑價檢定",
+      "hasFullTable": false,
+      "setup": {
+        "baselineWho": "U0：現行 v9.0.3 右側 H2（T+1 僅用 +6% 保護帶，不看上影黑 K）",
+        "variableTested": "T+1 進場日若出現長上影或開高走低黑 K 則放棄進場（U1–U4）",
+        "rejectRule": "8 族群全輸基準（雙市場背離）且過度集中於 24–26 年 → REJECT。"
+      },
+      "summaryCards": [
+        {
+          "label": "8 族群基準 (U0)",
+          "value": "29.63%（Sharpe 1.23）"
+        },
+        {
+          "label": "全 17 產業 (U4_PB5_BLACK)",
+          "value": "30.72%（但跨市場背離）"
+        },
+        {
+          "label": "失敗原因",
+          "value": "8 族群全輸基準 + 24–26 單期集中"
+        }
+      ],
+      "takeaways": [
+        "TECH_8SEC 中 U1–U4 全數輸給基準 U0，無法滿足雙市場方向一致要求。",
+        "ALL_17SEC 僅 U4 微幅領先但過度集中於 2024–2026 AI 多頭期，判 REJECT。"
+      ],
+      "caveat": "維持現行 T+1 進場保護帶，不加黑 K 濾網。"
+    },
+    "#3": {
+      "id": "#3",
+      "shortLabel": "#3 真突破新鮮度",
+      "title": "#3 邏輯 8–10「真突破新鮮度」濾網（F0–F4）",
+      "subtitle": "檢定限制站上月線天數是否能濾掉老趨勢追高股",
+      "track": "軌道 A · 右側（嚴格把關）",
+      "date": "2026-12-18",
+      "commit": "已歸檔",
+      "verdict": "REJECT",
+      "verdictHeadline": "F1/F3/F4 誤傷強勢股，F2 無參數高原且 24–26 倒退，全數 REJECT",
+      "period": "2017 ～ 2026",
+      "slippage": "0.5% 滑價檢定",
+      "hasFullTable": false,
+      "setup": {
+        "baselineWho": "F0：現行 v9.0.3 右側 H2（不限制站上 20MA 天數）",
+        "variableTested": "限制進場標的站上 20MA 天數上限（F1–F4）",
+        "rejectRule": "2024–2026 區間微降 -0.33% 且相鄰參數無高原 → REJECT。"
+      },
+      "summaryCards": [
+        {
+          "label": "8 族群基準 (F0)",
+          "value": "29.50%"
+        },
+        {
+          "label": "最佳組 (F2_MA20_AGE15)",
+          "value": "30.65%（攔 22 筆）"
+        },
+        {
+          "label": "失敗原因",
+          "value": "24–26 微降 -0.33% 且無參數高原"
+        }
+      ],
+      "takeaways": [
+        "F1、F3、F4 嚴重誤傷主升段強勢股；F2 雖略升但呈現孤島參數（相鄰組明顯掉隊）且近三年反向。",
+        "全數 REJECT，不限制站上月線天數。"
+      ],
+      "caveat": "已歸檔結案，不重複測試。"
+    }
+  },
+  "pendingQueue": [
+    {
+      "id": "#L1",
+      "priority": "優先 #1",
+      "track": "TRACK_B",
+      "trackLabel": "軌道 B · 左側估值",
+      "title": "左側葛拉漢內在價值公式驗證（FRED DAAA + SEC EDGAR + FinMind 三重防呆，輝達 (NVDA)／台積電 (2330)）",
+      "note": "建立左側低接合理價與安全邊際基準"
+    },
+    {
+      "id": "#9b",
+      "priority": "優先 #3",
+      "track": "TRACK_A",
+      "trackLabel": "軌道 A · 右側",
+      "title": "T+1 漲停或超 +6% 錯過 → T+2 五組補買機會點 L0–L4（中磊 (5388) 12/21 案例）",
+      "note": "比較 T+2 尾盤直補、拉回補買、續強 <+5% 補買等 5 組規則"
+    },
+    {
+      "id": "#9a",
+      "priority": "優先 #4",
+      "track": "TRACK_A",
+      "trackLabel": "軌道 A · 右側",
+      "title": "放寬買進保護帶上限 C0–C3（+6.0% / +7.5% / +8.5% / +9.5%，合勤控 (3704) 案例）",
+      "note": "檢定追高 +6%~+9% 是加分還是接隔日沖倒貨"
+    },
+    {
+      "id": "#11",
+      "priority": "優先 #5",
+      "track": "TRACK_A",
+      "trackLabel": "軌道 A · 右側",
+      "title": "紅燈禁買首發股於轉黃燈首日放行檢定（WL_A 解鎖，守月線且乖離未過熱）",
+      "note": "單變數檢定紅燈被擋的首發股轉黃燈解鎖放行 vs. 現行鎖死規則"
+    },
+    {
+      "id": "#8",
+      "priority": "排隊中",
+      "track": "TRACK_A",
+      "trackLabel": "軌道 A · 右側",
+      "title": "訊號日 CHG1 >= 0.0 門檻敏感度（達發 (6526) 案例）",
+      "note": "檢定放寬收紅門檻對雙市場與 WL_A 首發日影響"
+    },
+    {
+      "id": "#5",
+      "priority": "排隊中",
+      "track": "TRACK_A",
+      "trackLabel": "軌道 A · 右側",
+      "title": "T 日 13:10 站回月線即時轉黃燈進場檢定",
+      "note": "比較 T-1 嚴格紅燈禁買 vs. T 日尾盤即時解鎖 4 格"
+    },
+    {
+      "id": "#1",
+      "priority": "排隊中",
+      "track": "TRACK_A",
+      "trackLabel": "軌道 A · 右側",
+      "title": "電信三雄／低波動下限檢定（中華電 (2412) 案例）",
+      "note": "檢定排除防禦低波動股是否過 Rule 11–15"
+    },
+    {
+      "id": "#7b",
+      "priority": "排隊中",
+      "track": "TRACK_A",
+      "trackLabel": "軌道 A · 右側",
+      "title": "虧損端出場：波動自適應停損（-k × ATR20 取代固定 -12%）",
+      "note": "單變數檢定 ATR 停損是否有效縮窄 MDD"
+    },
+    {
+      "id": "#7c",
+      "priority": "排隊中",
+      "track": "TRACK_A",
+      "trackLabel": "軌道 A · 右側",
+      "title": "虧損端出場：時間止損 Time Stop（5–10 日未脫離成本區且虧損汰弱）",
+      "note": "單變數檢定汰弱機制是否提升資金效率與 Sharpe"
+    },
+    {
+      "id": "#7d",
+      "priority": "排隊中",
+      "track": "TRACK_A",
+      "trackLabel": "軌道 A · 右側",
+      "title": "虧損端出場：結構性停損（跌破訊號日 T-1 低點提前認賠）",
+      "note": "單變數檢定跌破發動日低點是否過 Rule 11–15"
+    },
+    {
+      "id": "#7e",
+      "priority": "排隊中",
+      "track": "TRACK_A",
+      "trackLabel": "軌道 A · 右側",
+      "title": "滿倉換股汰弱留強（滿格時新強勢股觸發，汰換報酬最弱持倉對照）",
+      "note": "與 #7c 時間止損互補，檢定換股汰弱是否提升 10 年淨值與 Sharpe"
+    },
+    {
+      "id": "#10",
+      "priority": "排隊中",
+      "track": "TRACK_A",
+      "trackLabel": "軌道 A · 右側",
+      "title": "不排除權值指標股候選池對照（台積電 (2330) 等）",
+      "note": "檢定納入權值股對 H2 績效與集中度影響"
+    }
+  ]
+}
