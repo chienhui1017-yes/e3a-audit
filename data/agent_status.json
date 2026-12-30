@@ -3,7 +3,7 @@
   "source": "google_sheet_sync",
   "spreadsheet": "e3a_agent_hub_db",
   "spreadsheet_id": "1FRz_17ToLWdM-MHyax5N4J6YHp9-_zR_9_rlnW4M7n0",
-  "updated_at": "2026-12-30T23:50:50+08:00",
+  "updated_at": "2026-12-31T00:33:07+08:00",
   "timezone": "Asia/Taipei",
   "agents": [
     {
@@ -33,12 +33,12 @@
       "status": "RUNNING",
       "status_label": "已就緒（按需開工）",
       "schedule": "按需啟動（run_purple_backtest.sh 內建 caffeinate，跑完自動休眠）",
-      "current_task": "下一順位：軌道 B #4 總配置定版 → 軌道 A #9a/#9b",
+      "current_task": "下一順位：軌道 B #L1 左側葛拉漢內在價值公式驗證 → 軌道 A #9b / #9a",
       "progress": 0,
-      "last_run": "2026-12-21（完成 #6 D0–D4、#7a M0–M4）",
-      "last_output": "僅讀寫 e3a-backtest 沙盒，嚴格隔離實盤代碼",
+      "last_run": "2026-12-31 00:16（完成 #4 P0–P4 十年雙市場投組回測並統一 Rule 13/14 口徑）",
+      "last_output": "#4 P1–P4 雙市場全數 REJECT，維持 C2（0050 50% + H2 50%，Sharpe 1.353/1.305）；commit f168a85",
       "output_url": "https://chienhui1017-yes.github.io/e3a-audit/",
-      "updated_at": "2026-12-30 23:49"
+      "updated_at": "2026-12-31 0:16"
     },
     {
       "_row": 4,
@@ -144,10 +144,10 @@
       "track": "TRACK_B",
       "track_label": "軌道 B · 總配置",
       "title": "投組定版：核心持股 ＋ 元大台灣50 (0050)／元大台灣50正2 (00631L) 核心與左側低接 ＋ 右側 H2",
-      "status": "PENDING",
-      "status_label": "優先 #1",
-      "verdict": "待跑 2017–2026 十年總淨值、MDD 與熊市現金水位比較",
-      "updated_at": "2026-12-29 12:18"
+      "status": "REJECT",
+      "status_label": "REJECT · 12/31",
+      "verdict": "P1–P4 雙市場全數 REJECT，維持 C2（元大台灣50 (0050) 50% + H2 50%，CAGR 25.92%/24.86%、MDD -21.87%/-22.02%、Sharpe 1.353/1.305）；加 00631L 使 MDD 加深且 Sharpe 降，左側低接未達 R11 +0.10 門檻（commit f168a85）",
+      "updated_at": "2026-12-31 0:16"
     },
     {
       "_row": 3,
@@ -156,9 +156,9 @@
       "track_label": "軌道 B · 左側估值",
       "title": "左側葛拉漢內在價值公式驗證（FRED DAAA + SEC EDGAR + FinMind 三重防呆，輝達 (NVDA)／台積電 (2330)）",
       "status": "PENDING",
-      "status_label": "優先 #2",
+      "status_label": "優先 #1",
       "verdict": "建立左側低接合理價與安全邊際基準",
-      "updated_at": "2026-12-29 12:18"
+      "updated_at": "2026-12-31 0:16"
     },
     {
       "_row": 4,
