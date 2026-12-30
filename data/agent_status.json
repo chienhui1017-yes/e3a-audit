@@ -3,7 +3,7 @@
   "source": "google_sheet_sync",
   "spreadsheet": "e3a_agent_hub_db",
   "spreadsheet_id": "1FRz_17ToLWdM-MHyax5N4J6YHp9-_zR_9_rlnW4M7n0",
-  "updated_at": "2026-12-30T11:54:09+08:00",
+  "updated_at": "2026-12-30T12:43:36+08:00",
   "timezone": "Asia/Taipei",
   "agents": [
     {
@@ -115,6 +115,16 @@
       "detail": "確認 4 主分頁 5 秒版面滿意度，再決定是否動 src/。",
       "done": false,
       "updated_at": "2026-12-29 10:16"
+    },
+    {
+      "_row": 6,
+      "id": "act5",
+      "priority": "中",
+      "owner": "稽核隊長",
+      "title": "回家設定 AUDIT_HUB_TOKEN 完成方案 B 稽核回報",
+      "detail": "建僅限 e3a-audit 的 Fine-grained Token 存入 e3a-gas Secret，再貼兩段指令讓中控台推碼與即時看板部署自動寫入 audit_log。",
+      "done": false,
+      "updated_at": "2026-12-30 12:12"
     }
   ],
   "queue": [
@@ -458,15 +468,6 @@
       "audit_status": "PASSED",
       "audit_label": "稽核隊長已蓋章",
       "updated_at": "2026-12-29T19:34:00+08:00"
-    }
-  ],
-  "audit_log": [
-    {
-      "time": "2026-12-30 12:25",
-      "target": "e3a-audit@6ea0b28",
-      "item": "手動觸發稽核",
-      "evidence": "JS 1 檔（內嵌 1 段）、JSON 2 檔、YAML 3 檔、HTML 2 檔（本地資產 2 項）語法與資產皆正常，無張數／金額／金鑰外洩。",
-      "verdict": "✅ 通過"
     }
   ]
 }
