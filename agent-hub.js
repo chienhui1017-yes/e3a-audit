@@ -48,9 +48,10 @@
     isFetching: false,
     countdown: POLL_INTERVAL_SEC,
     selectedRobotColor: "all",
-    actionFilter: "pending",
+    activeTab: "actions",
+    resolvedExpanded: false,
     trackFilter: "all",
-    queueStatusFilter: "all"
+    queueViewFilter: "priority"
   };
 
   const el = {
@@ -63,18 +64,28 @@
     robotsGrid: document.getElementById("robotsGrid"),
     robotHintText: document.getElementById("robotHintText"),
     clearRobotFilterTop: document.getElementById("clearRobotFilterTop"),
+    tabPendingBadge: document.getElementById("tabPendingBadge"),
+    tabAuditBadge: document.getElementById("tabAuditBadge"),
+    tabQueueBadge: document.getElementById("tabQueueBadge"),
     pendingCountBadge: document.getElementById("pendingCountBadge"),
     inboxRobotFilterChip: document.getElementById("inboxRobotFilterChip"),
     inboxList: document.getElementById("inboxList"),
+    resolvedActionsDetails: document.getElementById("resolvedActionsDetails"),
+    resolvedActionsSummary: document.getElementById("resolvedActionsSummary"),
+    resolvedInboxList: document.getElementById("resolvedInboxList"),
+    auditLogCountBadge: document.getElementById("auditLogCountBadge"),
     deliverablesCountBadge: document.getElementById("deliverablesCountBadge"),
     deliverablesList: document.getElementById("deliverablesList"),
     auditLogList: document.getElementById("auditLogList"),
     queueCountBadge: document.getElementById("queueCountBadge"),
     queueRobotFilterChip: document.getElementById("queueRobotFilterChip"),
+    qViewPriority: document.getElementById("qViewPriority"),
+    qViewAll: document.getElementById("qViewAll"),
+    qViewReject: document.getElementById("qViewReject"),
     trackFilterGroup: document.getElementById("trackFilterGroup"),
-    queueStatusSelect: document.getElementById("queueStatusSelect"),
     queueTableBody: document.getElementById("queueTableBody"),
-    endpointSummary: document.getElementById("endpointSummary")
+    endpointSummary: document.getElementById("endpointSummary"),
+    hubToast: document.getElementById("hubToast")
   };
 
   function escapeHtml(val) {
@@ -606,44 +617,132 @@
     }).join("");
   }
 
+  let toastTimer = null;
+  function showToast(msg) {
+    if (!el.hubToast) return;
+    el.hubToast.textContent = msg;
+    el.hubToast.classList.add("show");
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      el.hubToast.classList.remove("show");
+    }, 3200);
+  }
+
+  function copyTextFallback(text) {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function copyAndOpenGemini(actId, actTitle, btnEl) {
+    const cleanId = String(actId || "").trim();
+    const cleanTitle = String(actTitle || "").trim();
+    const copyPayload = cleanTitle ? ("討論待辦 " + cleanId + "：" + cleanTitle) : cleanId;
+
+    const onCopied = () => {
+      showToast("已複製「" + cleanId + "」，已開啟 Gemini");
+      if (btnEl) {
+        const orig = btnEl.dataset.origLabel || "💬 討論";
+        btnEl.dataset.origLabel = orig;
+        btnEl.textContent = "✅ 已複製 " + cleanId;
+        btnEl.classList.add("is-copied");
+        setTimeout(() => {
+          btnEl.textContent = orig;
+          btnEl.classList.remove("is-copied");
+        }, 2200);
+      }
+    };
+
+    if (typeof navigator !== "undefined" && navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      navigator.clipboard.writeText(copyPayload).then(onCopied).catch(() => {
+        copyTextFallback(copyPayload);
+        onCopied();
+      });
+    } else {
+      copyTextFallback(copyPayload);
+      onCopied();
+    }
+
+    if (typeof window !== "undefined" && typeof window.open === "function") {
+      window.open("https://gemini.google.com/app", "_blank", "noopener,noreferrer");
+    }
+  }
+
+  function switchHubTab(tabName) {
+    const allowed = ["actions", "audit", "queue"];
+    state.activeTab = allowed.includes(tabName) ? tabName : "actions";
+    document.querySelectorAll("[data-hub-tab]").forEach((btn) => {
+      const isAct = btn.dataset.hubTab === state.activeTab;
+      btn.classList.toggle("active", isAct);
+      btn.setAttribute("aria-selected", isAct ? "true" : "false");
+    });
+    allowed.forEach((key) => {
+      const panel = document.getElementById("tabPanel-" + key);
+      if (panel) panel.classList.toggle("hidden", key !== state.activeTab);
+    });
+  }
+
+  function buildInboxItemHtml(act) {
+    const pri = priorityLabel(act.priority);
+    const stClass = act.status === "pending" ? "is-review" : act.status === "approved" ? "is-done" : "is-error";
+    const stText = act.status === "pending" ? "等你拍板" : act.status === "approved" ? "已通過" : "先不採用";
+    const optsHtml = act.options.length ? '<div class="inbox-options"><span class="option-prefix">建議方案：</span>' + act.options.map((opt) => '<span class="option-chip">' + escapeHtml(opt) + "</span>").join("") + "</div>" : "";
+
+    return (
+      '<div class="inbox-item">' +
+        '<span class="urgency-tag ' + pri.cls + '">' + escapeHtml(pri.text) + "</span>" +
+        '<div class="inbox-main">' +
+          '<div class="inbox-title-row"><span class="inbox-title">' + escapeHtml(act.title) + '</span><span class="inbox-id">' + escapeHtml(act.id) + "</span></div>" +
+          '<div class="inbox-summary">' + escapeHtml(act.summary) + "</div>" +
+          optsHtml +
+        "</div>" +
+        '<div class="inbox-aside">' +
+          '<span class="status-pill ' + stClass + '">' + stText + "</span>" +
+          '<button type="button" class="btn-discuss" data-discuss-id="' + escapeHtml(act.id) + '" data-discuss-title="' + escapeHtml(act.title) + '" title="複製待辦 ID 並開啟 Gemini 討論">💬 討論</button>' +
+          '<span class="owner-inline"><span class="color-dot color-' + escapeHtml(act.owner_color) + '"></span>' + escapeHtml(act.owner) + "</span>" +
+          '<span class="inbox-time">提報 ' + escapeHtml(formatTaipeiTime(act.created_at)) + "</span>" +
+        "</div>" +
+      "</div>"
+    );
+  }
+
   function renderInbox() {
     const actions = state.data ? state.data.actions : [];
     const byRobot = state.selectedRobotColor === "all" ? actions : actions.filter((a) => a.owner_color === state.selectedRobotColor);
-    el.pendingCountBadge.textContent = byRobot.filter((a) => a.status === "pending").length + " 件等你決定";
+    const pendingItems = byRobot.filter((a) => a.status === "pending");
+    const resolvedItems = byRobot.filter((a) => a.status !== "pending");
 
-    const filtered = byRobot.filter((item) => {
-      if (state.actionFilter === "pending") return item.status === "pending";
-      if (state.actionFilter === "resolved") return item.status !== "pending";
-      return true;
-    });
+    if (el.pendingCountBadge) el.pendingCountBadge.textContent = pendingItems.length + " 件等你決定";
+    if (el.tabPendingBadge) el.tabPendingBadge.textContent = String(pendingItems.length);
 
-    if (!filtered.length) {
-      el.inboxList.innerHTML = '<div class="empty-state">目前沒有符合條件的待拍板事項。</div>';
-      return;
+    if (!pendingItems.length) {
+      el.inboxList.innerHTML = '<div class="empty-state">目前沒有待你拍板的項目 🎉</div>';
+    } else {
+      el.inboxList.innerHTML = pendingItems.map(buildInboxItemHtml).join("");
     }
 
-    el.inboxList.innerHTML = filtered.map((act) => {
-      const pri = priorityLabel(act.priority);
-      const stClass = act.status === "pending" ? "is-review" : act.status === "approved" ? "is-done" : "is-error";
-      const stText = act.status === "pending" ? "等你拍板" : act.status === "approved" ? "已通過" : "先不採用";
-      const optsHtml = act.options.length ? '<div class="inbox-options"><span class="option-prefix">建議方案：</span>' + act.options.map((opt) => '<span class="option-chip">' + escapeHtml(opt) + "</span>").join("") + "</div>" : "";
-
-      return (
-        '<div class="inbox-item">' +
-          '<span class="urgency-tag ' + pri.cls + '">' + escapeHtml(pri.text) + "</span>" +
-          '<div class="inbox-main">' +
-            '<div class="inbox-title-row"><span class="inbox-title">' + escapeHtml(act.title) + '</span><span class="inbox-id">' + escapeHtml(act.id) + "</span></div>" +
-            '<div class="inbox-summary">' + escapeHtml(act.summary) + "</div>" +
-            optsHtml +
-          "</div>" +
-          '<div class="inbox-aside">' +
-            '<span class="status-pill ' + stClass + '">' + stText + "</span>" +
-            '<span class="owner-inline"><span class="color-dot color-' + escapeHtml(act.owner_color) + '"></span>' + escapeHtml(act.owner) + "</span>" +
-            '<span class="inbox-time">提報 ' + escapeHtml(formatTaipeiTime(act.created_at)) + "</span>" +
-          "</div>" +
-        "</div>"
-      );
-    }).join("");
+    if (el.resolvedActionsDetails && el.resolvedInboxList && el.resolvedActionsSummary) {
+      if (!resolvedItems.length) {
+        el.resolvedActionsDetails.classList.add("hidden");
+        el.resolvedInboxList.innerHTML = "";
+      } else {
+        el.resolvedActionsDetails.classList.remove("hidden");
+        el.resolvedActionsDetails.open = state.resolvedExpanded;
+        el.resolvedActionsSummary.textContent = "已完成紀錄（" + resolvedItems.length + " 件）· 點擊展開／收合";
+        el.resolvedInboxList.innerHTML = resolvedItems.map(buildInboxItemHtml).join("");
+      }
+    }
   }
 
   function renderTrackFilters() {
@@ -658,21 +757,46 @@
     el.trackFilterGroup.innerHTML = buttons.join("");
   }
 
+  function getQueuePriorityRank(q) {
+    const m = String(q.status_label || "").match(/優先\s*#?\s*([1-5])\b/);
+    return m ? Number(m[1]) : 99;
+  }
+
   function renderQueueTable() {
     const queue = state.data ? state.data.queue : [];
-    const filtered = queue.filter((q) => {
+    const baseFiltered = queue.filter((q) => {
       if (state.selectedRobotColor !== "all" && q.owner_color !== state.selectedRobotColor) return false;
       if (state.trackFilter !== "all" && q.track_group !== state.trackFilter) return false;
-      if (state.queueStatusFilter !== "all" && q.status !== state.queueStatusFilter) return false;
       return true;
     });
 
+    const prioItems = baseFiltered
+      .filter((q) => getQueuePriorityRank(q) <= 5)
+      .sort((a, b) => getQueuePriorityRank(a) - getQueuePriorityRank(b));
+    const rejectItems = baseFiltered.filter((q) => q.status === "reject");
+
+    if (el.qViewPriority) el.qViewPriority.textContent = "優先 #1–5 (" + prioItems.length + ")";
+    if (el.qViewAll) el.qViewAll.textContent = "全部 (" + baseFiltered.length + ")";
+    if (el.qViewReject) el.qViewReject.textContent = "REJECT (" + rejectItems.length + ")";
+
+    const totalPrio = queue.filter((q) => getQueuePriorityRank(q) <= 5).length;
+    if (el.tabQueueBadge) el.tabQueueBadge.textContent = totalPrio + "/" + queue.length;
+
+    let filtered = baseFiltered;
+    if (state.queueViewFilter === "priority") {
+      filtered = prioItems;
+    } else if (state.queueViewFilter === "reject") {
+      filtered = rejectItems;
+    }
+
     if (el.queueCountBadge) {
-      el.queueCountBadge.textContent = filtered.length === queue.length ? "共 " + queue.length + " 筆" : "顯示 " + filtered.length + " / 共 " + queue.length + " 筆";
+      el.queueCountBadge.textContent = filtered.length === queue.length
+        ? "共 " + queue.length + " 筆"
+        : "顯示 " + filtered.length + " / 共 " + queue.length + " 筆";
     }
 
     if (!filtered.length) {
-      el.queueTableBody.innerHTML = '<tr><td colspan="5" class="empty-state">目前沒有符合篩選條件的研發項目。</td></tr>';
+      el.queueTableBody.innerHTML = '<tr><td colspan="5" class="empty-state">目前沒有符合篩選條件的回測項目。</td></tr>';
       return;
     }
 
@@ -693,9 +817,17 @@
     }).join("");
   }
 
+  function updateAuditTabBadge() {
+    if (!el.tabAuditBadge) return;
+    const dLen = state.data && Array.isArray(state.data.deliverables) ? state.data.deliverables.length : 0;
+    const lLen = state.data && Array.isArray(state.data.audit_log) ? state.data.audit_log.length : 0;
+    el.tabAuditBadge.textContent = String(lLen + dLen);
+  }
+
   function renderDeliverables() {
     const list = state.data && Array.isArray(state.data.deliverables) ? state.data.deliverables : [];
     if (el.deliverablesCountBadge) el.deliverablesCountBadge.textContent = "共 " + list.length + " 筆成果";
+    updateAuditTabBadge();
     if (!el.deliverablesList) return;
 
     if (!list.length) {
@@ -727,6 +859,8 @@
 
   function renderAuditLog() {
     const logList = state.data && Array.isArray(state.data.audit_log) ? state.data.audit_log : [];
+    if (el.auditLogCountBadge) el.auditLogCountBadge.textContent = "共 " + logList.length + " 筆";
+    updateAuditTabBadge();
     if (!el.auditLogList) return;
     if (!logList.length) {
       el.auditLogList.innerHTML = '<div class="empty-state">目前尚無審核紀錄。</div>';
@@ -764,22 +898,39 @@
   el.refreshBtn.addEventListener("click", () => { syncData(); });
 
   document.body.addEventListener("click", (ev) => {
+    const discussBtn = ev.target.closest("[data-discuss-id]");
+    if (discussBtn) {
+      ev.stopPropagation();
+      copyAndOpenGemini(discussBtn.dataset.discussId, discussBtn.dataset.discussTitle, discussBtn);
+      return;
+    }
+    const tabBtn = ev.target.closest("[data-hub-tab]");
+    if (tabBtn) {
+      switchHubTab(tabBtn.dataset.hubTab);
+      return;
+    }
     const card = ev.target.closest("[data-robot-color]");
     if (card) {
       toggleRobotFilter(card.dataset.robotColor);
     }
   });
 
+  if (el.resolvedActionsDetails) {
+    el.resolvedActionsDetails.addEventListener("toggle", () => {
+      state.resolvedExpanded = el.resolvedActionsDetails.open;
+    });
+  }
+
   [el.clearRobotFilterTop, el.inboxRobotFilterChip, el.queueRobotFilterChip].forEach((btn) => {
     if (btn) btn.addEventListener("click", clearRobotFilter);
   });
 
-  document.querySelectorAll("[data-action-filter]").forEach((btn) => {
+  document.querySelectorAll("[data-queue-view]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      document.querySelectorAll("[data-action-filter]").forEach((b) => b.classList.remove("active"));
+      document.querySelectorAll("[data-queue-view]").forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
-      state.actionFilter = btn.dataset.actionFilter;
-      renderInbox();
+      state.queueViewFilter = btn.dataset.queueView;
+      renderQueueTable();
     });
   });
 
@@ -791,11 +942,7 @@
     renderQueueTable();
   });
 
-  el.queueStatusSelect.addEventListener("change", () => {
-    state.queueStatusFilter = el.queueStatusSelect.value;
-    renderQueueTable();
-  });
-
+  switchHubTab(state.activeTab);
   syncData();
   setInterval(() => {
     if (!state.isFetching) {

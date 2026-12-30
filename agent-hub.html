@@ -93,102 +93,122 @@
         </div>
       </section>
 
-      <!-- 待拍板收件匣 -->
-      <section class="bento-card" aria-label="待拍板收件匣">
-        <div class="card-head">
-          <div class="card-title-group">
-            <h2>
-              <span class="section-num">2</span>
-              待你拍板收件匣
-              <span id="pendingCountBadge" class="count-badge">0 件等你決定</span>
-            </h2>
-            <div class="card-sub">遇到重要參數或策略變動時，小幫手會先放進這裡等你點頭再動手</div>
-          </div>
-          <div class="filter-bar">
-            <button id="inboxRobotFilterChip" type="button" class="active-filter-chip hidden"></button>
-            <div class="segmented" role="tablist" aria-label="收件匣狀態篩選">
-              <button type="button" class="seg-btn active" data-action-filter="pending" id="actFilterPending">等你決定</button>
-              <button type="button" class="seg-btn" data-action-filter="all" id="actFilterAll">全部紀錄</button>
-              <button type="button" class="seg-btn" data-action-filter="resolved" id="actFilterResolved">已經決定</button>
+      <!-- 下方三分頁：📌 待你拍板 ／ 🕵️ 稽核紀錄 ／ 🧪 回測佇列 -->
+      <section class="hub-tabs-shell" aria-label="中控台功能分頁">
+        <div class="hub-tabs-bar" role="tablist" aria-label="中控台三分頁切換">
+          <button type="button" class="hub-tab-btn active" role="tab" aria-selected="true" aria-controls="tabPanel-actions" data-hub-tab="actions">
+            <span>📌 待你拍板</span>
+            <span id="tabPendingBadge" class="tab-pill-badge">0</span>
+          </button>
+          <button type="button" class="hub-tab-btn" role="tab" aria-selected="false" aria-controls="tabPanel-audit" data-hub-tab="audit">
+            <span>🕵️ 稽核紀錄</span>
+            <span id="tabAuditBadge" class="tab-pill-badge is-neutral">0</span>
+          </button>
+          <button type="button" class="hub-tab-btn" role="tab" aria-selected="false" aria-controls="tabPanel-queue" data-hub-tab="queue">
+            <span>🧪 回測佇列</span>
+            <span id="tabQueueBadge" class="tab-pill-badge is-neutral">0/0</span>
+          </button>
+        </div>
+
+        <!-- 分頁 1：📌 待你拍板（預設收合已完成、附 💬 討論鈕） -->
+        <div id="tabPanel-actions" class="hub-tab-panel" role="tabpanel">
+          <section class="bento-card" aria-label="待你拍板收件匣">
+            <div class="card-head">
+              <div class="card-title-group">
+                <h2>
+                  <span class="section-num">📌</span>
+                  待你拍板
+                  <span id="pendingCountBadge" class="count-badge">0 件等你決定</span>
+                </h2>
+                <div class="card-sub">遇到重要參數或策略變動時會先放這裡；點「💬 討論」可自動複製待辦 ID 並開啟 Gemini</div>
+              </div>
+              <div class="filter-bar">
+                <button id="inboxRobotFilterChip" type="button" class="active-filter-chip hidden"></button>
+              </div>
             </div>
+
+            <div id="inboxList" class="inbox-list"></div>
+
+            <details id="resolvedActionsDetails" class="resolved-collapse hidden">
+              <summary id="resolvedActionsSummary">已完成紀錄（0 件）</summary>
+              <div id="resolvedInboxList" class="inbox-list"></div>
+            </details>
+          </section>
+        </div>
+
+        <!-- 分頁 2：🕵️ 稽核紀錄（逐項審核紀錄 ＋ 成果驗收區） -->
+        <div id="tabPanel-audit" class="hub-tab-panel hidden" role="tabpanel">
+          <div class="audit-panel-stack">
+            <section class="bento-card" aria-label="逐項審核紀錄">
+              <div class="card-head">
+                <div class="card-title-group">
+                  <h2>
+                    <span class="section-num">📋</span>
+                    稽核隊長 · 逐項審核紀錄
+                    <span id="auditLogCountBadge" class="count-badge is-neutral">共 0 筆</span>
+                  </h2>
+                  <div class="card-sub">自動記錄每次 Push 與跨倉回報的稽核時間、對象、白話證據與判定結果</div>
+                </div>
+              </div>
+              <div id="auditLogList" class="audit-log-list"></div>
+            </section>
+
+            <section class="bento-card" aria-label="成果驗收區">
+              <div class="card-head">
+                <div class="card-title-group">
+                  <h2>
+                    <span class="section-num">🕵️</span>
+                    成果驗收區
+                    <span id="deliverablesCountBadge" class="count-badge is-neutral">共 0 筆成果</span>
+                  </h2>
+                  <div class="card-sub">每筆交辦完成後，都會由獨立稽核隊長確認正確性與隱私並蓋章紀錄在這裡</div>
+                </div>
+              </div>
+              <div id="deliverablesList" class="deliverables-list"></div>
+            </section>
           </div>
         </div>
 
-        <div id="inboxList" class="inbox-list"></div>
-      </section>
-
-      <!-- 成果驗收區 -->
-      <section class="bento-card" aria-label="成果驗收區">
-        <div class="card-head">
-          <div class="card-title-group">
-            <h2>
-              <span class="section-num">🕵️</span>
-              成果驗收區
-              <span id="deliverablesCountBadge" class="count-badge is-neutral">共 0 筆成果</span>
-            </h2>
-            <div class="card-sub">每筆交辦完成後，都會由獨立稽核隊長確認正確性與隱私並蓋章紀錄在這裡</div>
-          </div>
-        </div>
-
-        <div id="deliverablesList" class="deliverables-list"></div>
-      </section>
-
-      <!-- 稽核隊長 · 逐項審核紀錄 -->
-      <section class="bento-card" aria-label="逐項審核紀錄">
-        <div class="card-head">
-          <div class="card-title-group">
-            <h2>
-              <span class="section-num">📋</span>
-              稽核隊長 · 逐項審核紀錄
-              <span class="count-badge is-neutral">硬防呆複核表</span>
-            </h2>
-            <div class="card-sub">動態讀取 deliverables 與 audit_log，逐筆顯示稽核時間、對象、審核項目、白話證據與判定結果</div>
-          </div>
-        </div>
-
-        <div id="auditLogList" class="audit-log-list"></div>
-      </section>
-
-      <!-- 雙軌研發表 -->
-      <section class="bento-card" aria-label="5 欄雙軌研發進度表">
-        <div class="card-head">
-          <div class="card-title-group">
-            <h2>
-              <span class="section-num">3</span>
-              雙軌研發進度表（含 17 題回測清單）
-              <span id="queueCountBadge" class="count-badge is-neutral">共 0 筆</span>
-            </h2>
-            <div class="card-sub">雙線並行：一邊穩定顧好現有實盤，一邊持續打磨新版本策略</div>
-          </div>
-          <div class="filter-bar">
-            <button id="queueRobotFilterChip" type="button" class="active-filter-chip hidden"></button>
-            <div id="trackFilterGroup" class="segmented" role="tablist" aria-label="軌道篩選">
-              <button type="button" class="seg-btn active" data-track-filter="all">全部軌道</button>
+        <!-- 分頁 3：🧪 回測佇列（預設只看優先 #1–5，可切全部與 REJECT） -->
+        <div id="tabPanel-queue" class="hub-tab-panel hidden" role="tabpanel">
+          <section class="bento-card" aria-label="回測佇列進度表">
+            <div class="card-head">
+              <div class="card-title-group">
+                <h2>
+                  <span class="section-num">🧪</span>
+                  回測佇列（雙軌研發進度表）
+                  <span id="queueCountBadge" class="count-badge is-neutral">共 0 筆</span>
+                </h2>
+                <div class="card-sub">預設聚焦優先 #1–5 題，可一鍵切換查看全部 17 題或已淘汰（REJECT）項目</div>
+              </div>
+              <div class="filter-bar">
+                <button id="queueRobotFilterChip" type="button" class="active-filter-chip hidden"></button>
+                <div id="queueViewGroup" class="segmented" role="tablist" aria-label="佇列篩選">
+                  <button type="button" class="seg-btn active" data-queue-view="priority" id="qViewPriority">優先 #1–5</button>
+                  <button type="button" class="seg-btn" data-queue-view="all" id="qViewAll">全部</button>
+                  <button type="button" class="seg-btn" data-queue-view="reject" id="qViewReject">REJECT</button>
+                </div>
+                <div id="trackFilterGroup" class="segmented" role="tablist" aria-label="軌道篩選">
+                  <button type="button" class="seg-btn active" data-track-filter="all">全部軌道</button>
+                </div>
+              </div>
             </div>
-            <select id="queueStatusSelect" class="filter-select" aria-label="進度篩選">
-              <option value="all">全部狀態</option>
-              <option value="queued">排隊中</option>
-              <option value="running">進行中</option>
-              <option value="review">等你驗收</option>
-              <option value="done">已完成</option>
-              <option value="reject">已淘汰（REJECT）</option>
-            </select>
-          </div>
-        </div>
 
-        <div class="table-wrap">
-          <table class="rd-table">
-            <thead>
-              <tr>
-                <th style="width: 17%;">軌道 / 編號</th>
-                <th style="width: 31%;">研發內容</th>
-                <th style="width: 15%;">負責幫手</th>
-                <th style="width: 18%;">目前進度</th>
-                <th style="width: 19%;">最新成果 / 更新</th>
-              </tr>
-            </thead>
-            <tbody id="queueTableBody"></tbody>
-          </table>
+            <div class="table-wrap">
+              <table class="rd-table">
+                <thead>
+                  <tr>
+                    <th style="width: 17%;">軌道 / 編號</th>
+                    <th style="width: 31%;">研發內容</th>
+                    <th style="width: 15%;">負責幫手</th>
+                    <th style="width: 18%;">目前進度</th>
+                    <th style="width: 19%;">最新成果 / 更新</th>
+                  </tr>
+                </thead>
+                <tbody id="queueTableBody"></tbody>
+              </table>
+            </div>
+          </section>
         </div>
       </section>
     </main>
@@ -198,6 +218,8 @@
       <span>台北時間（UTC+8）</span>
     </footer>
   </div>
+
+  <div id="hubToast" class="hub-toast" role="status" aria-live="polite"></div>
 
   <script src="./agent-hub.js" defer></script>
 </body>
