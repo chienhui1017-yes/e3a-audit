@@ -3,7 +3,7 @@
   "source": "google_sheet_sync",
   "spreadsheet": "e3a_agent_hub_db",
   "spreadsheet_id": "1FRz_17ToLWdM-MHyax5N4J6YHp9-_zR_9_rlnW4M7n0",
-  "updated_at": "2026-12-31T12:26:25+08:00",
+  "updated_at": "2026-12-31T13:23:30+08:00",
   "timezone": "Asia/Taipei",
   "agents": [
     {
@@ -225,6 +225,16 @@
       "detail": "於 agent-hub.html 加入超時判斷（如藍寶逾 24H 未更新自動跳黃色「⚠️ 逾期未更新」）；於 e3a-backtest 新增手動一鍵／每月刷新私有 Release cache-v1（prices.npz）的 workflow，確保 2027 新案例回測資料不斷線。",
       "done": false,
       "updated_at": "2026-12-31 12:06"
+    },
+    {
+      "_row": 17,
+      "id": "act16",
+      "priority": "中",
+      "owner": "Agent 3",
+      "title": "[Priority 2] 建置專屬 LINE 推播總機與 4 張去術語提醒卡片（含 2330 收盤與財經全文展開）",
+      "detail": "採免費 LINE Messaging API（200則/月，預估月耗約100–105則）搭配 e3a_agent_hub_db 新增 Alerts 分頁與 GAS 推播總機，嚴格去除 E3a 與入模擬倉等內部術語：(1) 08:45 盤前速覽；(2) 09:45／18:15 財經節目日報（Flex 按鈕透過免費 Reply API 在 LINE 直接展開完整時間戳全文＋網頁連結）；(3) 13:45 台股收盤速報（含加權、櫃買、元大台灣50 (0050) 與台積電 (2330) 收盤價及燈號）；(4) 16:45 法人籌碼＋每日推薦（三大法人、外資台指期與個股法人買賣超）。喊 priority2 即開工。",
+      "done": false,
+      "updated_at": "2026-12-31 12:26"
     }
   ],
   "queue": [
