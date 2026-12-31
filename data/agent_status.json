@@ -3,7 +3,7 @@
   "source": "google_sheet_sync",
   "spreadsheet": "e3a_agent_hub_db",
   "spreadsheet_id": "1FRz_17ToLWdM-MHyax5N4J6YHp9-_zR_9_rlnW4M7n0",
-  "updated_at": "2026-12-31T00:33:07+08:00",
+  "updated_at": "2026-12-31T08:07:19+08:00",
   "timezone": "Asia/Taipei",
   "agents": [
     {
@@ -29,16 +29,16 @@
       "short": "A2",
       "accent": "violet",
       "name": "紫寶",
-      "engine": "Claude Code (Pro) ＋ e3a-backtest",
+      "engine": "Claude Code (Pro) 寫腳本 ＋ GitHub Actions 雲端跑回測 (cache-v1)",
       "status": "RUNNING",
       "status_label": "已就緒（按需開工）",
-      "schedule": "按需啟動（run_purple_backtest.sh 內建 caffeinate，跑完自動休眠）",
+      "schedule": "寫跑分離：Claude 寫／審腳本，雲端 Actions 拉 cache-v1 跑數據並自動推報告頁",
       "current_task": "下一順位：軌道 B #L1 左側葛拉漢內在價值公式驗證 → 軌道 A #9b / #9a",
       "progress": 0,
       "last_run": "2026-12-31 00:16（完成 #4 P0–P4 十年雙市場投組回測並統一 Rule 13/14 口徑）",
       "last_output": "#4 P1–P4 雙市場全數 REJECT，維持 C2（0050 50% + H2 50%，Sharpe 1.353/1.305）；commit f168a85",
-      "output_url": "https://chienhui1017-yes.github.io/e3a-audit/",
-      "updated_at": "2026-12-31 0:16"
+      "output_url": "https://chienhui1017-yes.github.io/e3a-audit/backtest-reports.html",
+      "updated_at": "2026-12-31 7:45"
     },
     {
       "_row": 4,
@@ -46,7 +46,7 @@
       "short": "A3",
       "accent": "emerald",
       "name": "綠寶",
-      "engine": "GitHub Actions ＋ GAS Web App",
+      "engine": "GitHub Actions ＋ GAS Web App（公司短改碼：Antigravity 單檔 ≤160字）",
       "status": "RUNNING",
       "status_label": "自動巡邏中",
       "schedule": "交易日 16:40 / 20:00 掃盤 ＋ src/ 自動部署",
@@ -55,7 +55,7 @@
       "last_run": "2026-12-29 11:55（e3a-gas API 與 e3a-audit Pages 部署完成）",
       "last_output": "大盤紅燈（元大台灣50 (0050) 雙破月年線）；1 檔入模擬倉",
       "output_url": "https://chienhui1017-yes.github.io/e3a-audit/",
-      "updated_at": "2026-12-30 8:00"
+      "updated_at": "2026-12-31 7:45"
     },
     {
       "_row": 5,
@@ -69,10 +69,10 @@
       "schedule": "24H 全天候守護（每筆交辦、回測、改版獨立複核）",
       "current_task": "監督藍寶／紫寶／綠寶產出，核對正確性、格式與隱私紅線，過關才蓋章放行",
       "progress": 100,
-      "last_run": "2026-12-29 23:40（完成 ord1 首次自動連線稽核）",
+      "last_run": "2026-12-31 00:55（已接通 e3a-gas、e3a-audit、e3a-backtest 三倉自動稽核回報）",
       "last_output": "已啟用獨立雙關卡稽核機制；嚴格鎖定實盤安全與去敏紅線",
       "output_url": "https://chienhui1017-yes.github.io/e3a-audit/agent-hub.html",
-      "updated_at": "2026-12-30 0:32"
+      "updated_at": "2026-12-31 7:45"
     }
   ],
   "actions": [
@@ -135,6 +135,36 @@
       "detail": "搭配 act2 一起設定：開機／喚醒自動 git pull 同步 4 專案，紫寶改按需開工＋跑完自動休眠（免 24H 開機）。",
       "done": true,
       "updated_at": "2026-12-30 23:12"
+    },
+    {
+      "_row": 8,
+      "id": "act7",
+      "priority": "高",
+      "owner": "Agent 2",
+      "title": "紫寶改「寫跑分離」：接通 GitHub Actions 拉 cache-v1 雲端跑回測",
+      "detail": "2026-12-31 核准分工修正：Claude 專職寫/審查腳本與邏輯把關，耗時回測改由 GitHub Actions 拉取私有 Release cache-v1 執行並自動更新 backtest_reports.json（免開 Mac、省 Pro 額度）；回測佇列以 e3a-backtest ＋ backtest_reports.json 為單一真相來源。",
+      "done": false,
+      "updated_at": "2026-12-31 7:45"
+    },
+    {
+      "_row": 9,
+      "id": "act8",
+      "priority": "高",
+      "owner": "Agent 3",
+      "title": "修復 e3a-gas 的 Sync Dashboard Orders 失敗並確立 Antigravity 改碼邊界",
+      "detail": "2026-12-31 核准分工修正：Antigravity 專做「單檔、160 字指令內」的修 bug、workflow 調整與儀表板 UI 微調（跨多檔/核心策略改交 Claude）。優先查修 e3a-gas 每小時失敗的 Sync Dashboard Orders workflow。",
+      "done": false,
+      "updated_at": "2026-12-31 7:45"
+    },
+    {
+      "_row": 10,
+      "id": "act9",
+      "priority": "高",
+      "owner": "Antigravity",
+      "title": "建置各倉專案規則檔與 Antigravity 平行派工閉環（終結複製貼上）",
+      "detail": "2026-12-31 今晚回家一次性收尾：透過 Antigravity 在 e3a-gas、e3a-audit、e3a-backtest 寫入專案規則檔（鎖定 v9.0.5-r4、零個資紅線、先出計畫再改碼），並以兩條平行背景 Agent 同步解掉 act8（修 Sync Dashboard Orders）與 act7（建雲端 cache-v1 回測按鈕）；日後公司與手機只需 30 字指令＋審核點核准，不再手動複製貼上程式碼。",
+      "done": false,
+      "updated_at": "2026-12-31 8:02"
     }
   ],
   "queue": [
@@ -478,22 +508,6 @@
       "audit_status": "PASSED",
       "audit_label": "稽核隊長已蓋章",
       "updated_at": "2026-12-29T19:34:00+08:00"
-    }
-  ],
-  "audit_log": [
-    {
-      "time": "2026-12-30T16:55:12Z",
-      "target": "chienhui1017-yes/e3a-backtest",
-      "item": "跨倉自動稽核回報",
-      "evidence": "已收到跨倉稽核回報",
-      "verdict": "✅ pushed"
-    },
-    {
-      "time": "2026-12-31 00:44",
-      "target": "e3a-audit@828e373",
-      "item": "feat: add visual Backtest Report Center (v2.1) with 8-sector & all-17 badges",
-      "evidence": "JS 1 檔（內嵌 2 段）、JSON 3 檔、YAML 3 檔、HTML 3 檔（本地資產 2 項）語法與資產皆正常，無張數／金額／金鑰外洩。",
-      "verdict": "✅ 通過"
     }
   ]
 }
