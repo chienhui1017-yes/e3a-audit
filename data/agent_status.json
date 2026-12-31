@@ -3,7 +3,7 @@
   "source": "google_sheet_sync",
   "spreadsheet": "e3a_agent_hub_db",
   "spreadsheet_id": "1FRz_17ToLWdM-MHyax5N4J6YHp9-_zR_9_rlnW4M7n0",
-  "updated_at": "2026-12-31T13:23:30+08:00",
+  "updated_at": "2026-12-31T17:16:35+08:00",
   "timezone": "Asia/Taipei",
   "agents": [
     {
@@ -235,6 +235,66 @@
       "detail": "採免費 LINE Messaging API（200則/月，預估月耗約100–105則）搭配 e3a_agent_hub_db 新增 Alerts 分頁與 GAS 推播總機，嚴格去除 E3a 與入模擬倉等內部術語：(1) 08:45 盤前速覽；(2) 09:45／18:15 財經節目日報（Flex 按鈕透過免費 Reply API 在 LINE 直接展開完整時間戳全文＋網頁連結）；(3) 13:45 台股收盤速報（含加權、櫃買、元大台灣50 (0050) 與台積電 (2330) 收盤價及燈號）；(4) 16:45 法人籌碼＋每日推薦（三大法人、外資台指期與個股法人買賣超）。喊 priority2 即開工。",
       "done": false,
       "updated_at": "2026-12-31 12:26"
+    },
+    {
+      "_row": 18,
+      "id": "act17",
+      "priority": "高",
+      "owner": "Agent 3",
+      "title": "[Priority 1-7] 儀表板「右側實戰」新增手動賣出鈕（含賣一半快選）與實盤獲利總覽統計",
+      "detail": "於 e3a-gas 即時看板「🚀 右側實戰」每檔實盤持股右側新增「💸 手動賣出」按鈕（內建「賣一半／全出」快選與自填賣出股數／賣價，送出後自動扣減股數、淨額加回可用現金、計算已實現損益寫入 trades 並同步私有 Drive 鏡像）；於底部「📜 實盤買賣紀錄」頂部新增「📊 右側實盤獲利總覽」統計條（累計已實現損益 NT$、已結案筆數、勝率、平均單筆報酬率）。嚴格維持零改動策略參數，所有實盤數據僅存私有 GAS 與私人 Drive 鏡像、絕不推入公開 GitHub。",
+      "done": false,
+      "updated_at": "2026-12-31 16:45"
+    },
+    {
+      "_row": 19,
+      "id": "act18",
+      "priority": "中",
+      "owner": "Agent 2",
+      "title": "[Priority 3-1] L1 基礎初篩定型：鎖定 Rule 1–15＋燈號分層＋累計已測假設數",
+      "detail": "於完成 priority1 及 #9a/#9b 後確認「綠燈 vs 黃燈」分層對照表（紅燈另列參考）讀法順手，並在回測報告中心累計已測假設總數（DSR 防多重檢定前置紀錄）。",
+      "done": false,
+      "updated_at": "2026-12-31 17:00"
+    },
+    {
+      "_row": 20,
+      "id": "act19",
+      "priority": "中",
+      "owner": "Agent 2",
+      "title": "[Priority 3-2] L2 進階複試 Step 1：新增 Alpha Decay 延遲進場檢定",
+      "detail": "跑完 #9a/#9b 後優先疊加：將原 T+1 訊號刻意延後 1 日、2 日重跑，檢驗勝率與期望值衰減速度，驗證是否過度依賴隔日沖或短線價差。",
+      "done": false,
+      "updated_at": "2026-12-31 17:00"
+    },
+    {
+      "_row": 21,
+      "id": "act20",
+      "priority": "中",
+      "owner": "Agent 2",
+      "title": "[Priority 3-3] L2 進階複試 Step 2：Bootstrap 信賴區間＋漲跌停／量能＋異常跳空＋同日搶格",
+      "detail": "出現第一組通過 L1 的候選規則時啟用獨立複試模組：加入 Block Bootstrap 95% 信賴區間（防小樣本運氣）、台股漲跌停鎖死與成交量上限、底層資料 ±10% 異常跳空核對，以及同日候選隨機重排 100 次搶格測試。",
+      "done": false,
+      "updated_at": "2026-12-31 17:04"
+    },
+    {
+      "_row": 22,
+      "id": "act21",
+      "priority": "低",
+      "owner": "Agent 2",
+      "title": "[Priority 3-4] L3 深度體檢安檢門：逐年 Walk-Forward＋Permutation＋DSR＋因子 Alpha",
+      "detail": "僅於候選規則同時通過 L1/L2 準備修改 v9.0.3 實盤參數前，或每半年總體檢時執行：跑逐年／3 年訓 1 年測 Walk-Forward 驗證、Permutation 隨機排列檢定、DSR 多重檢定折減與因子 Alpha 迴歸。",
+      "done": false,
+      "updated_at": "2026-12-31 17:04"
+    },
+    {
+      "_row": 23,
+      "id": "act22",
+      "priority": "高",
+      "owner": "Agent 2",
+      "title": "[Priority 1-8] 打通 GitHub Actions 自動從試算表同步紫寶待辦清單",
+      "detail": "接通 GOOGLE_SA_KEY（act10）後，在 e3a-backtest 新增自動同步排程，定時從 e3a_agent_hub_db 讀取 Queue 與 Agent 2 待辦自動更新研究佇列檔，徹底免除手動貼指令。",
+      "done": false,
+      "updated_at": "2026-12-31 17:10"
     }
   ],
   "queue": [
@@ -268,8 +328,8 @@
       "title": "放寬買進保護帶上限 C0–C3（+6.0% / +7.5% / +8.5% / +9.5%，合勤控 (3704) 案例）",
       "status": "PENDING",
       "status_label": "優先 #4",
-      "verdict": "檢定追高 +6%~+9% 是加分還是接隔日沖倒貨",
-      "updated_at": "2026-12-30 0:52"
+      "verdict": "檢定追高 +6%~+9% 是加分還是接隔日沖倒貨；強制拆出大盤「綠燈 vs 黃燈」分層績效表（樣本數／勝率／平均報酬／期望值，紅燈另列對照），須雙市場一致才考慮分燈號差異化上限",
+      "updated_at": "2026-12-31 16:53"
     },
     {
       "_row": 5,
@@ -279,8 +339,8 @@
       "title": "T+1 漲停或超 +6% 錯過 → T+2 五組補買機會點 L0–L4（中磊 (5388) 12/21 案例）",
       "status": "PENDING",
       "status_label": "優先 #3",
-      "verdict": "比較 T+2 尾盤直補、拉回補買、續強 <+5% 補買等 5 組規則",
-      "updated_at": "2026-12-30 0:52"
+      "verdict": "比較 T+2 尾盤直補、拉回補買、續強 <+5% 補買等 5 組規則；強制拆出大盤「綠燈 vs 黃燈」分層績效表（樣本數／勝率／平均報酬／期望值，紅燈另列對照），檢驗弱勢抱團盤與多頭擴散盤差異",
+      "updated_at": "2026-12-31 16:53"
     },
     {
       "_row": 6,
@@ -653,29 +713,6 @@
       "audit_status": "PASSED",
       "audit_label": "稽核隊長已蓋章",
       "updated_at": "2026-12-29T19:34:00+08:00"
-    }
-  ],
-  "audit_log": [
-    {
-      "time": "2026-12-31T09:11:03Z",
-      "target": "chienhui1017-yes/e3a-backtest",
-      "item": "跨倉自動稽核回報",
-      "evidence": "已收到跨倉稽核回報",
-      "verdict": "✅ pushed"
-    },
-    {
-      "time": "2026-12-31T09:08:56Z",
-      "target": "chienhui1017-yes/e3a-backtest",
-      "item": "跨倉自動稽核回報",
-      "evidence": "已收到跨倉稽核回報",
-      "verdict": "✅ pushed"
-    },
-    {
-      "time": "2026-12-31T09:02:19Z",
-      "target": "chienhui1017-yes/e3a-gas",
-      "item": "跨倉自動稽核回報",
-      "evidence": "已收到跨倉稽核回報",
-      "verdict": "✅ pushed"
     }
   ]
 }
