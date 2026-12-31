@@ -3,7 +3,7 @@
   "source": "google_sheet_sync",
   "spreadsheet": "e3a_agent_hub_db",
   "spreadsheet_id": "1FRz_17ToLWdM-MHyax5N4J6YHp9-_zR_9_rlnW4M7n0",
-  "updated_at": "2026-12-31T10:39:05+08:00",
+  "updated_at": "2026-12-31T12:26:25+08:00",
   "timezone": "Asia/Taipei",
   "agents": [
     {
@@ -169,12 +169,62 @@
     {
       "_row": 11,
       "id": "act10",
-      "priority": "低",
+      "priority": "高",
       "owner": "Agent 3",
-      "title": "（選配）補上 e3a-gas 的 GOOGLE_SA_KEY Secret 以恢復排程",
-      "detail": "目前 Sync Dashboard Orders 已改純手動觸發止血，正式儀表板私有 Drive 鏡像不受影響；日後若需恢復平日收盤自動排程，於 e3a-gas Settings → Secrets → Actions 補入 Service Account JSON（命名 GOOGLE_SA_KEY）並取消 workflow 排程註解即可。",
+      "title": "[Priority 1-1] 補上 e3a-gas 的 GOOGLE_SA_KEY Secret 並恢復中控台自動同步",
+      "detail": "回家將 Service Account JSON 存入 e3a-gas Repository Secrets（命名 GOOGLE_SA_KEY），確認該 Service Account Email 已加入 e3a_agent_hub_db 共用權限，取消 Sync Dashboard Orders 排程註解並刪除本機 JSON 檔，打通試算表至中控台自動同步。",
       "done": false,
-      "updated_at": "2026-12-31 8:52"
+      "updated_at": "2026-12-31 12:06"
+    },
+    {
+      "_row": 12,
+      "id": "act11",
+      "priority": "高",
+      "owner": "稽核隊長",
+      "title": "[Priority 1-2] 升級稽核隊長：audit_log 留 20 筆＋防撞鎖＋4 倉 PR 紅線事前攔截",
+      "detail": "將 e3a-audit 跨倉 audit_log 改為 append 保留最近 20 筆並加 concurrency 防併發覆蓋（確認 agent-hub.html 倒序完整顯示）；於 4 倉補上輕量 pull_request 自動檢查（掃個資/金鑰、鎖定區 v9.0.3/src/ 提醒、JSON 語法檢核），做到合併前先由隊長掃過。",
+      "done": false,
+      "updated_at": "2026-12-31 12:06"
+    },
+    {
+      "_row": 13,
+      "id": "act12",
+      "priority": "高",
+      "owner": "Agent 3",
+      "title": "[Priority 1-3] 補齊第 4 倉 e3a-scanner 閉環（Antigravity＋AGENTS＋全覆蓋稽核）",
+      "detail": "將 e3a-scanner 納入 Antigravity、補上 AGENTS 規則檔（鎖定 v9.0.3 H2 參數與零個資），並確認所有 push 皆觸發全覆蓋稽核回報（無 paths 過濾跳過）。",
+      "done": false,
+      "updated_at": "2026-12-31 12:06"
+    },
+    {
+      "_row": 14,
+      "id": "act13",
+      "priority": "高",
+      "owner": "Agent 2",
+      "title": "[Priority 1-4] 修訂 Rule 1–15 適用口徑並確立單一真相來源",
+      "detail": "微調 Rule 1–15：(1) Rule 11 增補局部觸發子規則（差異樣本<15%時加看差異交易獨立期望值與勝率，避免誤殺 #9b/#9a/#11）；(2) Rule 13 防守停損題（#7b–#7e）改以 MDD 與左尾虧損為主判定；(3) 報告固定標註最低日均量門檻。以 e3a-backtest 規則檔為唯一主檔，同步更新 backtest-reports.html 並讓其餘倉精簡引用。",
+      "done": false,
+      "updated_at": "2026-12-31 12:06"
+    },
+    {
+      "_row": 15,
+      "id": "act14",
+      "priority": "高",
+      "owner": "Antigravity",
+      "title": "[Priority 1-5] 鎖死 3-AI 分工邊界與關鍵倉 PR 保護（只做 Review 與拍板）",
+      "detail": "確立 Gemini（參謀/Workspace/藍寶）、Antigravity（雲端改碼開 PR/雲端觸發）、Claude Code Pro（深度多檔核心重構與數學公式）明確分工，並於關鍵倉（e3a-gas、e3a-scanner）設定 PR 保護，讓使用者免複製貼上、僅負責審閱與拍板。",
+      "done": false,
+      "updated_at": "2026-12-31 12:06"
+    },
+    {
+      "_row": 16,
+      "id": "act15",
+      "priority": "高",
+      "owner": "稽核隊長",
+      "title": "[Priority 1-6] 補上中控台逾期未更新警示與 cache-v1 定期刷新機制",
+      "detail": "於 agent-hub.html 加入超時判斷（如藍寶逾 24H 未更新自動跳黃色「⚠️ 逾期未更新」）；於 e3a-backtest 新增手動一鍵／每月刷新私有 Release cache-v1（prices.npz）的 workflow，確保 2027 新案例回測資料不斷線。",
+      "done": false,
+      "updated_at": "2026-12-31 12:06"
     }
   ],
   "queue": [
