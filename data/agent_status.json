@@ -3,7 +3,7 @@
   "source": "google_sheet_sync",
   "spreadsheet": "e3a_agent_hub_db",
   "spreadsheet_id": "1FRz_17ToLWdM-MHyax5N4J6YHp9-_zR_9_rlnW4M7n0",
-  "updated_at": "2026-12-31T08:07:19+08:00",
+  "updated_at": "2026-12-31T08:58:12+08:00",
   "timezone": "Asia/Taipei",
   "agents": [
     {
@@ -142,9 +142,9 @@
       "priority": "高",
       "owner": "Agent 2",
       "title": "紫寶改「寫跑分離」：接通 GitHub Actions 拉 cache-v1 雲端跑回測",
-      "detail": "2026-12-31 核准分工修正：Claude 專職寫/審查腳本與邏輯把關，耗時回測改由 GitHub Actions 拉取私有 Release cache-v1 執行並自動更新 backtest_reports.json（免開 Mac、省 Pro 額度）；回測佇列以 e3a-backtest ＋ backtest_reports.json 為單一真相來源。",
-      "done": false,
-      "updated_at": "2026-12-31 7:45"
+      "detail": "2026-12-31 08:52 完成並 push 至 e3a-backtest main：新增雲端回測 workflow（workflow_dispatch）拉取私有 Release cache-v1 的 prices.npz，並以 secrets.AUDIT_HUB_TOKEN 合併更新 e3a-audit 的 data/backtest_reports.json（保留舊紀錄、零個資）。",
+      "done": true,
+      "updated_at": "2026-12-31 8:52"
     },
     {
       "_row": 9,
@@ -152,9 +152,9 @@
       "priority": "高",
       "owner": "Agent 3",
       "title": "修復 e3a-gas 的 Sync Dashboard Orders 失敗並確立 Antigravity 改碼邊界",
-      "detail": "2026-12-31 核准分工修正：Antigravity 專做「單檔、160 字指令內」的修 bug、workflow 調整與儀表板 UI 微調（跨多檔/核心策略改交 Claude）。優先查修 e3a-gas 每小時失敗的 Sync Dashboard Orders workflow。",
-      "done": false,
-      "updated_at": "2026-12-31 7:45"
+      "detail": "2026-12-31 08:52 完成並 push 至 e3a-gas：查明 Sync Dashboard Orders 每小時失敗根因為缺少 GOOGLE_SA_KEY Repository Secret，已先改為純手動觸發並註解排程止血（正式儀表板私有 Drive 鏡像運作不受影響）；同時確立 Antigravity 單檔短指令改碼邊界。",
+      "done": true,
+      "updated_at": "2026-12-31 8:52"
     },
     {
       "_row": 10,
@@ -162,9 +162,19 @@
       "priority": "高",
       "owner": "Antigravity",
       "title": "建置各倉專案規則檔與 Antigravity 平行派工閉環（終結複製貼上）",
-      "detail": "2026-12-31 今晚回家一次性收尾：透過 Antigravity 在 e3a-gas、e3a-audit、e3a-backtest 寫入專案規則檔（鎖定 v9.0.5-r4、零個資紅線、先出計畫再改碼），並以兩條平行背景 Agent 同步解掉 act8（修 Sync Dashboard Orders）與 act7（建雲端 cache-v1 回測按鈕）；日後公司與手機只需 30 字指令＋審核點核准，不再手動複製貼上程式碼。",
+      "detail": "2026-12-31 08:52 完成並 push 至三倉：透過 Antigravity 網頁版於 e3a-audit、e3a-backtest、e3a-gas 全數建置 AGENTS 專案規則檔，並同步解完 act7 與 act8，正式達成零複製貼上平行派工閉環。",
+      "done": true,
+      "updated_at": "2026-12-31 8:52"
+    },
+    {
+      "_row": 11,
+      "id": "act10",
+      "priority": "低",
+      "owner": "Agent 3",
+      "title": "（選配）補上 e3a-gas 的 GOOGLE_SA_KEY Secret 以恢復排程",
+      "detail": "目前 Sync Dashboard Orders 已改純手動觸發止血，正式儀表板私有 Drive 鏡像不受影響；日後若需恢復平日收盤自動排程，於 e3a-gas Settings → Secrets → Actions 補入 Service Account JSON（命名 GOOGLE_SA_KEY）並取消 workflow 排程註解即可。",
       "done": false,
-      "updated_at": "2026-12-31 8:02"
+      "updated_at": "2026-12-31 8:52"
     }
   ],
   "queue": [
@@ -508,22 +518,6 @@
       "audit_status": "PASSED",
       "audit_label": "稽核隊長已蓋章",
       "updated_at": "2026-12-29T19:34:00+08:00"
-    }
-  ],
-  "audit_log": [
-    {
-      "time": "2026-12-31T00:42:45Z",
-      "target": "chienhui1017-yes/e3a-backtest",
-      "item": "跨倉自動稽核回報",
-      "evidence": "已收到跨倉稽核回報",
-      "verdict": "✅ pushed"
-    },
-    {
-      "time": "2026-12-31 08:42",
-      "target": "e3a-audit@8d4f4c0",
-      "item": "docs: add AGENTS.md project rules for privacy red lines and web verification",
-      "evidence": "JS 1 檔（內嵌 2 段）、JSON 3 檔、YAML 3 檔、HTML 3 檔（本地資產 2 項）語法與資產皆正常，無張數／金額／金鑰外洩。",
-      "verdict": "✅ 通過"
     }
   ]
 }
