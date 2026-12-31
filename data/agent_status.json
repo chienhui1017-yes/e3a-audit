@@ -509,5 +509,14 @@
       "audit_label": "稽核隊長已蓋章",
       "updated_at": "2026-12-29T19:34:00+08:00"
     }
+  ],
+  "audit_log": [
+    {
+      "time": "2026-12-31 08:42",
+      "target": "e3a-audit@8d4f4c0",
+      "item": "docs: add AGENTS.md project rules for privacy red lines and web verification",
+      "evidence": "JS 1 檔（內嵌 2 段）、JSON 3 檔、YAML 3 檔、HTML 3 檔（本地資產 2 項）語法與資產皆正常，無張數／金額／金鑰外洩。",
+      "verdict": "✅ 通過"
+    }
   ]
 }
