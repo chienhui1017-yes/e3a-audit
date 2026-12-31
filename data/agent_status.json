@@ -3,7 +3,7 @@
   "source": "google_sheet_sync",
   "spreadsheet": "e3a_agent_hub_db",
   "spreadsheet_id": "1FRz_17ToLWdM-MHyax5N4J6YHp9-_zR_9_rlnW4M7n0",
-  "updated_at": "2026-12-31T18:00:53+08:00",
+  "updated_at": "2026-12-31T18:50:26+08:00",
   "timezone": "Asia/Taipei",
   "agents": [
     {
@@ -18,10 +18,10 @@
       "schedule": "每天 09:30 / 18:00 左右（5 檔財經節目日報）＋ 週日 20:00 總結",
       "current_task": "追蹤：游庭皓的財經皓角、財經震翰彈_蔡明翰、兆華艾綸說、理財達人秀、股癌 Gooaye",
       "progress": 100,
-      "last_run": "2026-12-31 10:12（5 檔查核完畢：3 更新／2 沒更新）",
+      "last_run": "2026-12-31 18:16（晚間複查完畢：無新增集數，維持 3 更新／2 沒更新）",
       "last_output": "已歸檔 12/31 5 檔日報至 Briefings（游庭皓、兆華艾綸說、理財達人秀已更新；蔡明翰、股癌今日無新集）",
       "output_url": "",
-      "updated_at": "2026-12-31 10:12"
+      "updated_at": "2026-12-31 18:16"
     },
     {
       "_row": 3,
@@ -620,7 +620,7 @@
       "tickers": "",
       "e3a_check": "無新資訊，維持現行 E3a 紀律。",
       "noise_filtered": "無",
-      "updated_at": "2026-12-31 10:12"
+      "updated_at": "2026-12-31 18:16"
     },
     {
       "_row": 9,
@@ -665,7 +665,7 @@
       "tickers": "",
       "e3a_check": "無新資訊，維持現行 E3a 紀律。",
       "noise_filtered": "無",
-      "updated_at": "2026-12-31 10:12"
+      "updated_at": "2026-12-31 18:16"
     }
   ],
   "deliverables": [
