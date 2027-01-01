@@ -1,0 +1,379 @@
+name: PR Check
+
+on:
+  pull_request:
+    branches:
+      - main
+    types: [opened, synchronize, reopened]
+
+concurrency:
+  group: pr-check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  pr-gate:
+    name: Lightweight PR Gate
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout PR head
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run PR checks (red-lines, locked files, syntax)
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          python3 - <<'PYEOF'
+          import json
+          import os
+          import re
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          REPO_ROOT = Path(".").resolve()
+          TEXT_EXTS = {
+              ".html", ".htm", ".css", ".js", ".mjs", ".cjs", ".ts", ".json",
+              ".yml", ".yaml", ".md", ".txt", ".csv", ".py", ".sh", ".gs", ".xml", ".svg",
+          }
+
+          LOCKED_WEB_FILES = {
+              "index.html",
+              "agent-hub.html",
+              "agent-hub.css",
+              "agent-hub.js",
+              "backtest-reports.html",
+          }
+          LOCKED_DATA_FILES = {
+              "data/agent_status.json",
+              "agent_status.json",
+              "data/backtest_reports.json",
+          }
+          DEPENDENCY_LOCK_NAMES = {
+              "package-lock.json",
+              "pnpm-lock.yaml",
+              "yarn.lock",
+              "poetry.lock",
+              "uv.lock",
+          }
+
+          SECRET_PATTERNS = [
+              ("Google/Gemini API Key", re.compile(r"AIza[0-9A-Za-z_-]{30,}")),
+              ("GitHub Token", re.compile(r"\bgh[pousr]_[A-Za-z0-9]{20,}\b")),
+              ("GitHub Fine-Grained Token", re.compile(r"\bgithub_pat_[A-Za-z0-9_]{20,}\b")),
+              ("Secret API Key (sk-)", re.compile(r"(?<![A-Za-z0-9_-])sk-(?:proj-|ant-)?[A-Za-z0-9_-]{20,}\b")),
+              ("AWS Access Key", re.compile(r"(?<![A-Z0-9])AKIA[0-9A-Z]{16}(?![A-Z0-9])")),
+              ("Slack Token", re.compile(r"\bxox[baprs]-[0-9A-Za-z-]{10,}\b")),
+              ("Private Key PEM", re.compile(r"-----" + r"BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----")),
+              ("Service Account Private Key", re.compile(r'"private_key"' + r'\s*:\s*"-----' + r'BEGIN')),
+          ]
+
+          PRIVACY_PATTERNS = [
+              (
+                  "個人持股張數（個股＋張數）",
+                  re.compile(r"(?<!\d)\d+(?:\.\d+)?\s*張\s*(?:台積電|鴻海|聯發科|廣達|緯創|台達電|0050|00631L|0056|00878|2330|2317|2454|\(\d{4,6}[A-Z]?\))"),
+              ),
+              (
+                  "個人持股張數（個人持有表述）",
+                  re.compile(r"(?:我的|個人|本人|實際|現有|帳上|目前)(?:持股|庫存|部位|持倉|買進|賣出|加碼|減碼|持有)\s*(?:約|共|有)?\s*\d+(?:,\d{3})*(?:\.\d+)?\s*(?:張|股)"),
+              ),
+              (
+                  "個人持股張數（持有/庫存張數）",
+                  re.compile(r"(?:持有|庫存|持股)\s*(?:約|共|有)?\s*\d+(?:\.\d+)?\s*張"),
+              ),
+              (
+                  "個人真實資產／資金金額",
+                  re.compile(r"(?:我的|個人|本人|實際|帳上|真實|自有)(?:資產|資金|總資產|淨資產|淨值|本金|投入|現金|存款|部位|市值|成本|損益|獲利|虧損)\s*[:：約共有為]?\s*(?:NT\$|NTD|TWD|\$)?\s*\d+(?:,\d{3})*(?:\.\d+)?\s*(?:萬|億|千|元|塊)?"),
+              ),
+              (
+                  "明確新台幣金額（NT$/TWD）",
+                  re.compile(r"(?:NT\$|TWD|NTD)\s*\d+(?:,\d{3})+(?:\.\d+)?"),
+              ),
+              (
+                  "個人財務資訊（身價／存款／薪資）",
+                  re.compile(r"(?:身價|存款|薪水|月薪|年薪|房貸|信貸額度)\s*[:：約為]?\s*\d+(?:,\d{3})*(?:\.\d+)?\s*(?:萬|元)"),
+              ),
+              (
+                  "個人 Email 外洩",
+                  re.compile(r"\b[A-Za-z0-9._%+-]+@(?!users\.noreply\.github\.com\b|example\.com\b)[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b"),
+              ),
+              (
+                  "台灣手機號碼外洩",
+                  re.compile(r"(?<!\d)09\d{2}[-\s]?\d{3}[-\s]?\d{3}(?!\d)"),
+              ),
+          ]
+
+          PRIVATE_JSON_KEYS = {
+              "email", "e-mail", "phone", "mobile", "password", "passwd",
+              "api_key", "apikey", "secret", "private_key", "shares", "qty",
+              "個資", "信箱", "電話", "手機", "密碼", "持股張數", "個人持股",
+              "個人成本", "投入金額", "個人資產", "總資產",
+          }
+
+          errors: list[tuple[str, str, int, str]] = []
+          locked_notices: list[tuple[str, str, str, str]] = []
+          stats = {
+              "changed_files": 0,
+              "scanned_files": 0,
+              "json_files": 0,
+              "yaml_files": 0,
+              "js_files": 0,
+          }
+
+          def escape_gha(text: str) -> str:
+              return text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+
+          def record_error(check: str, rel_path: str, line: int, message: str):
+              ln = max(1, int(line or 1))
+              errors.append((check, rel_path, ln, message))
+              print(f"::error file={rel_path},line={ln},title={check}::{escape_gha(message)}")
+
+          def record_locked_warning(status: str, rel_path: str, category: str, hint: str):
+              locked_notices.append((status, rel_path, category, hint))
+              print(f"::warning file={rel_path},title=鎖定檔異動提醒（{category}）::{escape_gha(hint)}")
+
+          def mask_preview(text: str) -> str:
+              s = text.strip()
+              if len(s) <= 8:
+                  return "***"
+              return s[:4] + "…" + s[-3:]
+
+          def write_step_summary(text: str):
+              print(text)
+              summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+              if summary_path:
+                  with open(summary_path, "a", encoding="utf-8") as sf:
+                      sf.write(text + "\n")
+
+          def get_pr_changed_entries() -> list[tuple[str, str]]:
+              override = os.environ.get("PR_CHECK_FILES", "").strip()
+              if override:
+                  out = []
+                  for raw_item in override.splitlines():
+                      item = raw_item.strip()
+                      if not item:
+                          continue
+                      if "\t" in item:
+                          st, fp = item.split("\t", 1)
+                          out.append((st.strip(), fp.strip()))
+                      else:
+                          out.append(("M", item))
+                  return out
+
+              base_sha = (os.environ.get("BASE_SHA") or "").strip()
+              head_sha = (os.environ.get("HEAD_SHA") or "HEAD").strip()
+              diff_range = f"{base_sha}...{head_sha}" if base_sha else "origin/main...HEAD"
+              res = subprocess.run(
+                  ["git", "diff", "--name-status", "-z", diff_range],
+                  capture_output=True,
+                  text=True,
+              )
+              if res.returncode != 0:
+                  raise RuntimeError(f"git diff 失敗（{diff_range}）：{res.stderr.strip()}")
+
+              tokens = [t for t in res.stdout.split("\0") if t != ""]
+              entries: list[tuple[str, str]] = []
+              i = 0
+              while i < len(tokens):
+                  status = tokens[i]
+                  i += 1
+                  if status.startswith(("R", "C")):
+                      if i + 1 < len(tokens):
+                          old_path = tokens[i]
+                          new_path = tokens[i + 1]
+                          i += 2
+                          entries.append((status[0], new_path))
+                          if old_path != new_path:
+                              entries.append(("D", old_path))
+                  else:
+                      if i < len(tokens):
+                          entries.append((status[0], tokens[i]))
+                          i += 1
+              return entries
+
+          def classify_locked_file(rel_path: str) -> tuple[str, str] | None:
+              p = rel_path.removeprefix("./").lstrip("/")
+              name = Path(p).name
+              if p == "AGENTS.md":
+                  return ("專案規則檔", "異動根目錄 AGENTS.md，請人工複核紅線與開發流程規範。")
+              if p.startswith(".github/workflows/"):
+                  return ("CI Workflow", "異動自動化工作流程，請人工複核權限、觸發條件與掃描邏輯。")
+              if p in LOCKED_WEB_FILES:
+                  return ("核心網頁／前端檔", "異動核心前端檔案，請確認已依 AGENTS.md 先提計畫並完成內建瀏覽器驗收。")
+              if p in LOCKED_DATA_FILES:
+                  return ("核心資料檔", "異動核心 JSON 資料檔，請確認未覆蓋既有資料或引入敏感欄位。")
+              if name in DEPENDENCY_LOCK_NAMES:
+                  return ("套件鎖定檔", "異動依賴鎖定檔，請確認套件來源與版本變更符合預期。")
+              return None
+
+          def check_json_file(path: Path, rel_path: str):
+              stats["json_files"] += 1
+              try:
+                  raw = path.read_text(encoding="utf-8")
+              except Exception as e:
+                  record_error("JSON語法檢查", rel_path, 1, f"無法以 UTF-8 讀取：{e}")
+                  return None
+              if not raw.strip():
+                  record_error("JSON語法檢查", rel_path, 1, "JSON 檔案為空")
+                  return None
+              try:
+                  return json.loads(raw)
+              except json.JSONDecodeError as e:
+                  record_error("JSON語法檢查", rel_path, e.lineno, f"JSON 語法錯誤（第 {e.lineno} 行第 {e.colno} 欄）：{e.msg}")
+                  return None
+
+          def check_yaml_file(path: Path, rel_path: str):
+              stats["yaml_files"] += 1
+              try:
+                  raw = path.read_text(encoding="utf-8")
+              except Exception as e:
+                  record_error("YAML語法檢查", rel_path, 1, f"無法以 UTF-8 讀取：{e}")
+                  return
+              if not raw.strip():
+                  record_error("YAML語法檢查", rel_path, 1, "YAML 檔案為空")
+                  return
+              try:
+                  import yaml  # type: ignore
+                  yaml.safe_load(raw)
+                  return
+              except ImportError:
+                  pass
+              except Exception as e:
+                  mark = getattr(e, "problem_mark", None)
+                  line = (mark.line + 1) if mark is not None else 1
+                  record_error("YAML語法檢查", rel_path, line, f"YAML 語法錯誤：{str(e).splitlines()[0][:240]}")
+                  return
+              chk = subprocess.run(
+                  ["ruby", "-ryaml", "-e", "YAML.load_file(ARGV[0])", str(path)],
+                  capture_output=True,
+                  text=True,
+              )
+              if chk.returncode != 0:
+                  err_out = (chk.stderr or chk.stdout or "YAML 語法錯誤").strip()
+                  m = re.search(r"line\s+(\d+)", err_out)
+                  line = int(m.group(1)) if m else 1
+                  record_error("YAML語法檢查", rel_path, line, f"YAML 語法錯誤：{err_out.splitlines()[0][:240]}")
+
+          def check_js_file(path: Path, rel_path: str):
+              stats["js_files"] += 1
+              chk = subprocess.run(["node", "--check", str(path)], capture_output=True, text=True)
+              if chk.returncode != 0:
+                  err_out = (chk.stderr or chk.stdout or "JS 語法錯誤").strip()
+                  m = re.search(r":(\d+)\b", err_out)
+                  line = int(m.group(1)) if m else 1
+                  record_error("JS語法檢查", rel_path, line, f"JS 語法錯誤：{err_out.splitlines()[0][:240]}")
+
+          def scan_json_private_keys(obj, rel_path: str, prefix: str = ""):
+              if isinstance(obj, dict):
+                  for k, v in obj.items():
+                      kl = str(k).strip().lower()
+                      full_k = f"{prefix}.{k}" if prefix else str(k)
+                      if kl in PRIVATE_JSON_KEYS and v not in ("", None, [], {}):
+                          record_error("隱私紅線掃描", rel_path, 1, f"JSON 含有疑似私密欄位 `{full_k}` 且具有非空值")
+                      scan_json_private_keys(v, rel_path, full_k)
+              elif isinstance(obj, list):
+                  for i, item in enumerate(obj):
+                      scan_json_private_keys(item, rel_path, f"{prefix}[{i}]")
+
+          def scan_privacy_and_secrets(path: Path, rel_path: str, parsed_json=None):
+              if path.suffix.lower() not in TEXT_EXTS:
+                  return
+              stats["scanned_files"] += 1
+              is_workflow = rel_path.startswith(".github/workflows/")
+              try:
+                  raw = path.read_text(encoding="utf-8", errors="replace")
+              except Exception:
+                  return
+
+              for line_no, line in enumerate(raw.splitlines(), 1):
+                  for label, pat in SECRET_PATTERNS:
+                      m = pat.search(line)
+                      if m:
+                          if is_workflow and "re.compile(" in line:
+                              continue
+                          record_error("金鑰外洩掃描", rel_path, line_no, f"偵測到疑似 {label}（{mask_preview(m.group(0))}）")
+                  if not is_workflow:
+                      for label, pat in PRIVACY_PATTERNS:
+                          m = pat.search(line)
+                          if m:
+                              record_error("隱私紅線掃描", rel_path, line_no, f"偵測到疑似 {label}：「{m.group(0)[:40]}」")
+
+              if parsed_json is not None:
+                  scan_json_private_keys(parsed_json, rel_path)
+
+          # --- Execute PR checks ---
+          changed_entries = get_pr_changed_entries()
+          seen_locked: set[tuple[str, str]] = set()
+          checked_existing: set[str] = set()
+
+          for status, rel_path in changed_entries:
+              locked_info = classify_locked_file(rel_path)
+              if locked_info and (status, rel_path) not in seen_locked:
+                  seen_locked.add((status, rel_path))
+                  record_locked_warning(status, rel_path, locked_info[0], locked_info[1])
+
+              if status == "D" or rel_path in checked_existing:
+                  continue
+              checked_existing.add(rel_path)
+              fpath = (REPO_ROOT / rel_path).resolve()
+              if not fpath.is_file():
+                  continue
+              stats["changed_files"] += 1
+
+              ext = fpath.suffix.lower()
+              parsed_json = None
+              if ext == ".json":
+                  parsed_json = check_json_file(fpath, rel_path)
+              elif ext in (".yml", ".yaml"):
+                  check_yaml_file(fpath, rel_path)
+              elif ext in (".js", ".mjs", ".cjs"):
+                  check_js_file(fpath, rel_path)
+
+              scan_privacy_and_secrets(fpath, rel_path, parsed_json=parsed_json)
+
+          pr_label = f"PR #{os.environ.get('PR_NUMBER')}" if os.environ.get("PR_NUMBER") else "PR"
+          summary_lines = [
+              f"## 🛡️ {pr_label} 輕量自動檢查報告",
+              "",
+              (
+                  f"- **檢查統計**：變更檔 `{stats['changed_files']}` 檔｜"
+                  f"紅線掃描 `{stats['scanned_files']}` 檔｜"
+                  f"JSON `{stats['json_files']}` 檔｜YAML `{stats['yaml_files']}` 檔｜JS `{stats['js_files']}` 檔"
+              ),
+          ]
+
+          if locked_notices:
+              summary_lines.append(f"- **鎖定檔異動提醒**：⚠️ 偵測到 `{len(locked_notices)}` 筆受保護／鎖定檔案異動（非阻斷，請審核時重點確認）")
+              summary_lines.append("")
+              summary_lines.append("### ⚠️ 鎖定檔異動提醒")
+              summary_lines.append("| 變更 | 檔案 | 類別 | 審核提醒 |")
+              summary_lines.append("| :---: | --- | --- | --- |")
+              for st, fp, cat, hint in locked_notices:
+                  summary_lines.append(f"| `{st}` | `{fp}` | {cat} | {hint} |")
+          else:
+              summary_lines.append("- **鎖定檔異動提醒**：無異動核心／鎖定檔案")
+
+          summary_lines.append("")
+          if errors:
+              summary_lines.append(f"- **放行結果**：🔴 **不通過（共 {len(errors)} 項阻斷錯誤，請修正後再合併）**")
+              summary_lines.append("")
+              summary_lines.append("### ❌ 錯誤明細")
+              summary_lines.append("| 檢查項目 | 檔案 | 行號 | 說明 |")
+              summary_lines.append("| --- | --- | ---: | --- |")
+              for check, fp, ln, msg in errors:
+                  safe_msg = msg.replace("|", "\\|")
+                  summary_lines.append(f"| {check} | `{fp}` | {ln} | {safe_msg} |")
+              write_step_summary("\n".join(summary_lines))
+              sys.exit(1)
+          else:
+              summary_lines.append("- **放行結果**：🟢 **通過（紅線掃描零違規，JSON／YAML／JS 語法皆正確）**")
+              write_step_summary("\n".join(summary_lines))
+              sys.exit(0)
+          PYEOF
