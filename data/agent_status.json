@@ -822,6 +822,13 @@
   ],
   "audit_log": [
     {
+      "time": "2027-01-02 01:21",
+      "target": "e3a-audit@62d230c",
+      "item": "Merge pull request #4 from chienhui1017-yes/feat/pr-check-workflow",
+      "evidence": "JS 1 檔（內嵌 2 段）、JSON 3 檔、YAML 4 檔、HTML 3 檔（本地資產 2 項）語法與資產皆正常，無張數／金額／金鑰外洩。",
+      "verdict": "✅ 通過"
+    },
+    {
       "time": "2027-01-01T17:19:27Z",
       "target": "chienhui1017-yes/e3a-backtest",
       "item": "跨倉自動稽核回報",
