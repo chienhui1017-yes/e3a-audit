@@ -3,7 +3,7 @@
   "source": "google_sheet_sync",
   "spreadsheet": "e3a_agent_hub_db",
   "spreadsheet_id": "1FRz_17ToLWdM-MHyax5N4J6YHp9-_zR_9_rlnW4M7n0",
-  "updated_at": "2027-01-01T18:26:48+08:00",
+  "updated_at": "2027-01-02T00:38:51+08:00",
   "timezone": "Asia/Taipei",
   "agents": [
     {
@@ -172,9 +172,9 @@
       "priority": "高",
       "owner": "Agent 3",
       "title": "[Priority 1-1] 補上 e3a-gas 的 GOOGLE_SA_KEY Secret 並恢復中控台自動同步",
-      "detail": "回家將 Service Account JSON 存入 e3a-gas Repository Secrets（命名 GOOGLE_SA_KEY），確認該 Service Account Email 已加入 e3a_agent_hub_db 共用權限，取消 Sync Dashboard Orders 排程註解並刪除本機 JSON 檔，打通試算表至中控台自動同步。",
-      "done": false,
-      "updated_at": "2026-12-31 12:06"
+      "detail": "2027-01-02 00:27 完成：已於 e3a-gas 設定 GOOGLE_SA_KEY Secret、確認 e3a-reader 具備試算表檢視者權限，並透過 PR #3（commit 2dd4779）取消 Sync Dashboard Orders 平日 17:00 排程註解且手動驗證 success（無檔案異動未影響 main）。待提醒：本機 JSON 檔清空與日後金鑰輪換。",
+      "done": true,
+      "updated_at": "2027-01-02 0:27"
     },
     {
       "_row": 12,
@@ -818,15 +818,6 @@
       "audit_status": "PASSED",
       "audit_label": "稽核隊長已蓋章",
       "updated_at": "2026-12-29T19:34:00+08:00"
-    }
-  ],
-  "audit_log": [
-    {
-      "time": "2027-01-01T16:27:10Z",
-      "target": "chienhui1017-yes/e3a-gas",
-      "item": "跨倉自動稽核回報",
-      "evidence": "已收到跨倉稽核回報",
-      "verdict": "✅ pushed"
     }
   ]
 }
