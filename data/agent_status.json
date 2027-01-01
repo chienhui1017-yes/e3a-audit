@@ -3,7 +3,7 @@
   "source": "google_sheet_sync",
   "spreadsheet": "e3a_agent_hub_db",
   "spreadsheet_id": "1FRz_17ToLWdM-MHyax5N4J6YHp9-_zR_9_rlnW4M7n0",
-  "updated_at": "2027-01-02T00:38:51+08:00",
+  "updated_at": "2027-01-02T01:21:31+08:00",
   "timezone": "Asia/Taipei",
   "agents": [
     {
@@ -182,9 +182,9 @@
       "priority": "高",
       "owner": "稽核隊長",
       "title": "[Priority 1-2] 升級稽核隊長：audit_log 留 20 筆＋防撞鎖＋4 倉 PR 紅線事前攔截",
-      "detail": "將 e3a-audit 跨倉 audit_log 改為 append 保留最近 20 筆並加 concurrency 防併發覆蓋（確認 agent-hub.html 倒序完整顯示）；於 4 倉補上輕量 pull_request 自動檢查（掃個資/金鑰、鎖定區 v9.0.3/src/ 提醒、JSON 語法檢核），做到合併前先由隊長掃過。",
+      "detail": "2027-01-02 00:58 進度：前半段已完成合併（e3a-audit PR #3 / 7f0874d：修復 sync-from-sheet 清空 audit_log 根因、改跨時區倒序累加保留最新 20 筆、兩支 workflow 獨立 concurrency＋3 次合併重試、agent-hub.js 完整渲染無截斷）。待補後半段：於 4 倉補上輕量 pull_request 自動紅線檢查（掃個資/金鑰、鎖定區提醒、JSON 語法檢核）。",
       "done": false,
-      "updated_at": "2026-12-31 12:06"
+      "updated_at": "2027-01-02 0:58"
     },
     {
       "_row": 13,
@@ -192,9 +192,9 @@
       "priority": "高",
       "owner": "Agent 3",
       "title": "[Priority 1-3] 補齊第 4 倉 e3a-scanner 閉環（Antigravity＋AGENTS＋全覆蓋稽核）",
-      "detail": "將 e3a-scanner 納入 Antigravity、補上 AGENTS 規則檔（鎖定 v9.0.3 H2 參數與零個資），並確認所有 push 皆觸發全覆蓋稽核回報（無 paths 過濾跳過）。",
-      "done": false,
-      "updated_at": "2026-12-31 12:06"
+      "detail": "2027-01-02 00:43 完成：已將 e3a-scanner 納入 Antigravity，透過 PR #1（squash commit e46b081）新增 AGENTS.md（鎖定 v9.0.3 H2 與零個資紅線）與全覆蓋 audit-on-push.yml（裸 on: push 無 paths 過濾），合併後自動稽核實測成功。待補提醒：於 e3a-scanner Actions Secrets 補上 AUDIT_HUB_TOKEN 即自動寫入中控台 audit_log。",
+      "done": true,
+      "updated_at": "2027-01-02 0:43"
     },
     {
       "_row": 14,
