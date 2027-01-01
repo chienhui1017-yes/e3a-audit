@@ -3,7 +3,7 @@
   "source": "google_sheet_sync",
   "spreadsheet": "e3a_agent_hub_db",
   "spreadsheet_id": "1FRz_17ToLWdM-MHyax5N4J6YHp9-_zR_9_rlnW4M7n0",
-  "updated_at": "2027-01-02T02:30:18+08:00",
+  "updated_at": "2027-01-02T03:17:26+08:00",
   "timezone": "Asia/Taipei",
   "agents": [
     {
@@ -202,9 +202,9 @@
       "priority": "高",
       "owner": "Agent 2",
       "title": "[Priority 1-4] 修訂 Rule 1–15 適用口徑並確立單一真相來源",
-      "detail": "微調 Rule 1–15：(1) Rule 11 增補局部觸發子規則（差異樣本<15%時加看差異交易獨立期望值與勝率，避免誤殺 #9b/#9a/#11）；(2) Rule 13 防守停損題（#7b–#7e）改以 MDD 與左尾虧損為主判定；(3) 報告固定標註最低日均量門檻。以 e3a-backtest 規則檔為唯一主檔，同步更新 backtest-reports.html 並讓其餘倉精簡引用。",
-      "done": false,
-      "updated_at": "2026-12-31 12:06"
+      "detail": "2027-01-02 02:30 全部完成：(1) e3a-backtest PR #2（squash commit 7d75f31）確立 AGENTS.md 為 Rule 1–15 唯一真相來源（補齊雙軌道適用原則、Rule 11–12、Rule 13 統一口徑、Rule 14–15、TV20>=1億元流動性門檻與 Yahoo 快取存活者偏差必註），精簡 CLAUDE.md 並新增 scripts/sync_rules_to_audit.py 與 sync-rules-to-audit.yml（7 秒實跑成功寫入 rulesGuide）；(2) e3a-audit PR #5（baa085a）改由 backtest-reports.html 動態渲染 data/backtest_reports.json 的 rulesGuide；(3) 同步完成 e3a-audit PR #6（09af73e）補齊 AUDIT_HUB_TOKEN bypass，Sync From Google Sheet #107 與 Audit On Push 皆實測綠燈通過。",
+      "done": true,
+      "updated_at": "2027-01-02 2:30"
     },
     {
       "_row": 15,
