@@ -234,6 +234,53 @@
     }
   }
 
+  function parseAuditTimestamp(rawTime) {
+    if (!rawTime) return -Infinity;
+    const s = String(rawTime).trim();
+    if (!s) return -Infinity;
+    const naiveDt = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?$/);
+    if (naiveDt) {
+      const y = naiveDt[1];
+      const mo = naiveDt[2].padStart(2, "0");
+      const da = naiveDt[3].padStart(2, "0");
+      const hh = (naiveDt[4] || "00").padStart(2, "0");
+      const mm = (naiveDt[5] || "00").padStart(2, "0");
+      const ss = (naiveDt[6] || "00").padStart(2, "0");
+      const ts = Date.parse(y + "-" + mo + "-" + da + "T" + hh + ":" + mm + ":" + ss + "+08:00");
+      return Number.isFinite(ts) ? ts : -Infinity;
+    }
+    const ts = Date.parse(s);
+    return Number.isFinite(ts) ? ts : -Infinity;
+  }
+
+  function formatAuditTime(rawTime) {
+    const s = String(rawTime || "").trim();
+    if (!s) return "--";
+    const ts = parseAuditTimestamp(s);
+    if (!Number.isFinite(ts)) return s;
+    const d = new Date(ts);
+    try {
+      const parts = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Taipei",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false
+      }).formatToParts(d);
+      const map = {};
+      parts.forEach((p) => { map[p.type] = p.value; });
+      if (map.year && map.month && map.day && map.hour && map.minute) {
+        const hh = map.hour === "24" ? "00" : map.hour;
+        return map.year + "-" + map.month + "-" + map.day + " " + hh + ":" + map.minute;
+      }
+    } catch (_) {
+      // fallback below
+    }
+    return formatTaipeiTime(d.toISOString());
+  }
+
   function renderRobotSvg(color, status) {
     const isErr = status === "error";
     if (color === "blue") {
@@ -457,13 +504,24 @@
     deliverables.sort((a, b) => (Date.parse(b.updated_at || "") || 0) - (Date.parse(a.updated_at || "") || 0));
 
     const rawAuditLog = root.audit_log || root.auditLog || [];
-    const auditLog = (Array.isArray(rawAuditLog) ? rawAuditLog : []).map((l, idx) => ({
-      time: String(l.time || l.updated_at || "2026-12-30 00:00"),
-      target: String(l.target || l.id || ("ord" + (idx + 1))),
-      item: sanitizePublicText(String(l.item || l.title || "審核項目")),
-      evidence: sanitizePublicText(String(l.evidence || l.summary || "符合硬防呆與隱私紅線規範")),
-      verdict: String(l.verdict || "✅ 放行")
-    }));
+    const auditLog = (Array.isArray(rawAuditLog) ? rawAuditLog : [])
+      .map((l, idx) => {
+        const rawTime = String(l.time || l.updated_at || "").trim();
+        return {
+          time: rawTime || "—",
+          _ts: parseAuditTimestamp(rawTime),
+          _idx: idx,
+          target: String(l.target || l.id || ("ord" + (idx + 1))),
+          item: sanitizePublicText(String(l.item || l.title || "審核項目")),
+          evidence: sanitizePublicText(String(l.evidence || l.summary || "符合硬防呆與隱私紅線規範")),
+          verdict: String(l.verdict || "✅ 放行")
+        };
+      })
+      .sort((a, b) => {
+        if (b._ts !== a._ts) return b._ts > a._ts ? 1 : -1;
+        return a._idx - b._idx;
+      })
+      .map(({ _ts, _idx, ...rest }) => rest);
 
     return {
       updated_at: root.updated_at || root.UpdatedAt || raw.updated_at || new Date().toISOString(),
@@ -869,6 +927,7 @@
     el.auditLogList.innerHTML = logList.map((log) => {
       const isPass = log.verdict.includes("✅") || log.verdict.includes("放行");
       const stampCls = isPass ? "is-passed" : "is-failed";
+      const displayTime = formatAuditTime(log.time);
       return (
         '<div class="audit-log-item">' +
           '<div class="audit-log-main">' +
@@ -877,7 +936,7 @@
           "</div>" +
           '<div class="audit-log-aside">' +
             '<span class="audit-stamp ' + stampCls + '">' + escapeHtml(log.verdict) + "</span>" +
-            '<span class="audit-log-time">審核 ' + escapeHtml(log.time) + "</span>" +
+            '<span class="audit-log-time" title="原始時間：' + escapeHtml(log.time) + '">審核 ' + escapeHtml(displayTime) + "</span>" +
           "</div>" +
         "</div>"
       );
