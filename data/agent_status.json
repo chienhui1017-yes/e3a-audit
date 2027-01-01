@@ -822,6 +822,13 @@
   ],
   "audit_log": [
     {
+      "time": "2027-01-02 02:29",
+      "target": "e3a-audit@ce4a0c1",
+      "item": "chore(rules): sync Rule 1-15 rulesGuide from e3a-backtest@7d75f31",
+      "evidence": "JS 1 檔（內嵌 2 段）、JSON 3 檔、YAML 4 檔、HTML 3 檔（本地資產 2 項）語法與資產皆正常，無張數／金額／金鑰外洩。",
+      "verdict": "✅ 通過"
+    },
+    {
       "time": "2027-01-02 02:27",
       "target": "e3a-audit@09af73e",
       "item": "fix(ci): use AUDIT_HUB_TOKEN with github.token fallback for main push bypass (#6",
