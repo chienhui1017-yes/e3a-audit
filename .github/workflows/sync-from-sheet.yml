@@ -22,6 +22,7 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
+          token: ${{ secrets.AUDIT_HUB_TOKEN || github.token }}
 
       - name: Set up Python
         uses: actions/setup-python@v5
