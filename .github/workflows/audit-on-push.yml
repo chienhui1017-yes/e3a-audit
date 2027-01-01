@@ -567,7 +567,36 @@ jobs:
 
             python3 - <<'PYAPPEND'
           import json
+          from datetime import datetime, timedelta, timezone
           from pathlib import Path
+
+          TZ_TW = timezone(timedelta(hours=8))
+          MAX_AUDIT_LOG_ENTRIES = 20
+
+          def parse_audit_ts(raw_time) -> float:
+              s = str(raw_time or "").strip()
+              if not s:
+                  return float("-inf")
+              iso = s[:-1] + "+00:00" if s.endswith(("Z", "z")) else s
+              try:
+                  dt = datetime.fromisoformat(iso)
+                  if dt.tzinfo is None:
+                      dt = dt.replace(tzinfo=TZ_TW)
+                  return dt.timestamp()
+              except ValueError:
+                  pass
+              for fmt in (
+                  "%Y-%m-%d %H:%M:%S",
+                  "%Y-%m-%d %H:%M",
+                  "%Y/%m/%d %H:%M:%S",
+                  "%Y/%m/%d %H:%M",
+                  "%Y-%m-%d",
+              ):
+                  try:
+                      return datetime.strptime(s, fmt).replace(tzinfo=TZ_TW).timestamp()
+                  except ValueError:
+                      continue
+              return float("-inf")
 
           status_path = Path("data/agent_status.json")
           entry = json.loads(Path("/tmp/audit_log_entry.json").read_text(encoding="utf-8"))
@@ -579,12 +608,17 @@ jobs:
           audit_log = doc.get("audit_log")
           if not isinstance(audit_log, list):
               audit_log = []
+          audit_log = [item for item in audit_log if isinstance(item, dict)]
           audit_log.insert(0, entry)
-          doc["audit_log"] = audit_log[:50]
+          audit_log.sort(
+              key=lambda item: parse_audit_ts(item.get("time") or item.get("updated_at")),
+              reverse=True,
+          )
+          doc["audit_log"] = audit_log[:MAX_AUDIT_LOG_ENTRIES]
 
           status_path.parent.mkdir(parents=True, exist_ok=True)
           status_path.write_text(json.dumps(doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-          print(f"已累加 audit_log（總計 {len(doc['audit_log'])} 筆）：{entry['time']} | {entry['target']} | {entry['verdict']}")
+          print(f"已累加 audit_log（保留最近 {MAX_AUDIT_LOG_ENTRIES} 筆，目前共 {len(doc['audit_log'])} 筆）：{entry['time']} | {entry['target']} | {entry['verdict']}")
           PYAPPEND
 
             git add -- data/agent_status.json

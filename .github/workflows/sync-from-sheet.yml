@@ -556,6 +556,11 @@ jobs:
                   orders_headers = hdrs
                   orders_tab_actual = actual
 
+          existing_audit_log = existing_doc.get("audit_log")
+          if not isinstance(existing_audit_log, list):
+              existing_audit_log = []
+          existing_audit_log = [item for item in existing_audit_log if isinstance(item, dict)][:20]
+
           new_doc = {
               "ok": True,
               "source": "google_sheet_sync",
@@ -568,6 +573,7 @@ jobs:
               "queue": synced_tabs["Queue"] if tab_map.get("queue") else existing_doc.get("queue", []),
               "briefings": synced_tabs["Briefings"] if tab_map.get("briefings") else existing_doc.get("briefings", []),
               "deliverables": list(existing_deliverables),
+              "audit_log": existing_audit_log,
           }
 
           known_order_keys = {
@@ -624,17 +630,22 @@ jobs:
           if html_changed:
               with open(HUB_HTML_PATH, "w", encoding="utf-8") as hf:
                   hf.write(working_hub_html)
+              with open("/tmp/synced_agent_hub.html", "w", encoding="utf-8") as hf_tmp:
+                  hf_tmp.write(working_hub_html)
 
           new_doc["updated_at"] = NOW_ISO
           os.makedirs(os.path.dirname(STATUS_PATH), exist_ok=True)
           with open(STATUS_PATH, "w", encoding="utf-8") as f:
               json.dump(new_doc, f, ensure_ascii=False, indent=2)
               f.write("\n")
+          with open("/tmp/synced_agent_status.json", "w", encoding="utf-8") as f_tmp:
+              json.dump(new_doc, f_tmp, ensure_ascii=False, indent=2)
+              f_tmp.write("\n")
 
           print(
               f"同步完成：agents={len(new_doc['agents'])}, actions={len(new_doc['actions'])}, "
               f"queue={len(new_doc['queue'])}, briefings={len(new_doc['briefings'])}, "
-              f"deliverables={len(new_doc['deliverables'])}, "
+              f"deliverables={len(new_doc['deliverables'])}, audit_log={len(new_doc['audit_log'])}, "
               f"new_orders={processed_orders}, skipped_orders={skipped_orders}, html_changed={html_changed}"
           )
           set_output("changed", "true")
@@ -648,12 +659,6 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add -- data/agent_status.json agent-hub.html
-          if git diff --cached --quiet; then
-            echo "No staged changes to commit."
-            exit 0
-          fi
-
           NEW_ORDERS="${{ steps.sync_sheet.outputs.processed_orders }}"
           HTML_CHANGED="${{ steps.sync_sheet.outputs.html_changed }}"
           if [ "$NEW_ORDERS" -gt 0 ] 2>/dev/null && [ "$HTML_CHANGED" = "true" ]; then
@@ -664,6 +669,82 @@ jobs:
             MSG="chore(sync): sync data/agent_status.json from Google Sheet"
           fi
 
-          git commit -m "$MSG"
-          git pull --rebase origin main
-          git push origin main
+          MAX_PUSH_TRIES=3
+          for attempt in $(seq 1 $MAX_PUSH_TRIES); do
+            git fetch origin main
+            git checkout -f -B main origin/main
+
+            python3 - <<'PYMERGE'
+          import json
+          from datetime import datetime, timedelta, timezone
+          from pathlib import Path
+
+          TZ_TW = timezone(timedelta(hours=8))
+          MAX_AUDIT_LOG_ENTRIES = 20
+
+          def parse_audit_ts(raw_time) -> float:
+              s = str(raw_time or "").strip()
+              if not s:
+                  return float("-inf")
+              iso = s[:-1] + "+00:00" if s.endswith(("Z", "z")) else s
+              try:
+                  dt = datetime.fromisoformat(iso)
+                  if dt.tzinfo is None:
+                      dt = dt.replace(tzinfo=TZ_TW)
+                  return dt.timestamp()
+              except ValueError:
+                  pass
+              for fmt in (
+                  "%Y-%m-%d %H:%M:%S",
+                  "%Y-%m-%d %H:%M",
+                  "%Y/%m/%d %H:%M:%S",
+                  "%Y/%m/%d %H:%M",
+                  "%Y-%m-%d",
+              ):
+                  try:
+                      return datetime.strptime(s, fmt).replace(tzinfo=TZ_TW).timestamp()
+                  except ValueError:
+                      continue
+              return float("-inf")
+
+          status_path = Path("data/agent_status.json")
+          synced_doc = json.loads(Path("/tmp/synced_agent_status.json").read_text(encoding="utf-8"))
+          latest_doc = json.loads(status_path.read_text(encoding="utf-8")) if status_path.exists() else {}
+
+          latest_audit = latest_doc.get("audit_log")
+          if not isinstance(latest_audit, list):
+              latest_audit = []
+          latest_audit = [item for item in latest_audit if isinstance(item, dict)]
+          latest_audit.sort(
+              key=lambda item: parse_audit_ts(item.get("time") or item.get("updated_at")),
+              reverse=True,
+          )
+          synced_doc["audit_log"] = latest_audit[:MAX_AUDIT_LOG_ENTRIES]
+
+          status_path.parent.mkdir(parents=True, exist_ok=True)
+          status_path.write_text(json.dumps(synced_doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          print(f"合併寫入完成，保留最新 audit_log 共 {len(synced_doc['audit_log'])} 筆。")
+          PYMERGE
+
+            if [ "$HTML_CHANGED" = "true" ] && [ -f /tmp/synced_agent_hub.html ]; then
+              cp /tmp/synced_agent_hub.html agent-hub.html
+            fi
+
+            git add -- data/agent_status.json agent-hub.html
+            if git diff --cached --quiet; then
+              echo "No staged changes to commit."
+              exit 0
+            fi
+
+            git commit -m "$MSG"
+            if git push origin main; then
+              echo "Successfully pushed synced files."
+              exit 0
+            fi
+
+            echo "Push conflict on attempt ${attempt}/${MAX_PUSH_TRIES}; retrying against latest origin/main..."
+            sleep 2
+          done
+
+          echo "Failed to push synced files after ${MAX_PUSH_TRIES} attempts." >&2
+          exit 1
