@@ -3,7 +3,7 @@
   "source": "google_sheet_sync",
   "spreadsheet": "e3a_agent_hub_db",
   "spreadsheet_id": "1FRz_17ToLWdM-MHyax5N4J6YHp9-_zR_9_rlnW4M7n0",
-  "updated_at": "2027-01-02T01:21:31+08:00",
+  "updated_at": "2027-01-02T02:30:18+08:00",
   "timezone": "Asia/Taipei",
   "agents": [
     {
@@ -182,9 +182,9 @@
       "priority": "高",
       "owner": "稽核隊長",
       "title": "[Priority 1-2] 升級稽核隊長：audit_log 留 20 筆＋防撞鎖＋4 倉 PR 紅線事前攔截",
-      "detail": "2027-01-02 00:58 進度：前半段已完成合併（e3a-audit PR #3 / 7f0874d：修復 sync-from-sheet 清空 audit_log 根因、改跨時區倒序累加保留最新 20 筆、兩支 workflow 獨立 concurrency＋3 次合併重試、agent-hub.js 完整渲染無截斷）。待補後半段：於 4 倉補上輕量 pull_request 自動紅線檢查（掃個資/金鑰、鎖定區提醒、JSON 語法檢核）。",
-      "done": false,
-      "updated_at": "2027-01-02 0:58"
+      "detail": "2027-01-02 01:25 全部完成：前半段 e3a-audit PR #3（3fa5d66 / 修復 sync-from-sheet 清空 audit_log 根因、跨時區倒序保留最新 20 筆、獨立 concurrency＋3 次合併重試、agent-hub.js 完整渲染，且已實測寫入跨倉 push 紀錄）。後半段 4 倉輕量 pull_request 紅線與語法攔截已全數合併並清理舊分支：(1) e3a-scanner PR #2（e2c57e5，必過名稱：PR Guard Check）；(2) e3a-backtest PR #1（65282fa，必過名稱：PR Guard）；(3) e3a-audit PR #4（62d230c，必過名稱：Lightweight PR Gate）；(4) e3a-gas PR #4（3c37809，必過名稱：PR Check (Privacy / src Guard / Syntax)）。留待 act14 設定 main Branch Protection 時直接勾選。",
+      "done": true,
+      "updated_at": "2027-01-02 1:25"
     },
     {
       "_row": 13,
@@ -212,9 +212,9 @@
       "priority": "高",
       "owner": "Antigravity",
       "title": "[Priority 1-5] 鎖死 3-AI 分工邊界與關鍵倉 PR 保護（只做 Review 與拍板）",
-      "detail": "確立 Gemini（參謀/Workspace/藍寶）、Antigravity（雲端改碼開 PR/雲端觸發）、Claude Code Pro（深度多檔核心重構與數學公式）明確分工，並於關鍵倉（e3a-gas、e3a-scanner）設定 PR 保護，讓使用者免複製貼上、僅負責審閱與拍板。",
-      "done": false,
-      "updated_at": "2026-12-31 12:06"
+      "detail": "2027-01-02 01:45 完成：公開倉庫 e3a-audit 已啟用 Ruleset「main-pr-guard」（Active、Target: default main、Bypass: Repository admin Always allow、Restrict deletions、Block force pushes、Require PR before merging (approvals=0)、Require status checks: Lightweight PR Gate）；另私人倉庫（e3a-scanner / e3a-backtest / e3a-gas）因 GitHub 免費版不強制執行 Ruleset（免付費升級），改由已上線之 pull_request 自動檢查 workflow＋AGENTS.md 規範軟性把關（e3a-audit 另存一倉 main-pr-guard 備用）。",
+      "done": true,
+      "updated_at": "2027-01-02 1:45"
     },
     {
       "_row": 16,
