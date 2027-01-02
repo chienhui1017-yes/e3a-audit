@@ -897,6 +897,13 @@
   ],
   "audit_log": [
     {
+      "time": "2027-01-02 18:25",
+      "target": "e3a-audit@3b98aa0",
+      "item": "chore(rules): sync Rule 1-15 rulesGuide from e3a-backtest@dd1bcf6",
+      "evidence": "JS 1 檔（內嵌 2 段）、JSON 3 檔、YAML 4 檔、HTML 3 檔（本地資產 2 項）語法與資產皆正常，無張數／金額／金鑰外洩。",
+      "verdict": "✅ 通過"
+    },
+    {
       "time": "2027-01-02T10:24:59Z",
       "target": "chienhui1017-yes/e3a-backtest",
       "item": "跨倉自動稽核回報",
