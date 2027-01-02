@@ -504,9 +504,19 @@ body {
 
 .robot-name-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px 8px;
+}
+
+.robot-status-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-left: auto;
 }
 
 .robot-name {
@@ -579,6 +589,17 @@ body {
   background: rgba(251, 113, 133, 0.14);
   color: #fda4af;
   border-color: rgba(251, 113, 133, 0.32);
+}
+
+.status-pill.is-overdue {
+  background: rgba(245, 158, 11, 0.2);
+  color: #fde047;
+  border-color: rgba(250, 204, 21, 0.55);
+  box-shadow: 0 0 10px rgba(250, 204, 21, 0.16);
+}
+
+.status-pill.hidden {
+  display: none;
 }
 
 .robot-task-box {
