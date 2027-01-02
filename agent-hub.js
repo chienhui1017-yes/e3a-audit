@@ -61,6 +61,7 @@
     countdownChip: document.getElementById("countdownChip"),
     refreshBtn: document.getElementById("refreshBtn"),
     amberCard: document.getElementById("robotCard-amber"),
+    amberOverdueBadge: document.getElementById("amberOverdueBadge"),
     robotsGrid: document.getElementById("robotsGrid"),
     robotHintText: document.getElementById("robotHintText"),
     clearRobotFilterTop: document.getElementById("clearRobotFilterTop"),
@@ -619,10 +620,78 @@
     chips.forEach((c) => { c.innerHTML = chipHtml; c.classList.remove("hidden"); });
   }
 
+  function resolveAgentKey(ag) {
+    if (!ag || typeof ag !== "object") return "";
+    const id = String(ag.id || "").trim().toLowerCase().replace(/[\s_-]+/g, "");
+    if (id === "agent1" || id === "agent2" || id === "agent3" || id === "agent4") return id;
+    if (ag.color === "blue") return "agent1";
+    if (ag.color === "purple") return "agent2";
+    if (ag.color === "green") return "agent3";
+    if (ag.color === "amber") return "agent4";
+    return "";
+  }
+
+  function getOverdueThresholdHours(agentKey, nowMs) {
+    switch (agentKey) {
+      case "agent1":
+        return 28;
+      case "agent2":
+        return 8 * 24;
+      case "agent3": {
+        const tw = new Date(nowMs + 8 * 3600 * 1000);
+        const day = tw.getUTCDay();
+        const hour = tw.getUTCHours();
+        const isWeekendWindow = day === 0 || day === 6 || (day === 1 && hour < 20);
+        return isWeekendWindow ? 78 : 30;
+      }
+      case "agent4":
+        return 14 * 24;
+      default:
+        return null;
+    }
+  }
+
+  function getAgentOverdueInfo(ag, nowMs, auditLog) {
+    const agentKey = resolveAgentKey(ag);
+    const thresholdHours = getOverdueThresholdHours(agentKey, nowMs);
+    if (!thresholdHours) {
+      return { isOverdue: false, elapsedHours: null, thresholdHours: null, tooltip: "" };
+    }
+
+    let lastTs = parseAuditTimestamp(ag.last_heartbeat);
+    if (agentKey === "agent4" && Array.isArray(auditLog)) {
+      auditLog.forEach((entry) => {
+        const ts = parseAuditTimestamp(entry && entry.time);
+        if (Number.isFinite(ts) && ts > lastTs) lastTs = ts;
+      });
+    }
+
+    if (!Number.isFinite(lastTs)) {
+      return { isOverdue: false, elapsedHours: null, thresholdHours, tooltip: "" };
+    }
+
+    const elapsedMs = nowMs - lastTs;
+    const elapsedHours = elapsedMs / (3600 * 1000);
+    const isOverdue = elapsedMs > thresholdHours * 3600 * 1000;
+    const thresholdLabel = thresholdHours >= 24 && thresholdHours % 24 === 0
+      ? (thresholdHours / 24) + "d"
+      : thresholdHours + "h";
+    const elapsedLabel = elapsedHours >= 48
+      ? (elapsedHours / 24).toFixed(1) + "d"
+      : Math.max(0, elapsedHours).toFixed(1) + "h";
+    const tooltip = isOverdue
+      ? "已超過排程容許窗口（>" + thresholdLabel + "，最後更新：" + formatAuditTime(new Date(lastTs).toISOString()) + "，距今 " + elapsedLabel + "）"
+      : "";
+
+    return { isOverdue, elapsedHours, thresholdHours, tooltip };
+  }
+
   function renderRobotCards() {
     const agents = state.data ? state.data.agents : [];
     const actions = state.data ? state.data.actions : [];
     const queue = state.data ? state.data.queue : [];
+    const auditLog = state.data && Array.isArray(state.data.audit_log) ? state.data.audit_log : [];
+    const nowMs = Date.now();
 
     if (el.amberCard) {
       const amberSelected = state.selectedRobotColor === "amber";
@@ -634,12 +703,21 @@
       if (cue) cue.textContent = amberSelected ? "已篩選" : "點擊篩選 →";
       const amberAgent = agents.find((ag) => ag.color === "amber");
       if (amberAgent) {
-        const statusEl = el.amberCard.querySelector(".status-pill");
+        const statusEl = el.amberCard.querySelector(".status-pill:not(.is-overdue)");
         const roleEl = el.amberCard.querySelector(".robot-role");
         const shiftEl = el.amberCard.querySelector(".robot-shift");
         if (statusEl) statusEl.textContent = amberAgent.status_label;
         if (roleEl) roleEl.textContent = amberAgent.role;
         if (shiftEl) shiftEl.textContent = amberAgent.schedule_text;
+      }
+      if (el.amberOverdueBadge) {
+        const amberOverdue = amberAgent ? getAgentOverdueInfo(amberAgent, nowMs, auditLog) : { isOverdue: false, tooltip: "" };
+        el.amberOverdueBadge.classList.toggle("hidden", !amberOverdue.isOverdue);
+        if (amberOverdue.isOverdue && amberOverdue.tooltip) {
+          el.amberOverdueBadge.title = amberOverdue.tooltip;
+        } else {
+          el.amberOverdueBadge.removeAttribute("title");
+        }
       }
     }
 
@@ -656,13 +734,17 @@
       const pillClass = ag.status === "running" ? "is-running" : ag.status === "standby" ? "is-standby" : ag.status === "error" ? "is-error" : "is-idle";
       const pendingCnt = actions.filter((a) => a.owner_color === ag.color && a.status === "pending").length;
       const activeQueueCnt = queue.filter((q) => q.owner_color === ag.color && q.status !== "done" && q.status !== "reject").length;
+      const overdueInfo = getAgentOverdueInfo(ag, nowMs, auditLog);
+      const overdueBadgeHtml = overdueInfo.isOverdue
+        ? '<span class="status-pill is-overdue" role="status" title="' + escapeHtml(overdueInfo.tooltip) + '">⚠ 逾期未更新</span>'
+        : "";
 
       return (
         '<button type="button" id="robotCard-' + escapeHtml(ag.color) + '" class="bento-card robot-card color-' + escapeHtml(ag.color) + " state-" + escapeHtml(ag.status) + (isSelected ? " is-selected" : "") + (isDimmed ? " is-dimmed" : "") + '" data-robot-color="' + escapeHtml(ag.color) + '" aria-pressed="' + (isSelected ? "true" : "false") + '">' +
           '<div class="robot-top">' +
             '<div class="robot-avatar color-' + escapeHtml(ag.color) + '">' + renderRobotSvg(ag.color, ag.status) + "</div>" +
             '<div class="robot-info">' +
-              '<div class="robot-name-row"><span class="robot-name">' + escapeHtml(ag.name) + '</span><span class="status-pill ' + pillClass + '">' + escapeHtml(ag.status_label) + "</span></div>" +
+              '<div class="robot-name-row"><span class="robot-name">' + escapeHtml(ag.name) + '</span><span class="robot-status-group">' + overdueBadgeHtml + '<span class="status-pill ' + pillClass + '">' + escapeHtml(ag.status_label) + "</span></span></div>" +
               '<div class="robot-role" title="' + escapeHtml(ag.role) + '">' + escapeHtml(ag.role) + "</div>" +
               '<div class="robot-shift" title="' + escapeHtml(ag.schedule_text) + '">' + escapeHtml(ag.schedule_text) + "</div>" +
             "</div>" +
