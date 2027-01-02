@@ -3,7 +3,7 @@
   "source": "google_sheet_sync",
   "spreadsheet": "e3a_agent_hub_db",
   "spreadsheet_id": "1FRz_17ToLWdM-MHyax5N4J6YHp9-_zR_9_rlnW4M7n0",
-  "updated_at": "2027-01-02T10:12:13+08:00",
+  "updated_at": "2027-01-02T18:47:32+08:00",
   "timezone": "Asia/Taipei",
   "agents": [
     {
@@ -38,7 +38,7 @@
       "last_run": "2026-12-31 00:16（完成 #4 P0–P4 十年雙市場投組回測並統一 Rule 13/14 口徑）",
       "last_output": "#4 P1–P4 雙市場全數 REJECT，維持 C2（0050 50% + H2 50%，Sharpe 1.353/1.305）；commit f168a85",
       "output_url": "https://chienhui1017-yes.github.io/e3a-audit/backtest-reports.html",
-      "updated_at": "2026-12-31 7:45"
+      "updated_at": "2027-01-02 18:27"
     },
     {
       "_row": 4,
@@ -222,9 +222,9 @@
       "priority": "高",
       "owner": "稽核隊長",
       "title": "[Priority 1-6] 補上中控台逾期未更新警示與 cache-v1 定期刷新機制",
-      "detail": "於 agent-hub.html 加入超時判斷（如藍寶逾 24H 未更新自動跳黃色「⚠️ 逾期未更新」）；於 e3a-backtest 新增手動一鍵／每月刷新私有 Release cache-v1（prices.npz）的 workflow，確保 2027 新案例回測資料不斷線。",
-      "done": false,
-      "updated_at": "2026-12-31 12:06"
+      "detail": "於 agent-hub.html 加入超時判斷（如藍寶逾 24H 未更新自動跳黃色「⚠️ 逾期未更新」）；於 e3a-backtest 新增手動一鍵／每月刷新私有 Release cache-v1（prices.npz）的 workflow，確保 2027 新案例回測資料不斷線。2027-01-02 18:36 已全數完成：e3a-backtest PR #3（dd1bcf6）新增 update-price-cache.yml 每月與手動 cache-v1(prices.npz) 刷新工作流；e3a-audit PR #7（b0c8d75）於 agent-hub.html/js/css 新增「⚠ 逾期未更新」黃標（15 項邊界與桌機/手機瀏覽器驗收通過，Audit On Push Run #53285375608 綠燈並自動寫回 53b98af）。",
+      "done": true,
+      "updated_at": "2027-01-02 18:36"
     },
     {
       "_row": 17,
@@ -292,9 +292,9 @@
       "priority": "高",
       "owner": "Agent 2",
       "title": "[Priority 1-8] 打通 GitHub Actions 自動從試算表同步紫寶待辦清單",
-      "detail": "接通 GOOGLE_SA_KEY（act10）後，在 e3a-backtest 新增自動同步排程，定時從 e3a_agent_hub_db 讀取 Queue 與 Agent 2 待辦自動更新研究佇列檔，徹底免除手動貼指令。",
-      "done": false,
-      "updated_at": "2026-12-31 17:10"
+      "detail": "接通 GOOGLE_SA_KEY（act10）後，在 e3a-backtest 新增自動同步排程，定時從 e3a_agent_hub_db 讀取 Queue 與 Agent 2 待辦自動更新研究佇列檔，徹底免除手動貼指令。2027-01-02 18:27 已由 e3a-backtest PR #3（commit dd1bcf6）完成合併，新增 sync-sheet-queue.yml（GOOGLE_SA_KEY 唯讀拉取 Queue 與 Actions Agent 2，Run #53284372416 dry_run=true 綠燈）、update-price-cache.yml（每月與手動 cache-v1 刷新）與 Rule 11/13 補充（sync-rules-to-audit Run #53284374888 綠燈）。",
+      "done": true,
+      "updated_at": "2027-01-02 18:27"
     },
     {
       "_row": 24,
